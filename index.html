@@ -414,7 +414,7 @@ function events(){
     if((d||p)&&S.indi[a]&&S.indi[b])o.push({id:a,y:+yr(d)||0,date:d,place:p,title:`Se casan ${short(a)} y ${short(b)}`,kind:'MARR'});
   }
   for(const id in S.hist)for(const h of S.hist[id])o.push({id,y:+yr(h.fecha||'')||0,date:h.fecha||'',place:h.lugar||'',title:h.titulo,text:h.texto,fuentes:h.fuentes,kind:'HIST'});
-  for(const d of S.D){const x=S.dd[d.name];if(x&&x.lugar)for(const id of pids(d))o.push({id,y:+yr(x.fecha||'')||0,date:x.fecha||'',place:x.lugar,title:d.title||d.name,kind:'DOC'})}
+  for(const d of S.D){const x=S.dd[d.name];if(x&&x.lugar)for(const id of pids(d))o.push({id,y:+yr(x.fecha||'')||0,date:x.fecha||'',place:x.lugar,title:d.title||d.name,kind:'DOC',doc:d.name})}
   return o;
 }
 
@@ -756,7 +756,10 @@ async function renderPanel(){
   const el=$('#panel');
   if(S.place&&S.view==='lugares'){
     const{p,l}=S.place;el.classList.add('on');
-    el.innerHTML=`<div class="ph"><div><h2>${esc(p)}</h2><small>${new Set(l.map(e=>e.id)).size} personas · ${l.length} hechos</small></div><button class="x" data-act="cerrar">✕</button></div><div class="pb">${l.sort((a,b)=>a.y-b.y).map(e=>`<div class="ev" data-id="${e.id}" style="cursor:pointer"><div><small>${esc(fd(e.date))}</small><h4>${esc(e.title)}</h4></div></div>`).join('')}</div>`;return;
+    /* un mismo documento vinculado a varias personas es un solo hecho */
+    const g=[],vistos=new Map();
+    for(const e of [...l].sort((a,b)=>a.y-b.y)){if(e.kind==='DOC'&&vistos.has(e.doc)){vistos.get(e.doc).ids.push(e.id);continue}const o={...e,ids:[e.id]};g.push(o);if(e.kind==='DOC')vistos.set(e.doc,o)}
+    el.innerHTML=`<div class="ph"><div><h2>${esc(p)}</h2><small>${new Set(l.map(e=>e.id)).size} personas · ${g.length} ${g.length===1?'hecho':'hechos'}</small></div><button class="x" data-act="cerrar">✕</button></div><div class="pb">${g.map(e=>`<div class="ev" data-id="${e.id}" style="cursor:pointer"><div><small>${esc(fd(e.date))}</small><h4>${esc(e.title)}</h4>${e.ids.length>1?`<small>${esc(e.ids.map(short).join(', '))}</small>`:''}</div></div>`).join('')}</div>`;return;
   }
   const id=S.sel;
   if(!id||!S.indi[id]){el.classList.remove('on');return}
