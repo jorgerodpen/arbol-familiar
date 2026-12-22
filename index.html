@@ -398,7 +398,7 @@ let TOKEN='',tokClient=null;
 function login(){return new Promise((ok,ko)=>{
   if(!window.google?.accounts)return ko(new Error('No se pudo cargar el acceso de Google: ¿hay internet?'));
   tokClient=tokClient||google.accounts.oauth2.initTokenClient({client_id:CLIENT_ID,scope:'https://www.googleapis.com/auth/drive',callback:()=>{}});
-  tokClient.callback=r=>r.access_token?(TOKEN=r.access_token,localStorage.drive='1',ok()):ko(new Error(r.error||'Sin permiso'));
+  tokClient.callback=r=>r.access_token?(TOKEN=r.access_token,localStorage.drive='1',localStorage.tok=JSON.stringify({t:TOKEN,e:Date.now()+(r.expires_in-120)*1000}),ok()):ko(new Error(r.error||'Sin permiso'));
   tokClient.error_callback=e=>ko(new Error(e.type||'Ventana cerrada'));
   tokClient.requestAccessToken({prompt:localStorage.drive?'':'consent'});
 })}
@@ -436,7 +436,7 @@ async function perfil(){
 }
 function salir(){
   try{google.accounts.oauth2.revoke(TOKEN)}catch{}
-  TOKEN='';delete localStorage.drive;S.dir=null;S.sample=false;S.demo=false;S.recs=[];S.indi={};S.fam={};S.D=[];S.prop=[];S.hist={};S.root=null;S.path=[];S.sel=null;
+  TOKEN='';delete localStorage.drive;delete localStorage.tok;S.dir=null;S.sample=false;S.demo=false;S.recs=[];S.indi={};S.fam={};S.D=[];S.prop=[];S.hist={};S.root=null;S.path=[];S.sel=null;
   $('#pw').style.display='none';$('#pmenu').style.display='none';render();
 }
 async function openDrive(){
@@ -929,7 +929,9 @@ function welcome(){
   if(!on)$('#demo').onclick=()=>{loadSample();setTree(parseGed(sampleGed()));start()};
 }
 async function init(){
-  if(localStorage.drive){$('#stage').innerHTML=`<div class="big"><div class="pill logo">Nuestro árbol</div><h1>Bienvenidos de nuevo</h1><button class="b" data-act="drive">Continuar con Google</button></div>`;return}
+  if(localStorage.drive){
+    try{const k=JSON.parse(localStorage.tok||'null');if(k&&k.e>Date.now()){TOKEN=k.t;return await openDrive2()}}catch{}
+    $('#stage').innerHTML=`<div class="big"><div class="pill logo">Nuestro árbol</div><h1>Bienvenidos de nuevo</h1><button class="b" data-act="drive">Continuar con Google</button></div>`;return}
   const h=await idbGet('dir');
   if(h&&await h.queryPermission({mode:'readwrite'})==='granted')return loadFolder(h);
   if(h){$('#stage').innerHTML=`<div class="big"><div class="pill logo">Nuestro árbol</div><h1>Bienvenidos de nuevo</h1><button class="b" id="cont">Continuar con «${esc(h.name)}»</button><button class="b o" data-act="carpeta">Elegir otra carpeta</button></div>`;
