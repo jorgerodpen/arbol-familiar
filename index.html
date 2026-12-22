@@ -190,6 +190,19 @@ const key=id=>{const y=yr(get(S.indi[id],'BIRT.DATE'));return y?norm(nm(id))+'|'
 function dedupePtrs(){
   for(const n of Object.values(S.indi)){const seen=new Set();n.kids=n.kids.filter(k=>{if(k.tag!=='FAMC'&&k.tag!=='FAMS')return true;const x=k.tag+k.val;if(seen.has(x))return false;seen.add(x);return true})}
 }
+function deletePerson(id){
+  const P=S.indi[id];if(!P)return;
+  for(const f of Object.values(S.fam))f.kids=f.kids.filter(k=>!(['HUSB','WIFE','CHIL'].includes(k.tag)&&ptr(k.val)===id));
+  /* una familia que se queda con menos de dos personas ya no significa nada */
+  const dead=Object.values(S.fam).filter(f=>f.kids.filter(k=>['HUSB','WIFE','CHIL'].includes(k.tag)).length<2).map(f=>f.xref);
+  for(const x of dead)for(const i of Object.values(S.indi))i.kids=i.kids.filter(k=>!(['FAMC','FAMS'].includes(k.tag)&&ptr(k.val)===x));
+  S.recs=S.recs.filter(r=>r!==P&&!dead.includes(r.xref));index();
+  S.D.forEach(d=>{d.ids=d.ids.filter(x=>x!==id)});S.prop=S.prop.filter(p=>p.persona!==id);delete S.hist[id];
+  S.path=S.path.filter(x=>x!==id);
+  if(S.root===id||!S.indi[S.root]){S.root=Object.keys(S.indi).find(i=>get(S.indi[i],'_RAIZ'))||Object.keys(S.indi)[0]||null;S.path=S.root?[S.root]:[]}
+  S.pi=Math.min(S.pi,S.path.length-1);if(S.path[S.pi]!==S.root){S.path.push(S.root);S.pi=S.path.length-1}
+  S.sel=null;S.vz=null;saveVinc();savePropuestas();
+}
 function mergePersons(keep,drop){
   if(keep===drop||!S.indi[keep]||!S.indi[drop])return;
   const K=S.indi[keep],D=S.indi[drop];
@@ -691,7 +704,8 @@ async function renderPanel(){
     <label>Defunción</label><input type="text" id="e3" value="${esc(fromGed(g('DEAT.DATE')))}">
     <label>Lugar de defunción</label><input type="text" id="e4" value="${esc(g('DEAT.PLAC'))}">
     <label>Añadir una nota</label><textarea id="e5" rows="3" style="width:100%;border:1px solid var(--line);border-radius:12px;padding:8px;font:inherit"></textarea>
-    <button class="b" data-act="guardar">Guardar</button>`;
+    <button class="b" data-act="guardar">Guardar</button>
+    <p style="margin-top:22px"><button class="b o" data-act="borrar" style="color:#a33">Borrar a ${esc(nm(id))}</button></p>`;
   el.innerHTML=`<div class="ph"><div class="av">${ini(id)}</div><div><h2>${esc(nm(id))}</h2><small>${life(id)}</small></div><button class="x" data-act="cerrar">✕</button></div>
     <div class="tabs">${TABS.map(([k,t])=>`<button class="${k===S.tab?'on':''}" data-tab="${k}">${t}</button>`).join('')}</div><div class="pb">${body}</div>`;
   thumbs();
@@ -762,6 +776,10 @@ document.addEventListener('click',async e=>{
     if(act==='goforward'){goTo(S.pi+1);return render()}
     if(act==='unstage'){const n=S.D[i].name;S.stage[n]=(S.stage[n]||[]).filter(x=>x!==a.dataset.p);$('#dgrid').innerHTML=dGrid();thumbs();return}
     if(act==='sibs'){S.sel=a.dataset.id2;S.tab='fam';S.link=null;return renderPanel()}
+    if(act==='borrar'){
+      const id=S.sel;if(!confirm(`¿Borrar a «${nm(id)}» del árbol?\n\nSus parentescos se quitan y sus documentos quedan sin vincular a esta persona (los documentos no se borran). Esto no se puede deshacer.`))return;
+      const n=nm(id);deletePerson(id);await save();S.tab='hist';toast(`Borrado: ${n}${S.demo?' (solo en el ejemplo)':''}`);return render();
+    }
     if(act==='guardar'){
       const n=S.indi[S.sel],v=k=>$('#'+k).value.trim();
       for(const[k,p,f]of[['e1','BIRT.DATE',toGed],['e2','BIRT.PLAC',x=>x],['e3','DEAT.DATE',toGed],['e4','DEAT.PLAC',x=>x]])
