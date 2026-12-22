@@ -53,6 +53,12 @@ Privacidad: no busques ni propongas datos de contacto, direcciones, teléfonos n
    - Escribe o actualiza : por cada persona fallecida con datos que faltan (nacimiento, defunción, padres, matrimonio), una línea con qué falta y **qué documento oficial lo aclararía y dónde pedirlo** (por ejemplo: partida de bautismo en el archivo diocesano de la parroquia, acta de nacimiento o defunción en el Registro Civil, certificado de matrimonio, padrón municipal, archivo histórico provincial o PARES para documentos antiguos). Para las personas vivas no escribas nada.
    - No buscas en internet: solo propones qué documentos conseguir; la familia los pide o los sube.
 
+7. **Verificar y completar.** Con lo que ya hay en la carpeta (árbol, transcripciones y documentos nuevos):
+   - Cruza cada dato nuevo con los demás documentos y con el árbol. Si coinciden, dilo en `motivo`; si chocan (fechas, lugares, nombres, parentescos), propónlo igualmente señalando la contradicción.
+   - Si el documento nombra a familiares que no están en el árbol (padres, cónyuge, hijos, testigos que sean parientes), añade una `NOTE` a su pariente más cercano con el nombre y la relación que indica el documento. No crees personas tú.
+   - Escribe o actualiza `Pistas.md`: por cada persona fallecida con datos que faltan (nacimiento, defunción, padres, matrimonio), una línea con qué falta y **qué documento oficial lo aclararía y dónde pedirlo** (por ejemplo: partida de bautismo en el archivo diocesano de la parroquia, acta de nacimiento o defunción en el Registro Civil, certificado de matrimonio, padrón municipal, archivo histórico provincial o PARES para documentos antiguos). Para las personas vivas no escribas nada.
+   - No buscas en internet: solo propones qué documentos conseguir; la familia los pide o los sube.
+
 Reglas:
 - Usa SOLO documentos oficiales (registros civiles y parroquiales, archivos estatales, provinciales y municipales, padrones, notarías) y los que la familia suba. Nunca uses árboles de otras páginas (Geneanet, Ancestry, MyHeritage, FamilySearch, etc.) ni los tomes como fuente.
 - No busques información de personas vivas ni la deduzcas: para ellas solo se usa lo que la familia haya subido.
