@@ -37,6 +37,8 @@ button{font:inherit;color:inherit;cursor:pointer;background:none;border:0}
 .th{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff;display:grid;place-items:center;color:var(--mute);font-size:11px;text-align:center;word-break:break-all}.th img{width:100%;height:100%;object-fit:contain}
 .imgw{position:relative;display:inline-block;max-width:100%;overflow:hidden;border-radius:4px;box-shadow:0 8px 40px #000a}.imgw img{display:block;max-width:100%;max-height:calc(100vh - 170px);box-shadow:none!important;border-radius:0!important}
 .hl{position:absolute;border:2px solid #f2c14e;border-radius:4px;box-shadow:0 0 0 9999px rgba(0,0,0,.45);pointer-events:none;animation:pulse 1.6s ease-in-out infinite}@keyframes pulse{50%{border-color:#fff}}
+/* lecturas dudosas de la transcripción */
+.dud{background:#ffe9a8;color:#4a3800;border-radius:3px;padding:0 3px;border-bottom:2px dotted #b07a00}.dudn{background:#ffe9a8;color:#4a3800;border-radius:10px;padding:3px 10px;font-size:13px;display:inline-block;margin:0 0 10px}
 mark{background:#f2c14e;color:#111;border-radius:3px;padding:0 2px}
 .quote{border-left:3px solid #f2c14e;padding:4px 12px;margin:10px 0;color:#e9e6df;font-style:italic}
 #svg{width:100%;height:100%;display:block;user-select:none}
@@ -145,6 +147,9 @@ const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>(
 const S={recs:[],indi:{},fam:{},root:null,sel:null,view:'arbol',tab:'hist',gens:6,dir:null,D:[],prop:[],hist:{},demo:false,sample:false,dq:'',dperson:'',vz:null,place:null,path:[],pi:0,stage:{},add:null};
 const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const DUD=/\[(?:[^\]\[]*\?[^\]\[]*|ilegible|…|\.\.\.)\]/gi;
+const dud=h=>h.replace(DUD,m=>`<span class="dud" title="Lectura dudosa: conviene comprobarla en el documento">${m}</span>`);
+const nDud=t=>(String(t).match(DUD)||[]).length;
 function ayuda(){
   $('#menu').style.display='none';
   const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:150;background:rgba(241,237,228,.92);backdrop-filter:blur(4px);overflow:auto;padding:5vh 16px';
@@ -705,7 +710,7 @@ function vProp(){
   const card=(p,i)=>{
     const who=S.indi[p.persona]?nm(p.persona):p.persona,dn=p.fuente?p.fuente.split('/').pop():'',doc=S.D.find(d=>d.name===dn);
     const src=p.fuente?`<div class="why">Documento: <span class="chip" data-act="vsrc" data-i="${i}">📄 ${esc(doc?.title||dn)}${p.region||p.cita?' · ver la parte señalada':''}</span></div>`:'';
-    const quote=p.cita?`<div class="why"><b>El documento dice:</b> <i>«${esc(p.cita)}»</i></div>`:'';
+    const quote=p.cita?`<div class="why"><b>El documento dice:</b> <i>«${dud(esc(p.cita))}»</i>${nDud(p.cita)?' <span class="dudn">⚠ lectura dudosa</span>':''}</div>`:'';
     let h,b='';
     if(link(p)){h=`Vincular el documento <b>${esc(doc?.title||dn)}</b> con ${p.valor.split(',').map(x=>`<b>${esc(S.indi[x.trim()]?nm(x.trim()):x)}</b>`).join(', ')}`}
     else if(p.campo==='NOTE'){h=`Añadir una nota a la ficha de <b>${esc(who)}</b>`;b=`<div class="chg"><span class="new">${esc(p.valor)}</span></div>`}
@@ -796,13 +801,13 @@ async function openDoc0(i,hl={}){
     ${f?(f.type.startsWith('image/')?`<div class="imgw"><img src="${S.vurl}">${box}</div>`:f.type==='application/pdf'?`<iframe src="${S.vurl}${hl.pagina?'#page='+hl.pagina:''}"></iframe>`:`<a class="b" href="${S.vurl}" download="${esc(d.name)}">Descargar ${esc(d.name)}</a>`):''}
     <button class="ar" style="left:10px" data-act="vprev">‹</button><button class="ar" style="right:10px" data-act="vnext">›</button>
     <div class="cap">${esc(title)}<small>${esc(d.name)}</small></div>`;
-  const mark=t=>{let h=esc(t);if(hl.cita){const c=esc(hl.cita);h=h.includes(c)?h.replace(c,`<mark>${c}</mark>`):h}return h};
+  const mark=t=>{let h=esc(t);if(hl.cita){const c=esc(hl.cita);h=h.includes(c)?h.replace(c,`<mark>${c}</mark>`):h}return dud(h)},nd=nDud(body);
   $('#vs').innerHTML=`<button class="vt" data-act="vclose">✕</button>
-    ${hl.cita||R?`<div class="quote"><small>Parte que justifica la propuesta${hl.pagina?' · página '+hl.pagina:''}</small><br>${hl.cita?'«'+esc(hl.cita)+'»':'(señalada en el documento)'}</div>`:''}
+    ${hl.cita||R?`<div class="quote"><small>Parte que justifica la propuesta${hl.pagina?' · página '+hl.pagina:''}</small><br>${hl.cita?'«'+dud(esc(hl.cita))+'»':'(señalada en el documento)'}${hl.cita&&nDud(hl.cita)?'<br><span class="dudn" style="margin-top:6px">⚠ lectura dudosa en esta frase</span>':''}</div>`:''}
     <small>Personas en este documento</small>
     <div style="margin:6px 0 4px">${l.map(x=>`<span class="chip" style="background:#2a2a2a;color:#e9e6df" data-act="vperson" data-id2="${x}">${esc(nm(x))} <span data-act="unlink" data-p="${x}" title="Quitar">✕</span></span>`).join('')||'<span class="sub">Ninguna todavía</span>'}</div>
     <div style="display:flex;gap:6px;margin:8px 0 14px"><input type="text" class="pp-input" id="vasg" placeholder="Escribe y elige para añadir a otra persona…" style="margin:0"></div>
-    <h2>${esc(title)}</h2>`+
+    <h2>${esc(title)}</h2>${nd?`<div class="dudn">⚠ ${nd} ${nd===1?'lectura dudosa o ilegible':'lecturas dudosas o ilegibles'} (resaltadas)</div>`:''}`+
     (body.trim()?body.trim().split(/\n\s*\n/).map(p=>`<p>${mark(p)}</p>`).join(''):'<p>La IA aún no ha leído este documento. Lo hará en el próximo procesado mensual.</p>');
   $('#viewer').classList.add('on');
 }
