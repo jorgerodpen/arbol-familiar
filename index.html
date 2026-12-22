@@ -393,7 +393,7 @@ async function saveVinc(){
 }
 
 /* ---------- Google Drive (misma interfaz que una carpeta local) ---------- */
-const CLIENT_ID='822912086358-1bd4usn5iiuv5kda4cnh66jgs8vhpuha.apps.googleusercontent.com',FOLDER='Arbol familiar',API='https://www.googleapis.com/drive/v3/files';
+const CLIENT_ID='822912086358-1bd4usn5iiuv5kda4cnh66jgs8vhpuha.apps.googleusercontent.com',FOLDER='Arbol familiar',FOLDER_ID='1mk4wMdUNpyr2E2Dxpd8dZjVnT24o8dxj',API='https://www.googleapis.com/drive/v3/files';
 let TOKEN='',tokClient=null;
 function login(){return new Promise((ok,ko)=>{
   if(!window.google?.accounts)return ko(new Error('No se pudo cargar el acceso de Google: ¿hay internet?'));
@@ -445,6 +445,8 @@ async function openDrive(){
 }
 async function openDrive2(){
   await login();busy('Conectando con tu Drive…');
+  /* carpeta familiar fijada: todos suben al mismo sitio; si aún no te la han compartido, se busca por nombre */
+  try{const f=await(await g(`${API}/${FOLDER_ID}?fields=id,trashed`)).json();if(f.id&&!f.trashed){busy('Cargando vuestro árbol…');perfil();return loadFolder(new DDir(f.id,FOLDER))}}catch{}
   const l=(await(await g(`${API}?fields=files(id,ownedByMe)&q=${encodeURIComponent(`name='${FOLDER}' and mimeType='application/vnd.google-apps.folder' and trashed=false`)}`)).json()).files;
   let id=(l.find(f=>!f.ownedByMe)||l[0])?.id;
   if(!id)id=(await(await g(API+'?fields=id',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:FOLDER,mimeType:'application/vnd.google-apps.folder'})})).json()).id;
