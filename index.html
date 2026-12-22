@@ -135,7 +135,7 @@ label{font-size:14px;color:var(--mute);display:block}
 <div id="pop"></div>
 <aside id="panel"></aside>
 <nav id="nav" class="pill">
-  <button data-view="arbol">Árbol</button><button data-view="docs">Documentos <span id="nEnt"></span></button><button data-view="lugares">Lugares</button><button data-view="prop">Propuestas <span id="nPro"></span></button>
+  <button data-view="arbol">Árbol</button><button data-view="docs">Documentos <span id="nEnt"></span></button><button data-view="lugares">Lugares</button><button data-view="time">Cronología</button><button data-view="prop">Propuestas <span id="nPro"></span></button>
 </nav>
 <div id="ctl" class="pill"><select id="gens"></select><button data-act="zout">−</button><span id="zp">100%</span><button data-act="zin">+</button></div>
 <div id="viewer"><div id="vm"></div><div id="vs"></div></div>
@@ -167,6 +167,9 @@ function ayuda(){
   <li>En la pestaña <b>Editar</b>: nombre, fechas y lugares de nacimiento y fallecimiento, y notas. Si alguien está en el árbol por error, se puede borrar.</li>
   <li>Si no sabéis un dato, dejadlo en blanco: <b>mejor vacío que inventado</b>.</li>
   <li>Todo se <b>guarda solo</b> en la carpeta de Drive que compartimos. Hay un historial de los cambios del árbol.</li></ul>
+  <h3>Cronología y lugares</h3>
+  <ul><li><b>Cronología</b> muestra los hechos de la familia por orden de fecha, con las fotos y documentos de cada uno.</li>
+  <li>Para que un documento o una foto salga ahí, ábrelo y pon <b>fecha y lugar</b> en la parte de arriba de la ficha. También aparecerá en el mapa de <b>Lugares</b>.</li></ul>
   <h3>Documentos y fotos</h3>
   <ul><li>En <b>Documentos</b> pulsad «+ Añadir documentos» o arrastrad ficheros (fotos, PDF, partidas, cartas…).</li>
   <li>Un documento puede mencionar a <b>varias personas</b>: ábrelo y vincúlalo a todas las que salgan. Mientras tanto aparece como «Sin vincular».</li>
@@ -369,6 +372,9 @@ const children=id=>fams(id).flatMap(f=>kids(f,'CHIL').map(k=>ptr(k.val))).filter
 const MES={JAN:'ene',FEB:'feb',MAR:'mar',APR:'abr',MAY:'may',JUN:'jun',JUL:'jul',AUG:'ago',SEP:'sep',OCT:'oct',NOV:'nov',DEC:'dic'},MK=Object.keys(MES);
 const fd=d=>d.replace(/\b(ABT|EST|CAL)\b/g,'h.').replace(/\bBEF\b/g,'antes de').replace(/\bAFT\b/g,'después de').replace(/\bBET\b/g,'entre').replace(/\bAND\b/g,'y').replace(/\b[A-Z]{3}\b/g,m=>MES[m]||m);
 const yr=d=>d.match(/\d{4}/)?.[0]||'';
+const dkey=d=>{const y=+yr(d||'');if(!y)return 0;const m=MK.indexOf((d.match(/\b[A-Z]{3}\b/g)||[]).find(x=>MES[x])||'')+1,dd=+(d.match(/\b(\d{1,2})\s+[A-Z]{3}\b/)?.[1]||0);return y*10000+m*100+dd};
+const toIso=d=>{const y=yr(d||'');const m=MK.indexOf((String(d).match(/\b[A-Z]{3}\b/g)||[]).find(x=>MES[x])||'')+1,dd=+(String(d).match(/\b(\d{1,2})\s+[A-Z]{3}\b/)?.[1]||0);return y&&m&&dd?`${y}-${String(m).padStart(2,'0')}-${String(dd).padStart(2,'0')}`:''};
+const fromIso=v=>{const m=v.match(/^(\d{4})-(\d\d)-(\d\d)$/);return m?`${+m[3]} ${MK[+m[2]-1]} ${m[1]}`:''};
 const pad=n=>String(n).padStart(2,'0');
 function toGed(t){
   t=t.trim();let m;
@@ -407,6 +413,7 @@ function events(){
     if((d||p)&&S.indi[a]&&S.indi[b])o.push({id:a,y:+yr(d)||0,date:d,place:p,title:`Se casan ${short(a)} y ${short(b)}`,kind:'MARR'});
   }
   for(const id in S.hist)for(const h of S.hist[id])o.push({id,y:+yr(h.fecha||'')||0,date:h.fecha||'',place:h.lugar||'',title:h.titulo,text:h.texto,fuentes:h.fuentes,kind:'HIST'});
+  for(const d of S.D){const x=S.dd[d.name];if(x&&x.lugar)for(const id of pids(d))o.push({id,y:+yr(x.fecha||'')||0,date:x.fecha||'',place:x.lugar,title:d.title||d.name,kind:'DOC'})}
   return o;
 }
 
@@ -453,7 +460,7 @@ async function g(url,o={},retry=true){
   return r;
 }
 const q1=s=>s.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
-const BLOBS=new Map();
+const BLOBS=new Map();S.dd=S.dd||{};
 class DFile{
   constructor(par,name,id){this.kind='file';this.par=par;this.name=name;this.id=id}
   async getFile(){const k=this.id;if(BLOBS.has(k))return BLOBS.get(k);
@@ -488,7 +495,7 @@ async function perfil(){
 }
 function salir(){
   try{google.accounts.oauth2.revoke(TOKEN)}catch{}
-  TOKEN='';delete localStorage.drive;delete localStorage.tok;S.dir=null;S.sample=false;S.demo=false;S.recs=[];S.indi={};S.fam={};S.D=[];S.prop=[];S.hist={};S.root=null;S.path=[];S.sel=null;
+  TOKEN='';delete localStorage.drive;delete localStorage.tok;S.dir=null;S.sample=false;S.demo=false;S.recs=[];S.indi={};S.fam={};S.D=[];S.dd={};S.prop=[];S.hist={};S.root=null;S.path=[];S.sel=null;
   $('#pw').style.display='none';$('#pmenu').style.display='none';render();
 }
 async function openDrive(){
@@ -509,7 +516,7 @@ async function openDrive2(){
 async function scan(){
   S.D=[];S.hist={};
   const D=await dirOf(['Documentos'],true),H=await dirOf(['Historias']);
-  const[V,names,hn,prop]=await Promise.all([readJson('vinculos.json',{}),list(D),list(H),readJson('propuestas.json',[])]);
+  const[V,names,hn,prop,dd]=await Promise.all([readJson('vinculos.json',{}),list(D),list(H),readJson('propuestas.json',[]),readJson('docdatos.json',{})]);S.dd=dd;
   const has=new Set(names);
   S.D=await Promise.all(names.filter(n=>!n.endsWith('.md')).map(async n=>{
     const sc=has.has(n+'.md')?await readFile(D,n+'.md'):null,t=sc?(await sc.text()).match(/^# (.+)/):null;
@@ -547,7 +554,7 @@ function showPerson(id){const g=genMap();if(!g[id]||g[id]>S.gens)setRoot(id);S.s
 const clabel=id=>{const l=sibs(id);return l.length>3?`${split(id)[0]} y ${l.length-1} hnos.`:l.map(x=>split(x)[0]).join(' y ')};
 
 /* ---------- render general ---------- */
-const VIEWS={arbol:vArbol,docs:vDocs,lugares:vLugares,huecos:vHuecos,prop:vProp};
+const VIEWS={arbol:vArbol,docs:vDocs,lugares:vLugares,time:vTime,huecos:vHuecos,prop:vProp};
 async function render(){
   document.querySelectorAll('#nav [data-view]').forEach(b=>b.classList.toggle('on',b.dataset.view===S.view));
   const nsv=S.D.filter(d=>!d.ids.length).length;$('#nEnt').textContent=nsv?`(${nsv} sin vincular)`:'';
@@ -679,6 +686,21 @@ function fitMap(pts){
   const k=Math.min(W/(x1-x0),H/(y1-y0),5);
   S.vz={k,x:330+W/2-(x0+x1)/2*k,y:80+H/2-(y0+y1)/2*k,R:'map'};
 }
+function vTime(){
+  const items=[];
+  for(const e of events()){if(e.kind==='DOC'||!dkey(e.date))continue;
+    const docs=(e.fuentes||[]).map(n=>S.D.findIndex(d=>d.name===n)).filter(i=>i>=0);
+    items.push({k:dkey(e.date),date:e.date,title:e.title,place:e.place,text:e.text,ids:[e.id],docs,kind:e.kind})}
+  S.D.forEach((d,i)=>{const x=S.dd[d.name];if(x&&dkey(x.fecha))items.push({k:dkey(x.fecha),date:x.fecha,title:d.title||d.name,place:x.lugar||'',ids:pids(d),docs:[i],kind:'DOC'})});
+  items.sort((a,b)=>a.k-b.k);
+  const icon={BIRT:'🌱',DEAT:'🕯️',MARR:'💍',HIST:'📜',DOC:'📷'};let last='';
+  $('#stage').innerHTML=`<div class="col" style="max-width:760px"><h1>Cronología</h1><p class="sub">Los hechos de la familia por orden de fecha, con sus documentos. Para que un documento salga aquí, ábrelo y ponle fecha y lugar.</p>
+  ${items.length?items.map(t=>{const y=yr(t.date),h=y!==last?`<h2 style="font:500 26px var(--serif);margin:26px 0 6px">${y}</h2>`:'';last=y;
+    return h+`<div class="sheet" style="margin:8px 0"><small>${icon[t.kind]||'•'} ${esc(fd(t.date))}${t.place?' · '+esc(t.place):''}</small><div style="font-weight:600;margin:2px 0">${esc(t.title)}</div>${t.text?`<div class="sub">${esc(t.text)}</div>`:''}
+    <div>${t.ids.filter(i=>S.indi[i]).map(i=>`<span class="chip" data-act="tperson" data-id="${i}">${esc(short(i))}</span>`).join('')}</div>
+    ${t.docs.length?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">${t.docs.map(i=>`<div class="th" data-th="${esc(S.D[i].name)}" data-act="vopen" data-i="${i}" style="width:96px;height:96px;cursor:pointer" title="${esc(S.D[i].title||S.D[i].name)}">${esc(S.D[i].name)}</div>`).join('')}</div>`:''}</div>`}).join(''):'<p>Todavía no hay hechos con fecha.</p>'}</div>`;
+  thumbs();
+}
 async function vLugares(){
   const by={};
   events().filter(e=>e.place).forEach(e=>{const k=canon(e.place);(by[k]??={name:e.place.split(',')[0].trim(),l:[]}).l.push(e)});
@@ -807,6 +829,7 @@ async function openDoc0(i,hl={}){
     <small>Personas en este documento</small>
     <div style="margin:6px 0 4px">${l.map(x=>`<span class="chip" style="background:#2a2a2a;color:#e9e6df" data-act="vperson" data-id2="${x}">${esc(nm(x))} <span data-act="unlink" data-p="${x}" title="Quitar">✕</span></span>`).join('')||'<span class="sub">Ninguna todavía</span>'}</div>
     <div style="display:flex;gap:6px;margin:8px 0 14px"><input type="text" class="pp-input" id="vasg" placeholder="Escribe y elige para añadir a otra persona…" style="margin:0"></div>
+    <small>Cuándo y dónde</small><div style="display:flex;gap:6px;margin:6px 0 4px;flex-wrap:wrap"><input type="date" id="vdf" value="${toIso((S.dd[d.name]||{}).fecha)}" style="margin:0;width:150px"><input type="text" id="vdl" placeholder="Lugar (ej. Illa Pancha, Ribadeo)" value="${esc((S.dd[d.name]||{}).lugar||'')}" style="margin:0;flex:1;min-width:140px"><button class="b o" data-act="vdsave" style="margin:0">Guardar</button></div>
     <h2>${esc(title)}</h2>${nd?`<div class="dudn">⚠ ${nd} ${nd===1?'lectura dudosa o ilegible':'lecturas dudosas o ilegibles'} (resaltadas)</div>`:''}`+
     (body.trim()?body.trim().split(/\n\s*\n/).map(p=>`<p>${mark(p)}</p>`).join(''):'<p>La IA aún no ha leído este documento. Lo hará en el próximo procesado mensual.</p>');
   $('#viewer').classList.add('on');
@@ -889,6 +912,11 @@ document.addEventListener('click',async e=>{
     if(act==='vclose')return vclose();
     if(act==='vprev')return openDoc((S.vi+S.D.length-1)%S.D.length);
     if(act==='vnext')return openDoc((S.vi+1)%S.D.length);
+    if(act==='tperson'){S.sel=a.dataset.id;S.place=null;S.tab='hist';S.view='arbol';return render()}
+    if(act==='vdsave'){const d=S.D[S.vi],f=fromIso($('#vdf').value),l=$('#vdl').value.trim();
+      if(f||l)S.dd[d.name]={fecha:f,lugar:l};else delete S.dd[d.name];
+      if(!S.demo&&S.dir){busy('Guardando…');try{await writeFile(S.dir,'docdatos.json',JSON.stringify(S.dd,null,1))}finally{busy(false)}}
+      toast('Fecha y lugar guardados');return}
     if(act==='vperson'){vclose();showPerson(a.dataset.id2);return render()}
     if(act==='archivar'){
       const n=S.D[i].name,ids=[...(S.stage[n]||[])],t=$('#asg'+i).dataset.pid;
