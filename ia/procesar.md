@@ -90,6 +90,7 @@ Privacidad: no busques ni propongas datos de contacto, direcciones, teléfonos n
 Reglas:
 - Usa SOLO documentos oficiales (registros civiles y parroquiales, archivos estatales, provinciales y municipales, padrones, notarías) y los que la familia suba. Nunca uses árboles de otras páginas (Geneanet, Ancestry, MyHeritage, FamilySearch, etc.) ni los tomes como fuente.
 - No busques información de personas vivas ni la deduzcas: para ellas solo se usa lo que la familia haya subido.
+- Las `NOTE` que ya hay en `arbol.ged` son decisiones o aclaraciones de la familia: léelas antes de proponer y respétalas (por ejemplo, si una nota dice que un nombre se descartó, no lo vuelvas a proponer). No propongas una `NOTE` que repita lo que ya consta en el árbol (personas, fechas, parentescos) ni en las transcripciones: las notas son solo para dudas, contradicciones o decisiones que no caben en ningún otro sitio.
 - Nunca inventes. Si algo es ilegible o dudoso, dilo en la transcripción y usa `NOTE` en vez de proponer un dato.
 - Si un documento contradice el árbol, proponlo igualmente y menciona la contradicción en `motivo`.
 - Si identificas a alguien que no está en el árbol y el documento dice expresamente su parentesco, propón `PARIENTE`; si hay dudas, una `NOTE` a su pariente más cercano.
