@@ -502,7 +502,7 @@ async function openDrive(){
 async function openDrive2(){
   busy('Conectando con tu Drive…');
   /* carpeta familiar fijada: todos suben al mismo sitio; si aún no te la han compartido, se busca por nombre */
-  try{const f=await(await g(`${API}/${FOLDER_ID}?fields=id,trashed`)).json();if(f.id&&!f.trashed){busy('Cargando vuestro árbol…');await perfil();return loadFolder(new DDir(f.id,FOLDER))}}catch{}
+  S.pin='';try{const f=await(await g(`${API}/${FOLDER_ID}?fields=id,trashed`)).json();if(f.id&&!f.trashed){busy('Cargando vuestro árbol…');await perfil();return loadFolder(new DDir(f.id,FOLDER))}S.pin='carpeta fija: '+(f.error?.message||'papelera')}catch(e){S.pin='carpeta fija: '+e.message}
   const l=(await(await g(`${API}?fields=files(id,ownedByMe)&q=${encodeURIComponent(`name='${FOLDER}' and mimeType='application/vnd.google-apps.folder' and trashed=false`)}`)).json()).files;
   let id=(l.find(f=>!f.ownedByMe)||l[0])?.id;
   if(!id){ /* no se crea una carpeta vacía: esta cuenta no tiene acceso a la familiar */
@@ -530,7 +530,11 @@ async function loadFolder(h){
   S.dir=h;S.demo=false;S.sample=false;
   S.diag='';let f=null;
   try{f=await(await h.getFileHandle('arbol.ged')).getFile()}catch(e){if(e.name!=='NotFoundError')S.diag='Error de Drive: '+e.message}
-  if(!f&&!S.diag&&h instanceof DDir){try{S.diag='Archivos que ve esta cuenta en la carpeta: '+((await h.kids()).map(x=>x.name).join(', ')||'ninguno')}catch(e){S.diag='Error de Drive: '+e.message}}
+  if(!f&&!S.diag&&h instanceof DDir&&!S.buscado){ /* último recurso: buscar arbol.ged en todo lo que esta cuenta puede ver */
+    S.buscado=1;try{const L=(await(await g(`${API}?fields=files(id,parents)&q=${encodeURIComponent("name='arbol.ged' and trashed=false")}`)).json()).files||[];
+      const p=L.find(x=>x.parents&&x.parents[0]!==h.id);if(p){await perfil();return loadFolder(new DDir(p.parents[0],FOLDER))}}catch{}
+  }
+  if(!f&&!S.diag&&h instanceof DDir){try{S.diag=(S.pin?S.pin+'. ':'')+'Carpeta '+h.id.slice(0,6)+'… Archivos que ve esta cuenta: '+((await h.kids()).map(x=>x.name).join(', ')||'ninguno')}catch(e){S.diag='Error de Drive: '+e.message}}
   if(f){
     const buf=await f.arrayBuffer();
     if(!await exists(h,'copia-original.ged'))await writeFile(h,'copia-original.ged',buf);
