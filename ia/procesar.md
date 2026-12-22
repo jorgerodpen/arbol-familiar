@@ -8,6 +8,8 @@ Estructura:
 - `personas-vistas.json`: lista de IDs de personas que ya existían en `arbol.ged` la última vez que trabajaste (créalo si no existe).
 - Tus salidas: `propuestas.json`, `Documentos/<archivo>.md` y `Historias/<ID>.json`.
 
+Herramientas. Solo puedes leer, buscar y escribir ficheros (Read, Write, Edit, Glob, Grep, WebSearch, WebFetch). NO tienes terminal: no puedes ejecutar scripts ni Python, y nadie va a aprobarte nada mientras trabajas. Escribe TODOS los ficheros, también los `.json`, directamente con Write (contenido completo y JSON válido; si el fichero ya existe, léelo y reescríbelo entero añadiendo lo nuevo). Si algo no se puede hacer así, anótalo en `Pistas.md` y sigue con lo demás. Escribe `procesados.json` al final de todo, para que un documento solo cuente como revisado cuando de verdad está terminado.
+
 Tarea. Hay tres casos y pueden darse a la vez:
 - A) Documentos que no estén en `procesados.json`: haz los pasos 1 a 6.
 - B) Personas nuevas: IDs de `arbol.ged` que no estén en `personas-vistas.json`. Para ellas NO releas las imágenes: lee las transcripciones `Documentos/<archivo>.md` de los documentos ya procesados y busca menciones de esas personas (nombre y apellidos, con prudencia: no vincules por un nombre común sin otro dato que coincida, como fecha o lugar). Si encuentras una, propón `VINCULAR` con `cita` y `motivo`, ignorando los documentos que ya estén vinculados a esa persona en `vinculos.json`.
