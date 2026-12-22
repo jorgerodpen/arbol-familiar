@@ -442,13 +442,13 @@ async function saveVinc(){
 
 /* ---------- Google Drive (misma interfaz que una carpeta local) ---------- */
 const CLIENT_ID='822912086358-1bd4usn5iiuv5kda4cnh66jgs8vhpuha.apps.googleusercontent.com',FOLDER='Arbol familiar',FOLDER_ID='1mk4wMdUNpyr2E2Dxpd8dZjVnT24o8dxj',API='https://www.googleapis.com/drive/v3/files';
-let TOKEN='',tokClient=null;
+let TOKEN='',tokClient=null,CAMBIAR=false;
 function login(){return new Promise((ok,ko)=>{
   if(!window.google?.accounts)return ko(new Error('No se pudo cargar el acceso de Google: ¿hay internet?'));
   tokClient=tokClient||google.accounts.oauth2.initTokenClient({client_id:CLIENT_ID,scope:'https://www.googleapis.com/auth/drive',callback:()=>{}});
   tokClient.callback=r=>r.access_token?(TOKEN=r.access_token,localStorage.drive='1',localStorage.tok=JSON.stringify({t:TOKEN,e:Date.now()+(r.expires_in-120)*1000}),ok()):ko(new Error(r.error||'Sin permiso'));
   tokClient.error_callback=e=>ko(new Error(e.type||'Ventana cerrada'));
-  tokClient.requestAccessToken({prompt:localStorage.drive?'':'consent'});
+  tokClient.requestAccessToken({prompt:CAMBIAR?'select_account consent':localStorage.drive?'':'consent'});
 })}
 async function g(url,o={},retry=true){
   const r=await fetch(url,{...o,headers:{...o.headers,Authorization:'Bearer '+TOKEN}});
@@ -505,7 +505,11 @@ async function openDrive2(){
   try{const f=await(await g(`${API}/${FOLDER_ID}?fields=id,trashed`)).json();if(f.id&&!f.trashed){busy('Cargando vuestro árbol…');perfil();return loadFolder(new DDir(f.id,FOLDER))}}catch{}
   const l=(await(await g(`${API}?fields=files(id,ownedByMe)&q=${encodeURIComponent(`name='${FOLDER}' and mimeType='application/vnd.google-apps.folder' and trashed=false`)}`)).json()).files;
   let id=(l.find(f=>!f.ownedByMe)||l[0])?.id;
-  if(!id)id=(await(await g(API+'?fields=id',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:FOLDER,mimeType:'application/vnd.google-apps.folder'})})).json()).id;
+  if(!id){ /* no se crea una carpeta vacía: esta cuenta no tiene acceso a la familiar */
+    const u=(await(await g('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)')).json()).user||{};busy(false);
+    $('#stage').innerHTML=`<div class="big"><div class="pill logo">Nuestro árbol</div><h1>Esta cuenta no tiene acceso</h1><p class="sub" style="max-width:460px">Has entrado con <b>${esc(u.emailAddress||'otra cuenta')}</b>, pero esa cuenta no tiene la carpeta «${FOLDER}» compartida. Entra con la cuenta de Google que se usó para compartirla, o pide que te la compartan.</p><button class="b" data-act="cambiar">Entrar con otra cuenta</button></div>`;
+    return;
+  }
   busy('Cargando vuestro árbol…');perfil();
   return loadFolder(new DDir(id,FOLDER));
 }
@@ -865,6 +869,7 @@ document.addEventListener('click',async e=>{
     if(act==='menu'){const m=$('#menu');m.style.display=m.style.display==='block'?'none':'block';return}
     if(act==='ayuda')return ayuda();
     if(act==='importar')return $('#fImp').click();
+    if(act==='cambiar'){delete localStorage.tok;CAMBIAR=true;return openDrive().catch(e=>toast(e.message)).finally(()=>CAMBIAR=false)}
     if(act==='drive'||act==='entrar')return openDrive().catch(e=>toast(e.message));
     if(act==='cerrar'){S.sel=null;S.place=null;return render()}
     if(act==='zin')return zoomAt(1.25,innerWidth/2,innerHeight/2);
