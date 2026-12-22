@@ -35,4 +35,4 @@ PY
 curl -fsS --max-time 20 "$RAW" -o procesar.md.tmp && mv procesar.md.tmp procesar.md || rm -f procesar.md.tmp
 [ -f procesar.md ] || { echo "Falta procesar.md"; exit 1; }
 exec "$CLAUDE" -p "Sigue al pie de la letra las instrucciones del fichero procesar.md de esta carpeta. Termina con una frase de resumen." \
-  --permission-mode acceptEdits --allowedTools Read Write Edit Glob Grep
+  --permission-mode acceptEdits --allowedTools Read Write Edit Glob Grep WebSearch WebFetch
