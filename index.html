@@ -387,17 +387,24 @@ function toGed(t){
   if((m=t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/))&&MK[m[2]-1])return `${+m[1]} ${MK[m[2]-1]} ${m[3]}`;
   if((m=t.match(/^(\d{1,2})\/(\d{4})$/))&&MK[m[1]-1])return `${MK[m[1]-1]} ${m[2]}`;
   if(m=t.match(/^(?:h\.?|hacia|aprox\.?)\s*(\d{4})$/i))return 'ABT '+m[1];
+  if(m=t.match(/^antes de (.+)$/i))return 'BEF '+toGed(m[1]);
+  if(m=t.match(/^despu[eé]s de (.+)$/i))return 'AFT '+toGed(m[1]);
+  if(m=t.match(/^entre (.+?) y (.+)$/i))return 'BET '+toGed(m[1])+' AND '+toGed(m[2]);
   return t.toUpperCase();
 }
 function fromGed(d){
   let m;
-  if(m=d.match(/^(\d{1,2}) ([A-Z]{3}) (\d{4})$/))return `${pad(m[1])}/${pad(MK.indexOf(m[2])+1)}/${m[3]}`;
-  if(m=d.match(/^([A-Z]{3}) (\d{4})$/))return `${pad(MK.indexOf(m[1])+1)}/${m[2]}`;
+  if((m=d.match(/^(\d{1,2}) ([A-Z]{3}) (\d{4})$/))&&MK.includes(m[2]))return `${pad(m[1])}/${pad(MK.indexOf(m[2])+1)}/${m[3]}`;
+  if((m=d.match(/^([A-Z]{3}) (\d{4})$/))&&MK.includes(m[1]))return `${pad(MK.indexOf(m[1])+1)}/${m[2]}`;
   if(m=d.match(/^ABT (\d{4})$/))return 'h. '+m[1];
+  if(/^(BEF|AFT|BET) /.test(d))return fd(d.replace(/\b(\d{1,2}) ([A-Z]{3}) (\d{4})\b/g,(x,a,b,c)=>fromGed(x)));
   return d;
 }
+/* año (o rango) abreviado para etiquetas: 1989/90, ant. 2014, desp. 2005 */
+function ydisp(d){const y=d.match(/\d{4}/g)||[];if(!y.length)return '';if(/^BEF/.test(d))return 'ant. '+y[0];if(/^AFT/.test(d))return 'desp. '+y[0];
+  return /^BET/.test(d)&&y[1]&&y[1]!==y[0]?y[0]+'/'+(y[1].slice(0,2)===y[0].slice(0,2)?y[1].slice(2):y[1]):y[0]}
 function life(id){
-  const n=S.indi[id],b=yr(get(n,'BIRT.DATE')),d=yr(get(n,'DEAT.DATE')),dead=n.kids.some(k=>k.tag==='DEAT');
+  const n=S.indi[id],b=ydisp(get(n,'BIRT.DATE')||''),d=ydisp(get(n,'DEAT.DATE')||''),dead=n.kids.some(k=>k.tag==='DEAT');
   return b||d?`${b||'?'}${dead?' – '+(d||'?'):''}`:'';
 }
 function genMap(){
