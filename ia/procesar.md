@@ -17,6 +17,10 @@ Pasos del caso A:
 1. Lee `arbol.ged` y `vinculos.json`.
 2. Lee cada documento nuevo (PDF o imagen, incluso manuscritos antiguos).
 3. **Transcripción.** Junto a cada documento escribe `<archivo>.md` (ej. `acta.pdf.md`): primera línea `# Título breve y evocador`, luego un párrafo que explique qué es y qué cuenta, y después la transcripción literal (marca `[ilegible]` o `(dudoso)` donde no estés seguro). Copia las frases tal cual aparecen en el documento: la app las usa para subrayar.
+3b. **Personas mencionadas.** Al final de cada `<archivo>.md` añade una sección `## Personas mencionadas` con una línea por cada nombre que aparezca (incluidos apellidos, apodos y parentescos como «hijo de…»): nombre tal como está escrito, su papel en el documento (protagonista, padre, madre, cónyuge, testigo, padrino…) y a quién del árbol podría corresponder. Para esto último compara nombre y apellidos (con variantes españolas: José/Josep, Mª/María, apellidos compuestos), fechas, lugares y parentescos con `arbol.ged`, y escribe uno de tres veredictos: **coincide** (varios datos encajan), **posible** (solo encaja el nombre o falta algún dato) o **no está en el árbol**. Explica en pocas palabras por qué.
+   - Si es **coincide**, propón `VINCULAR` con `cita` y `motivo`.
+   - Si es **posible**, propón también `VINCULAR` pero di en `motivo` que es dudoso y qué dato lo confirmaría; la familia decide.
+   - Si **no está en el árbol**, no propongas vincular; sigue el paso 7.
 4. **Propuestas** en `propuestas.json` (conserva las que ya haya):
 ```
 {"persona":"I12","campo":"BIRT.DATE","valor":"12 MAR 1921","fuente":"Documentos/acta.pdf",
