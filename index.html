@@ -99,6 +99,7 @@ label{font-size:14px;color:var(--mute);display:block}
 #vm .n{position:absolute;top:20px;left:24px;color:#8d887b;font-size:13px}
 #vm .ar{position:absolute;top:50%;font-size:26px;color:#8d887b;padding:12px}
 #vs{background:#1b1b1b;margin:12px;border-radius:18px;padding:22px;overflow:auto}
+#vs h3.sec{font:600 12px system-ui;letter-spacing:.08em;text-transform:uppercase;color:#8d887b;margin:22px 0 6px;padding-top:12px;border-top:1px solid #333}
 #vs .lk{color:#e9e6df;text-decoration-color:#8d887b}
 #vs h2{font:500 26px var(--serif);margin:.2em 0}#vs p{color:#c9c5ba;font-size:15px}#vs small{color:#8d887b}
 #vs .vt{position:absolute;top:18px;right:22px;font-size:22px;color:#8d887b}
@@ -812,6 +813,13 @@ function applyField(id,campo,valor,fuente){
 }
 
 /* ---------- visor de documentos ---------- */
+/* separa la descripción y la transcripción con títulos; si el .md ya trae «## Título», se respeta */
+function secciones(body){
+  const ps=body.trim().split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean),o=[];
+  if(ps.some(x=>/^## /.test(x))){for(const x of ps){const m=x.match(/^## (.+)\n?([\s\S]*)$/);if(m){o.push({h:m[1]});if(m[2].trim())o.push({p:m[2].trim()})}else o.push({p:x})}return o}
+  o.push({h:'Descripción'},{p:ps[0]});if(ps.length>1){o.push({h:'Transcripción'});ps.slice(1).forEach(x=>o.push({p:x}))}
+  return o;
+}
 async function openDoc(i,hl={}){busy('Abriendo documento…');try{await openDoc0(i,hl)}finally{busy(false)}}
 async function openDoc0(i,hl={}){
   const d=S.D[i];if(!d)return;S.vi=i;
@@ -835,7 +843,7 @@ async function openDoc0(i,hl={}){
     <div style="display:flex;gap:6px;margin:6px 0 6px;flex-wrap:wrap"><input type="date" id="vdf" value="${toIso((S.dd[d.name]||{}).fecha)}" style="margin:0;width:150px"><input type="text" id="vdl" placeholder="Lugar (ej. Illa Pancha, Ribadeo)" value="${esc((S.dd[d.name]||{}).lugar||'')}" style="margin:0;flex:1;min-width:140px"></div>
     <button class="b" data-act="vdsave" style="margin:0 0 14px">Guardar comentario, fecha y lugar</button>
     <h2>${esc(title)}</h2>${nd?`<div class="dudn">⚠ ${nd} ${nd===1?'lectura dudosa o ilegible':'lecturas dudosas o ilegibles'} (resaltadas)</div>`:''}`+
-    (body.trim()?body.trim().split(/\n\s*\n/).map(p=>`<p>${mark(p)}</p>`).join(''):'<p>La IA aún no ha leído este documento. Lo hará en el próximo procesado mensual.</p>');
+    (body.trim()?secciones(body).map(x=>x.h?`<h3 class="sec">${esc(x.h)}</h3>`:`<p>${mark(x.p)}</p>`).join(''):'<p>La IA aún no ha leído este documento. Lo hará en el próximo procesado mensual.</p>');
   $('#viewer').classList.add('on');
 }
 const vclose=()=>{$('#viewer').classList.remove('on');if(S.vurl)URL.revokeObjectURL(S.vurl)};
