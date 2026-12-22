@@ -59,6 +59,7 @@ mark{background:#f2c14e;color:#111;border-radius:3px;padding:0 2px}
 .ph{display:flex;gap:12px;align-items:center;padding:18px 18px 8px;position:sticky;top:0;background:rgba(255,255,255,.96);z-index:2}
 .av{width:42px;height:42px;border-radius:50%;background:#ece6d6;display:grid;place-items:center;font:600 15px var(--serif);flex:none}
 .ph h2{font:500 24px var(--serif);margin:0;line-height:1.15}.ph small{color:var(--mute)}
+.est{font-size:12px;color:var(--mute);font-style:italic;margin-top:2px}
 .ph .x{margin-left:auto;font-size:20px;color:var(--mute);width:32px;height:32px;border-radius:50%}
 .tabs{display:flex;gap:2px;margin:6px 18px 8px;background:#f1eee6;border-radius:999px;padding:3px;position:sticky;top:76px;z-index:2}
 .tabs button{flex:1;padding:5px 4px;border-radius:999px;font-size:14px;color:var(--mute)}
@@ -400,6 +401,35 @@ function dupCandidates(){
     if(no.has(pairKey(l[i],l[j])))continue;const r=dupInfo(l[i],l[j]);if(r)o.push([l[i],l[j],r.sc,r.why]);
   }
   return o.sort((x,y)=>y[2]-x[2]);
+}
+/* estimación orientativa de nacimiento y defunción según la edad de padres e hijos (no se guarda en el árbol) */
+function estimar(id){
+  const n=S.indi[id],R=(i,t)=>yrange(get(S.indi[i],t)||''),F=x=>Math.abs(x)<1e8,sex=get(n,'SEX'),out={};
+  const edad=f=>f?[15,50]:[16,65],hijo=c=>get(S.indi[c],'SEX')==='F'?'su hija':get(S.indi[c],'SEX')==='M'?'su hijo':'su hijo/a',hoy=new Date().getFullYear();
+  const rango=(lo,hi,pre)=>F(lo)&&F(hi)?`${pre} entre ${lo} y ${hi}`:F(lo)?`${pre} después de ${lo}`:F(hi)?`${pre} antes de ${hi}`:'';
+  if(!get(n,'BIRT.DATE')){
+    let lo=-1e9,hi=1e9,wl='',wh='';
+    for(const p of par(id)){
+      const pb=R(p,'BIRT.DATE'),pd=R(p,'DEAT.DATE'),f=get(S.indi[p],'SEX')==='F',[a,b]=edad(f),rel=(f?'su madre ':'su padre ')+nm(p);
+      if(pb&&F(pb[0])&&pb[0]+a>lo){lo=pb[0]+a;wl=`${rel} (n. ${pb[0]})`}
+      if(pb&&F(pb[1])&&pb[1]+b<hi){hi=pb[1]+b;wh=`${rel} (n. ${pb[1]})`}
+      if(pd&&F(pd[1])&&pd[1]+(f?0:1)<hi){hi=pd[1]+(f?0:1);wh=`${rel} (m. ${pd[1]})`}
+    }
+    const[a,b]=sex==='F'?[15,50]:sex==='M'?[16,65]:[15,65];
+    for(const c of children(id)){const cb=R(c,'BIRT.DATE');if(!cb)continue;
+      if(F(cb[1])&&cb[1]-b>lo){lo=cb[1]-b;wl=`${hijo(c)} ${nm(c)} (n. ${cb[1]})`}
+      if(F(cb[0])&&cb[0]-a<hi){hi=cb[0]-a;wh=`${hijo(c)} ${nm(c)} (n. ${cb[0]})`}}
+    if(lo<=hi&&(F(lo)||F(hi))&&!(F(lo)&&F(hi)&&hi-lo>70))out.nac=`${rango(lo,hi,'Nació')}, según ${[...new Set([wl,wh].filter(Boolean))].join(' y ')}`;
+  }
+  const dead=n.kids.some(k=>k.tag==='DEAT')||(+yr(get(n,'BIRT.DATE'))||9999)<1925;
+  if(dead&&!get(n,'DEAT.DATE')){
+    const b=R(id,'BIRT.DATE');let lo=-1e9,hi=1e9,wl='';
+    if(b&&F(b[0])&&b[0]>lo)lo=b[0];
+    for(const c of children(id)){const cb=R(c,'BIRT.DATE');if(cb&&F(cb[0])&&cb[0]-(sex==='F'?0:1)>lo){lo=cb[0]-(sex==='F'?0:1);wl=`${hijo(c)} ${nm(c)} (n. ${cb[0]})`}}
+    if(b&&F(b[1]))hi=Math.min(b[1]+105,hoy);
+    if(lo<=hi&&(wl||hi<hoy))out.def=`${rango(wl?lo:-1e9,hi>=hoy?1e9:hi,'Murió')}${wl?`, según ${wl}`:' (105 años tras nacer, como máximo)'}`;
+  }
+  return out;
 }
 /* avisos de coherencia: fechas que no pueden ser a la vez */
 function avisos(){
@@ -952,7 +982,7 @@ async function renderPanel(){
     <label>Añadir una nota</label><textarea id="e5" rows="3" style="width:100%;border:1px solid var(--line);border-radius:12px;padding:8px;font:inherit"></textarea>
     <button class="b" data-act="guardar">Guardar</button>
     <p style="margin-top:22px"><button class="b o" data-act="borrar" style="color:#a33">Borrar a ${esc(nm(id))}</button></p>`;
-  el.innerHTML=`<div class="ph"><div class="av">${ini(id)}</div><div><h2>${esc(nm(id))}</h2><small>${life(id)}</small></div><button class="x" data-act="cerrar">✕</button></div>
+  el.innerHTML=`<div class="ph"><div class="av">${ini(id)}</div><div><h2>${esc(nm(id))}</h2><small>${life(id)}</small>${(e=>[e.nac,e.def].filter(Boolean).map(t=>`<div class="est" title="Estimación orientativa, no consta en ningún documento ni se guarda en el árbol">≈ ${esc(t)}</div>`).join(''))(estimar(id))}</div><button class="x" data-act="cerrar">✕</button></div>
     <div class="tabs">${TABS.map(([k,t])=>`<button class="${k===S.tab?'on':''}" data-tab="${k}">${t}</button>`).join('')}</div><div class="pb">${body}</div>`;
   thumbs();
 }
