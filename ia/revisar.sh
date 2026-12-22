@@ -7,8 +7,10 @@ CLAUDE="${CLAUDE_BIN:-$(command -v claude)}"
 cd "$DIR" 2>/dev/null || { echo "No existe $DIR"; exit 0; }
 [ -f arbol.ged ] || { echo "Todavía no hay árbol importado"; exit 0; }
 
+# Uso: revisar.sh            -> solo trabaja si hay novedades
+#      revisar.sh --forzar    -> ejecuta ahora aunque no haya novedades (bajo demanda)
 # 0 = hay trabajo; 1 = nada que hacer (la comprobación también guarda personas-vistas.json si no hay documentos procesados)
-python3 - <<'PY'
+[ "$1" = "--forzar" ] || python3 - <<'PY'
 import json, os, re, sys
 def lee(f, d):
     try: return json.load(open(f, encoding="utf-8"))
