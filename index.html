@@ -448,27 +448,32 @@ async function g(url,o={},retry=true){
   return r;
 }
 const q1=s=>s.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+const BLOBS=new Map();
 class DFile{
   constructor(par,name,id){this.kind='file';this.par=par;this.name=name;this.id=id}
-  async getFile(){const m=await(await g(`${API}/${this.id}?fields=mimeType`)).json();const b=await(await g(`${API}/${this.id}?alt=media`)).blob();return new File([b],this.name,{type:m.mimeType})}
+  async getFile(){const k=this.id;if(BLOBS.has(k))return BLOBS.get(k);
+    const[m,b]=await Promise.all([g(`${API}/${k}?fields=mimeType`).then(x=>x.json()),g(`${API}/${k}?alt=media`).then(x=>x.blob())]),f=new File([b],this.name,{type:m.mimeType});
+    /* fotos y PDF no cambian: se guardan en memoria para abrirlos al instante la segunda vez */
+    if(/^(image\/|application\/pdf)/.test(m.mimeType)){BLOBS.set(k,f);if(BLOBS.size>40)BLOBS.delete(BLOBS.keys().next().value)}return f}
   async createWritable(){const me=this,parts=[];return{write:async d=>{parts.push(d)},close:async()=>{
     const blob=new Blob(parts),meta=me.id?{}:{name:me.name,parents:[me.par.id]};
     const body=new Blob(['--b\r\nContent-Type: application/json\r\n\r\n',JSON.stringify(meta),'\r\n--b\r\nContent-Type: application/octet-stream\r\n\r\n',blob,'\r\n--b--']);
     const r=await g(`https://www.googleapis.com/upload/drive/v3/files${me.id?'/'+me.id:''}?uploadType=multipart&fields=id`,{method:me.id?'PATCH':'POST',headers:{'Content-Type':'multipart/related; boundary=b'},body});
-    me.id=(await r.json()).id}}}
+    me.id=(await r.json()).id;me.par._fc?.set(me.name,me.id)}}}
 }
 class DDir{
-  constructor(id,name){this.kind='directory';this.id=id;this.name=name}
+  constructor(id,name){this.kind='directory';this.id=id;this.name=name;this._dc=new Map();this._fc=new Map()}
   async kids(extra=''){const o=[];let t='';do{const r=await(await g(`${API}?pageSize=1000&fields=nextPageToken,files(id,name,mimeType)&q=${encodeURIComponent(`'${this.id}' in parents and trashed=false${extra}`)}${t?'&pageToken='+t:''}`)).json();o.push(...r.files);t=r.nextPageToken}while(t);return o}
-  async getFileHandle(n,{create}={}){const f=(await this.kids(` and name='${q1(n)}' and mimeType!='application/vnd.google-apps.folder'`))[0];
-    if(f)return new DFile(this,n,f.id);if(create)return new DFile(this,n,null);throw new DOMException('no existe','NotFoundError')}
-  async getDirectoryHandle(n,{create}={}){let L=await this.kids(` and name='${q1(n)}' and mimeType='application/vnd.google-apps.folder'`);
+  async getFileHandle(n,{create}={}){const c=this._fc.get(n);if(c)return new DFile(this,n,c);const f=(await this.kids(` and name='${q1(n)}' and mimeType!='application/vnd.google-apps.folder'`))[0];
+    if(f){this._fc.set(n,f.id);return new DFile(this,n,f.id)}if(create)return new DFile(this,n,null);throw new DOMException('no existe','NotFoundError')}
+  async getDirectoryHandle(n,{create}={}){if(this._dc.has(n))return this._dc.get(n);const h=await this._gdh(n,{create});this._dc.set(n,h);return h}
+  async _gdh(n,{create}={}){let L=await this.kids(` and name='${q1(n)}' and mimeType='application/vnd.google-apps.folder'`);
     /* si por error hay carpetas repetidas con el mismo nombre, se usa la que tiene contenido */
     if(L.length>1){const c=await Promise.all(L.map(async x=>(await(await g(`${API}?pageSize=1&fields=files(id)&q=${encodeURIComponent(`'${x.id}' in parents and trashed=false`)}`)).json()).files.length));L=L.filter((x,i)=>c[i]).concat(L)}
     const f=L[0];
     if(f)return new DDir(f.id,n);if(!create)throw new DOMException('no existe','NotFoundError');
     const r=await g(API+'?fields=id',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:n,mimeType:'application/vnd.google-apps.folder',parents:[this.id]})});return new DDir((await r.json()).id,n)}
-  async *entries(){for(const f of await this.kids())yield[f.name,f.mimeType==='application/vnd.google-apps.folder'?new DDir(f.id,f.name):new DFile(this,f.name,f.id)]}
+  async *entries(){for(const f of await this.kids()){if(f.mimeType!=='application/vnd.google-apps.folder')this._fc.set(f.name,f.id);yield[f.name,f.mimeType==='application/vnd.google-apps.folder'?new DDir(f.id,f.name):new DFile(this,f.name,f.id)]}}
 }
 const busy=t=>{$('#busy').style.display=t?'flex':'none';if(t)$('#busyt').textContent=t};
 async function perfil(){
@@ -506,7 +511,7 @@ async function scan(){
     return{name:n,ids:V[n]||[],title:t?t[1]:''};
   }));
   await Promise.all(hn.map(async f=>{try{S.hist[f.replace(/\.json$/,'')]=JSON.parse(await(await readFile(H,f)).text())}catch{}}));
-  S.prop=prop;
+  S.prop=prop;S.scanT=Date.now();
 }
 async function loadFolder(h){
   S.dir=h;S.demo=false;S.sample=false;if(!(h instanceof DDir)){await idbSet('dir',h);delete localStorage.drive}
@@ -808,7 +813,7 @@ document.addEventListener('click',async e=>{
   const t=e.target;
   if(!t.closest('#menuw'))$('#menu').style.display='none';if(!t.closest('#pw'))$('#pmenu').style.display='none';
   const vb=t.closest('[data-view]');
-  if(vb){S.view=vb.dataset.view;S.place=null;if(S.dir&&S.dir.id){busy('Cargando…');try{await scan()}finally{busy(false)}}else if(S.dir)await scan();return render()}
+  if(vb){S.view=vb.dataset.view;S.place=null;if(S.dir&&S.dir.id){if(Date.now()-(S.scanT||0)>30000){busy('Cargando…');try{await scan()}finally{busy(false)}}}else if(S.dir)await scan();return render()}
   const tb=t.closest('[data-tab]');if(tb){S.tab=tb.dataset.tab;S.link=null;return renderPanel()}
   const a=t.closest('[data-act]');
   if(a){
