@@ -96,6 +96,9 @@ label{font-size:14px;color:var(--mute);display:block}
 #viewer.on{display:grid}
 #vm{position:relative;display:grid;place-items:center;padding:60px 60px 90px;min-height:0}
 #vm img,#vm iframe{max-width:100%;max-height:100%;border-radius:4px;box-shadow:0 8px 40px #000a}#vm iframe{width:100%;height:100%;border:0;background:#fff}
+#vm{overflow:hidden}#vm .imgw{touch-action:none;cursor:zoom-in;transform-origin:50% 50%}#vm .imgw.z{cursor:grab}
+.zc{position:absolute;top:16px;right:16px;display:flex;gap:6px;z-index:2}.zc button{width:38px;height:38px;border-radius:50%;border:0;background:#2a2a2a;color:#e9e6df;font-size:18px;cursor:pointer}.zc button:hover{background:#3a3a3a}
+.pdfp{align-items:flex-start!important}.pdfp canvas{max-width:none!important;width:calc(100% * var(--z,1));margin:0 auto}
 #vm .cap{position:absolute;bottom:22px;left:0;right:0;text-align:center;font:italic 20px var(--serif)}#vm .cap small{display:block;font:13px system-ui;color:#8d887b}
 #vm .n{position:absolute;top:20px;left:24px;color:#8d887b;font-size:13px}
 #vm .ar{position:absolute;top:50%;font-size:26px;color:#8d887b;padding:12px}
@@ -237,6 +240,7 @@ const trlrIdx=()=>{const t=S.recs.findIndex(r=>r.tag==='TRLR');return t<0?S.recs
 const newId=p=>{let x;do x=p+Date.now().toString(36)+Math.random().toString(36).slice(2,5);while(S.indi[x]||S.fam[x]);return x};
 const key=id=>{const y=yr(get(S.indi[id],'BIRT.DATE'));return y?norm(nm(id))+'|'+y:''};
 function dedupePtrs(){
+  for(const f of Object.values(S.fam)){const v=new Set();f.kids=f.kids.filter(k=>{if(k.tag!=='CHIL')return true;if(v.has(k.val))return false;v.add(k.val);return true})}
   for(const n of Object.values(S.indi)){const seen=new Set();n.kids=n.kids.filter(k=>{if(k.tag!=='FAMC'&&k.tag!=='FAMS')return true;const x=k.tag+k.val;if(seen.has(x))return false;seen.add(x);return true})}
 }
 function deletePerson(id){
@@ -526,7 +530,8 @@ async function scan(){
     return{name:n,ids:V[n]||[],title:t?t[1]:''};
   }));
   await Promise.all(hn.map(async f=>{try{S.hist[f.replace(/\.json$/,'')]=JSON.parse(await(await readFile(H,f)).text())}catch{}}));
-  S.prop=prop;S.scanT=Date.now();
+  const yaTiene=p=>p.campo==='PARIENTE'&&!p.existente&&/^(padre|madre)$/.test(p.relacion)&&S.indi[p.persona]&&famc(p.persona)&&ptr(get(famc(p.persona),p.relacion==='madre'?'WIFE':'HUSB'));
+  S.prop=prop.filter(p=>!yaTiene(p));S.scanT=Date.now();
 }
 async function loadFolder(h){
   S.dir=h;S.demo=false;S.sample=false;
@@ -540,7 +545,7 @@ async function loadFolder(h){
   await scan();start();
 }
 function setTree(recs){
-  S.recs=recs;index();
+  S.recs=recs;index();dedupePtrs();
   const ids=Object.keys(S.indi);
   S.root=ids.find(i=>get(S.indi[i],'_RAIZ'))||ids[0]||null;
   S.path=S.root?[S.root]:[];S.pi=0;S.sel=null;S.vz=null;
@@ -858,13 +863,14 @@ function secciones(body){
 }
 async function openDoc(i,hl={}){busy('Abriendo documento…');try{await openDoc0(i,hl)}finally{busy(false)}}
 async function openDoc0(i,hl={}){
-  const d=S.D[i];if(!d)return;S.vi=i;
+  const d=S.D[i];if(!d)return;S.vi=i;V.z=1;V.x=V.y=0;
   const f=d.demo?{type:d.demo.type}:await readFile(await dirOf(['Documentos']),d.name),sc=d.demo?null:await readFile(await dirOf(['Documentos']),d.name+'.md');
   if(S.vurl)URL.revokeObjectURL(S.vurl);S.vurl=d.demo?d.demo.url:f?URL.createObjectURL(f):'';
   const txt=d.demo?d.demo.md:sc?await sc.text():'',m=txt.match(/^# (.+)\n?([\s\S]*)$/),title=m?m[1]:d.name,body=m?m[2]:txt,l=pids(d);
   const R=hl.region,box=R?`<div class="hl" style="left:${R.x*100}%;top:${R.y*100}%;width:${R.w*100}%;height:${R.h*100}%"></div>`:'';
   $('#vm').innerHTML=`<div class="n">${String(i+1).padStart(4,'0')} / ${String(S.D.length).padStart(4,'0')}</div>
     ${f?(f.type.startsWith('image/')?`<div class="imgw"><img src="${S.vurl}">${box}</div>`:f.type==='application/pdf'?(navigator.pdfViewerEnabled===false?'<div class="pdfp"></div>':`<iframe src="${S.vurl}${hl.pagina?'#page='+hl.pagina:''}"></iframe>`):`<a class="b" href="${S.vurl}" download="${esc(d.name)}">Descargar ${esc(d.name)}</a>`):''}
+    ${f&&(f.type.startsWith('image/')||f.type==='application/pdf'&&navigator.pdfViewerEnabled===false)?'<div class="zc"><button data-act="vz" data-d="1.4" title="Acercar">＋</button><button data-act="vz" data-d="0.7" title="Alejar">−</button><button data-act="vz" data-d="0" title="Tamaño original">⟲</button></div>':''}
     <button class="ar" style="left:10px" data-act="vprev">‹</button><button class="ar" style="right:10px" data-act="vnext">›</button>
     <div class="cap">${esc(title)}<small>${esc(d.name)}</small></div>`;
   if(f?.type==='application/pdf'&&$('#vm .pdfp'))pdfPages(f,$('#vm .pdfp'),hl.pagina);
@@ -883,6 +889,23 @@ async function openDoc0(i,hl={}){
     (body.trim()?secciones(body).map(x=>x.h?`<h3 class="sec">${esc(x.h)}</h3>`:`<p>${mark(x.p)}</p>`).join(''):'<p>La IA aún no ha leído este documento. Lo hará en el próximo procesado mensual.</p>');
   $('#viewer').classList.add('on');
 }
+/* zoom del visor: rueda / pellizco / doble clic / botones; con zoom se arrastra para moverse */
+const V={z:1,x:0,y:0},VP=new Map();let vpd=0;
+function vapply(){const w=$('#vm .imgw'),pp=$('#vm .pdfp');if(V.z<=1)V.x=V.y=0;if(w){w.style.transform=`translate(${V.x}px,${V.y}px) scale(${V.z})`;w.classList.toggle('z',V.z>1)}if(pp)pp.style.setProperty('--z',V.z)}
+function vzoom(f,px,py){
+  const w=$('#vm .imgw'),z0=V.z;V.z=Math.min(8,Math.max(1,z0*f));
+  if(w&&px!=null){const r=w.getBoundingClientRect(),k=V.z/z0;V.x+=(px-(r.left+r.width/2))*(1-k);V.y+=(py-(r.top+r.height/2))*(1-k)}
+  vapply();
+}
+$('#vm').addEventListener('wheel',e=>{if(!$('#vm .imgw'))return;e.preventDefault();vzoom(Math.exp(-e.deltaY*(e.ctrlKey?.01:.0015)),e.clientX,e.clientY)},{passive:false});
+$('#vm').addEventListener('pointerdown',e=>{if(!e.target.closest('.imgw'))return;VP.set(e.pointerId,[e.clientX,e.clientY]);vpd=0});
+$('#vm').addEventListener('dblclick',e=>{if(!e.target.closest('.imgw'))return;if(V.z>1){V.z=1;vapply()}else vzoom(2.5,e.clientX,e.clientY)});
+addEventListener('pointermove',e=>{
+  const o=VP.get(e.pointerId);if(!o)return;VP.set(e.pointerId,[e.clientX,e.clientY]);
+  if(VP.size===2){const[a,b]=[...VP.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(vpd)vzoom(d/vpd,(a[0]+b[0])/2,(a[1]+b[1])/2);vpd=d}
+  else if(V.z>1){V.x+=e.clientX-o[0];V.y+=e.clientY-o[1];vapply()}
+});
+const vend=e=>{VP.delete(e.pointerId);vpd=0};addEventListener('pointerup',vend);addEventListener('pointercancel',vend);
 const vclose=()=>{$('#viewer').classList.remove('on');if(S.vurl)URL.revokeObjectURL(S.vurl)};
 
 /* ---------- eventos ---------- */
@@ -961,6 +984,7 @@ document.addEventListener('click',async e=>{
     if(act==='vopen')return openDoc(i);
     if(act==='vname'){const k=S.D.findIndex(d=>d.name===a.dataset.n);if(k>=0)return openDoc(k);return toast('No encuentro ese documento')}
     if(act==='vclose')return vclose();
+    if(act==='vz'){if(+a.dataset.d)vzoom(+a.dataset.d);else{V.z=1;vapply()}return}
     if(act==='vprev')return openDoc((S.vi+S.D.length-1)%S.D.length);
     if(act==='vnext')return openDoc((S.vi+1)%S.D.length);
     if(act==='tperson'){S.sel=a.dataset.id;S.place=null;S.tab='hist';S.view='arbol';return render()}
