@@ -710,7 +710,7 @@ async function vLugares(){
     $('#mk').innerHTML=ps.map((p,i)=>{const c=locate(p.l[0].place);return c?markerSvg(i,c,new Set(p.l.map(e=>e.id)).size,p.name):''}).join('');
     applyZ();
   };
-  st.innerHTML=`<svg id="svg"><g id="gz"><path class="land" d="${WORLD}"/><g id="mk"></g></g></svg><div id="plist"><h2>Lugares</h2>${ps.map((p,i)=>`<div class="frow" data-act="place" data-i="${i}"><div class="av">${new Set(p.l.map(e=>e.id)).size}</div><div>${esc(p.name)}<small class="sub" style="display:block">${agrupa(p.l).length} hecho${agrupa(p.l).length>1?'s':''}${locate(p.l[0].place)?'':' · sin localizar'}</small></div></div>`).join('')||'<p class="sub">Aún no hay lugares en el árbol.</p>'}</div>`;
+  st.innerHTML=`<svg id="svg"><g id="gz"><path class="land" d="${WORLD}"/><g id="mk"></g></g></svg><div id="plist"><h2>Lugares</h2>${ps.map((p,i)=>`<div class="frow" data-act="place" data-i="${i}"><div class="av">${new Set(p.l.map(e=>e.id)).size}</div><div>${esc(p.name)}<small class="sub" style="display:block">${agrupa(p.l).length} hecho${agrupa(p.l).length>1?'s':''} · ${new Set(p.l.map(e=>e.id)).size} persona${new Set(p.l.map(e=>e.id)).size>1?'s':''}${locate(p.l[0].place)?'':' · sin localizar'}</small></div></div>`).join('')||'<p class="sub">Aún no hay lugares en el árbol.</p>'}</div>`;
   const pts=ps.map(p=>locate(p.l[0].place)).filter(Boolean);
   if(first)S.vz=pts.length?(fitMap(pts),S.vz):{k:.6,x:innerWidth/2-1800*.6,y:innerHeight/2-1000*.6,R:'map'};
   draw();
