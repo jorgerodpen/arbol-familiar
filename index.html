@@ -169,7 +169,7 @@ function ayuda(){
   <li>Todo se <b>guarda solo</b> en la carpeta de Drive que compartimos. Hay un historial de los cambios del árbol.</li></ul>
   <h3>Cronología y lugares</h3>
   <ul><li><b>Cronología</b> muestra los hechos de la familia por orden de fecha, con las fotos y documentos de cada uno.</li>
-  <li>Para que un documento o una foto salga ahí, ábrelo y pon <b>fecha y lugar</b> en la parte de arriba de la ficha. También aparecerá en el mapa de <b>Lugares</b>.</li></ul>
+  <li>Para que un documento o una foto salga ahí, ábrelo y pon <b>fecha y lugar</b> en la parte de arriba de la ficha. Ahí mismo puedes escribir un <b>comentario</b> (por ejemplo «Viaje familiar a Illa Pancha, 2023»): sirve de contexto para la IA, que lo lee al procesar el documento. También aparecerá en el mapa de <b>Lugares</b>.</li></ul>
   <h3>Documentos y fotos</h3>
   <ul><li>En <b>Documentos</b> pulsad «+ Añadir documentos» o arrastrad ficheros (fotos, PDF, partidas, cartas…).</li>
   <li>Un documento puede mencionar a <b>varias personas</b>: ábrelo y vincúlalo a todas las que salgan. Mientras tanto aparece como «Sin vincular».</li>
@@ -691,7 +691,7 @@ function vTime(){
   for(const e of events()){if(e.kind==='DOC'||!dkey(e.date))continue;
     const docs=(e.fuentes||[]).map(n=>S.D.findIndex(d=>d.name===n)).filter(i=>i>=0);
     items.push({k:dkey(e.date),date:e.date,title:e.title,place:e.place,text:e.text,ids:[e.id],docs,kind:e.kind})}
-  S.D.forEach((d,i)=>{const x=S.dd[d.name];if(x&&dkey(x.fecha))items.push({k:dkey(x.fecha),date:x.fecha,title:d.title||d.name,place:x.lugar||'',ids:pids(d),docs:[i],kind:'DOC'})});
+  S.D.forEach((d,i)=>{const x=S.dd[d.name];if(x&&dkey(x.fecha))items.push({k:dkey(x.fecha),date:x.fecha,title:d.title||d.name,place:x.lugar||'',text:x.comentario||'',ids:pids(d),docs:[i],kind:'DOC'})});
   items.sort((a,b)=>a.k-b.k);
   const icon={BIRT:'🌱',DEAT:'🕯️',MARR:'💍',HIST:'📜',DOC:'📷'};let last='';
   $('#stage').innerHTML=`<div class="col" style="max-width:760px"><h1>Cronología</h1><p class="sub">Los hechos de la familia por orden de fecha, con sus documentos. Para que un documento salga aquí, ábrelo y ponle fecha y lugar.</p>
@@ -829,7 +829,8 @@ async function openDoc0(i,hl={}){
     <small>Personas en este documento</small>
     <div style="margin:6px 0 4px">${l.map(x=>`<span class="chip" style="background:#2a2a2a;color:#e9e6df" data-act="vperson" data-id2="${x}">${esc(nm(x))} <span data-act="unlink" data-p="${x}" title="Quitar">✕</span></span>`).join('')||'<span class="sub">Ninguna todavía</span>'}</div>
     <div style="display:flex;gap:6px;margin:8px 0 14px"><input type="text" class="pp-input" id="vasg" placeholder="Escribe y elige para añadir a otra persona…" style="margin:0"></div>
-    <small>Cuándo y dónde</small><div style="display:flex;gap:6px;margin:6px 0 4px;flex-wrap:wrap"><input type="date" id="vdf" value="${toIso((S.dd[d.name]||{}).fecha)}" style="margin:0;width:150px"><input type="text" id="vdl" placeholder="Lugar (ej. Illa Pancha, Ribadeo)" value="${esc((S.dd[d.name]||{}).lugar||'')}" style="margin:0;flex:1;min-width:140px"><button class="b o" data-act="vdsave" style="margin:0">Guardar</button></div>
+    <small>Cuándo, dónde y contexto</small><div style="display:flex;gap:6px;margin:6px 0 4px;flex-wrap:wrap"><input type="date" id="vdf" value="${toIso((S.dd[d.name]||{}).fecha)}" style="margin:0;width:150px"><input type="text" id="vdl" placeholder="Lugar (ej. Illa Pancha, Ribadeo)" value="${esc((S.dd[d.name]||{}).lugar||'')}" style="margin:0;flex:1;min-width:140px"><button class="b o" data-act="vdsave" style="margin:0">Guardar</button></div>
+    <textarea id="vdc" rows="2" placeholder="Comentario: cuéntale a la IA el contexto (ej. Viaje familiar a Illa Pancha, 2023)" style="width:100%;margin:2px 0 10px;box-sizing:border-box">${esc((S.dd[d.name]||{}).comentario||'')}</textarea>
     <h2>${esc(title)}</h2>${nd?`<div class="dudn">⚠ ${nd} ${nd===1?'lectura dudosa o ilegible':'lecturas dudosas o ilegibles'} (resaltadas)</div>`:''}`+
     (body.trim()?body.trim().split(/\n\s*\n/).map(p=>`<p>${mark(p)}</p>`).join(''):'<p>La IA aún no ha leído este documento. Lo hará en el próximo procesado mensual.</p>');
   $('#viewer').classList.add('on');
@@ -913,10 +914,10 @@ document.addEventListener('click',async e=>{
     if(act==='vprev')return openDoc((S.vi+S.D.length-1)%S.D.length);
     if(act==='vnext')return openDoc((S.vi+1)%S.D.length);
     if(act==='tperson'){S.sel=a.dataset.id;S.place=null;S.tab='hist';S.view='arbol';return render()}
-    if(act==='vdsave'){const d=S.D[S.vi],f=fromIso($('#vdf').value),l=$('#vdl').value.trim();
-      if(f||l)S.dd[d.name]={fecha:f,lugar:l};else delete S.dd[d.name];
+    if(act==='vdsave'){const d=S.D[S.vi],f=fromIso($('#vdf').value),l=$('#vdl').value.trim(),c=$('#vdc').value.trim();
+      if(f||l||c)S.dd[d.name]={fecha:f,lugar:l,comentario:c};else delete S.dd[d.name];
       if(!S.demo&&S.dir){busy('Guardando…');try{await writeFile(S.dir,'docdatos.json',JSON.stringify(S.dd,null,1))}finally{busy(false)}}
-      toast('Fecha y lugar guardados');return}
+      toast('Guardado');return}
     if(act==='vperson'){vclose();showPerson(a.dataset.id2);return render()}
     if(act==='archivar'){
       const n=S.D[i].name,ids=[...(S.stage[n]||[])],t=$('#asg'+i).dataset.pid;
