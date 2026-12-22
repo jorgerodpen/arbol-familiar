@@ -535,6 +535,7 @@ async function loadFolder(h){
       const p=L.find(x=>x.parents&&x.parents[0]!==h.id);if(p){await perfil();return loadFolder(new DDir(p.parents[0],FOLDER))}}catch{}
   }
   if(!f&&!S.diag&&h instanceof DDir){try{S.diag=(S.pin?S.pin+'. ':'')+'Carpeta '+h.id.slice(0,6)+'… Archivos que ve esta cuenta: '+((await h.kids()).map(x=>x.name).join(', ')||'ninguno')}catch(e){S.diag='Error de Drive: '+e.message}}
+  if(!f&&h instanceof DDir){try{const t=await(await fetch('https://oauth2.googleapis.com/tokeninfo?access_token='+TOKEN)).json();S.diag+=' · Permisos concedidos: '+((t.scope||t.error_description||'?').replace(/https:\/\/www.googleapis.com\/auth\//g,''))}catch{}}
   if(f){
     const buf=await f.arrayBuffer();
     if(!await exists(h,'copia-original.ged'))await writeFile(h,'copia-original.ged',buf);
