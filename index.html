@@ -452,10 +452,10 @@ function avisos(){
 /* cuánto falta: por generación de antepasados de la persona raíz */
 function progreso(){
   if(!S.indi[S.root])return null;
-  const gens=[],seen=new Set([S.root]);let cur=[S.root];
+  const base=sibs(S.root),gens=[],seen=new Set(base);let cur=base;
   for(let g=1;g<=10&&cur.length;g++){gens.push(cur);const nx=[];for(const id of cur)for(const p of par(id))if(!seen.has(p)){seen.add(p);nx.push(p)}cur=nx}
   const doc=id=>S.D.some(d=>d.ids.includes(id)),dead=id=>S.indi[id].kids.some(k=>k.tag==='DEAT')||(+yr(get(S.indi[id],'BIRT.DATE'))||9999)<1925;
-  return gens.map((L,k)=>({g:k+1,pos:2**k,n:L.length,nac:L.filter(i=>get(S.indi[i],'BIRT.DATE')).length,lug:L.filter(i=>get(S.indi[i],'BIRT.PLAC')).length,
+  return gens.map((L,k)=>({g:k+1,pos:k?2**k:L.length,n:L.length,nac:L.filter(i=>get(S.indi[i],'BIRT.DATE')).length,lug:L.filter(i=>get(S.indi[i],'BIRT.PLAC')).length,
     fall:L.filter(dead).length,fdat:L.filter(i=>dead(i)&&get(S.indi[i],'DEAT.DATE')).length,doc:L.filter(doc).length,
     sinDoc:L.filter(i=>!doc(i)),sinPadres:L.filter(i=>par(i).length<2)}));
 }
@@ -859,9 +859,9 @@ async function vLugares(){
 }
 function vHuecos(){
   const d=dupCandidates().slice(0,30),l=loose(),av=avisos(),pg=progreso();
-  const GN=['Tú','Padres','Abuelos','Bisabuelos','Tatarabuelos','Trastatarabuelos'],full=(a,b)=>a>=b?'<span style="color:#2e7d32">✓ '+a+'/'+b+'</span>':a+'/'+b;
+  const GN=[pg&&pg[0]&&pg[0].n>1?'Hermanos':'Tú','Padres','Abuelos','Bisabuelos','Tatarabuelos','Trastatarabuelos'],full=(a,b)=>a>=b?'<span style="color:#2e7d32">✓ '+a+'/'+b+'</span>':a+'/'+b;
   const chips=L=>L.slice(0,8).map(id=>`<span class="chip" data-act="tperson" data-id="${id}">${esc(nm(id))}</span>`).join(' ');
-  const tabla=pg?`<h3>Cuánto falta</h3><p class="sub">Antepasados de ${esc(nm(S.root))}, generación a generación. Una celda completa lleva ✓.</p>
+  const tabla=pg?`<h3>Cuánto falta</h3><p class="sub">Antepasados de ${esc(clabel(S.root))}, generación a generación. Una celda completa lleva ✓.</p>
     <div style="overflow:auto"><table class="pg"><tr><th>Generación</th><th>En el árbol</th><th>Nacimiento</th><th>Lugar</th><th>Defunción</th><th>Con documento</th></tr>
     ${pg.map(r=>`<tr><td>${r.g}. ${GN[r.g-1]||'Generación '+r.g}</td><td>${full(r.n,r.pos)}</td><td>${full(r.nac,r.n)}</td><td>${full(r.lug,r.n)}</td><td>${r.fall?full(r.fdat,r.fall):'–'}</td><td>${full(r.doc,r.n)}</td></tr>`).join('')}</table></div>
     ${(()=>{const sd=pg.flatMap(r=>r.sinDoc).slice(0,8),sp=pg.flatMap(r=>r.sinPadres).slice(0,8);return `${sd.length?`<p class="why"><b>Antepasados más cercanos sin ningún documento:</b> ${chips(sd)}</p>`:''}${sp.length?`<p class="why"><b>Antepasados cuyos padres aún no constan:</b> ${chips(sp)}</p>`:''}`})()}`:'';
