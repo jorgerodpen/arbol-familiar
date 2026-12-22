@@ -888,8 +888,9 @@ function vProp(){
     }
     else if(p.campo==='DOCUMENTO'){
       const u=/^https?:\/\//.test(p.url||'')?p.url:'',ids=(p.valor||p.persona||'').split(',').map(x=>x.trim()).filter(Boolean);
-      h=`Guardar el documento en línea <b>${esc(p.titulo||'sin título')}</b>${ids.length?' y vincularlo con '+ids.map(x=>`<b>${esc(S.indi[x]?nm(x):x)}</b>`).join(', '):''}`;
+      h=p.fuente?`Nuevo documento en vuestra carpeta: <b>${esc(p.titulo||'sin título')}</b>`:`Guardar el documento en línea <b>${esc(p.titulo||'sin título')}</b>${ids.length?' y vincularlo con '+ids.map(x=>`<b>${esc(S.indi[x]?nm(x):x)}</b>`).join(', '):''}`;
       b=`<div class="chg"><span class="new">${esc([p.tipo,p.fecha,p.institucion].filter(Boolean).join(' · '))}</span>${u?` <a href="${esc(u)}" target="_blank" rel="noopener">Abrir el documento en su web de origen ↗</a>`:''}</div>`;
+      if((p.indicios||[]).length)b+=`<div class="why"><b>Si lo aceptáis, se apuntarán estos indicios</b> (cosas que sugiere pero no demuestra):<ul style="margin:6px 0 0 18px;padding:0">${p.indicios.map(x=>`<li>${esc(x.titulo)}</li>`).join('')}</ul></div>`;
     }
     else if(p.campo==='NOTE'){h=`Añadir una nota a la ficha de <b>${esc(who)}</b>`;b=`<div class="chg"><span class="new">${esc(p.valor)}</span></div>`}
     else{
@@ -900,7 +901,7 @@ function vProp(){
     return `<div class="sheet"><div style="font-size:18px">${h}</div>${b}${p.motivo?`<div class="why"><b>Por qué:</b> ${esc(p.motivo)}</div>`:''}${quote}${src}
       ${S.rej===i?`<label style="display:block;margin-top:10px;font-size:14px">¿Por qué no es correcto? <span class="sub">(opcional; la IA lo tendrá en cuenta la próxima vez)</span></label><textarea id="rj" rows="3" placeholder="Ej.: Es otra persona con el mismo nombre; en la familia siempre se le llamó de otra forma…"></textarea>
       <button class="b" data-act="rechaza2" data-i="${i}">Rechazar</button><button class="b o" data-act="cancela">Cancelar</button>`
-      :`<button class="b" data-act="acepta" data-i="${i}">${p.campo==='DOCUMENTO'?(p.descargable===false?'Sí, apuntarlo como indicio':'Sí, guardar el documento'):'Sí, aplicar'}</button><button class="b o" data-act="rechaza" data-i="${i}">No es correcto</button>`}</div>`;
+      :`<button class="b" data-act="acepta" data-i="${i}">${p.campo==='DOCUMENTO'?(p.fuente?((p.indicios||[]).length?'Sí, es relevante: apuntar sus indicios':'Sí, es relevante'):p.descargable===false?'Sí, apuntarlo como indicio':'Sí, guardar el documento'):'Sí, aplicar'}</button><button class="b o" data-act="rechaza" data-i="${i}">No es correcto</button>`}</div>`;
   };
   $('#stage').innerHTML=`<div class="col"><h1>Propuestas</h1><p class="sub">La IA ha leído los documentos y sugiere estos cambios. No se cambia nada hasta que tú aceptes. Pulsa el documento para ver la parte exacta que lo justifica.</p>${S.prop.map(card).join('')||'<p class="sub">No hay propuestas pendientes.</p>'}</div>`;
 }
@@ -1193,8 +1194,12 @@ document.addEventListener('click',async e=>{
           if(p.campo==='VINCULAR'||p.campo==='ARCHIVAR'){for(const x of p.valor.split(','))await linkDoc(p.fuente.split('/').pop(),x.trim())}
           else if(p.campo==='PARIENTE'){if(!applyPariente(p))return;await save()}
           else if(p.campo==='DOCUMENTO'){
-            if(!S.dir)return toast('Para guardar documentos entra primero con Google');
-            if(p.descargable===false||!await guardaOnline(p)){aIndicio(p);await saveInd();toast('No se puede descargar desde aquí: queda en Indicios, con el enlace para buscarlo')}
+            if(!p.fuente){
+              if(!S.dir)return toast('Para guardar documentos entra primero con Google');
+              if(p.descargable===false||!await guardaOnline(p)){aIndicio(p);toast('No se puede descargar desde aquí: queda en Indicios, con el enlace para buscarlo')}
+            }
+            for(const x of p.indicios||[])(S.ind=S.ind||[]).push({comentarios:[],...x,id:'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),fuente:x.fuente||p.fuente||'',estado:'abierto'});
+            await saveInd();
           }
           else{if(!S.indi[p.persona])return toast('Esa persona ya no existe');applyField(p.persona,p.campo,p.valor,p.fuente);await save()}
         }
