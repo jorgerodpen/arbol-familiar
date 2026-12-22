@@ -694,6 +694,12 @@ function vTime(){
     ${t.docs.length?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">${t.docs.map(i=>`<div class="th" data-th="${esc(S.D[i].name)}" data-act="vopen" data-i="${i}" style="width:96px;height:96px;cursor:pointer" title="${esc(S.D[i].title||S.D[i].name)}">${esc(S.D[i].name)}</div>`).join('')}</div>`:''}</div>`}).join(''):'<p>Todavía no hay hechos con fecha.</p>'}</div>`;
   thumbs();
 }
+/* un mismo documento vinculado a varias personas es un solo hecho */
+function agrupa(l){
+  const g=[],vistos=new Map();
+  for(const e of [...l].sort((a,b)=>a.y-b.y)){if(e.kind==='DOC'&&vistos.has(e.doc)){vistos.get(e.doc).ids.push(e.id);continue}const o={...e,ids:[e.id]};g.push(o);if(e.kind==='DOC')vistos.set(e.doc,o)}
+  return g;
+}
 async function vLugares(){
   try{await cargaMundo()}catch{}
   const by={};
@@ -704,7 +710,7 @@ async function vLugares(){
     $('#mk').innerHTML=ps.map((p,i)=>{const c=locate(p.l[0].place);return c?markerSvg(i,c,new Set(p.l.map(e=>e.id)).size,p.name):''}).join('');
     applyZ();
   };
-  st.innerHTML=`<svg id="svg"><g id="gz"><path class="land" d="${WORLD}"/><g id="mk"></g></g></svg><div id="plist"><h2>Lugares</h2>${ps.map((p,i)=>`<div class="frow" data-act="place" data-i="${i}"><div class="av">${new Set(p.l.map(e=>e.id)).size}</div><div>${esc(p.name)}<small class="sub" style="display:block">${p.l.length} hecho${p.l.length>1?'s':''}${locate(p.l[0].place)?'':' · sin localizar'}</small></div></div>`).join('')||'<p class="sub">Aún no hay lugares en el árbol.</p>'}</div>`;
+  st.innerHTML=`<svg id="svg"><g id="gz"><path class="land" d="${WORLD}"/><g id="mk"></g></g></svg><div id="plist"><h2>Lugares</h2>${ps.map((p,i)=>`<div class="frow" data-act="place" data-i="${i}"><div class="av">${new Set(p.l.map(e=>e.id)).size}</div><div>${esc(p.name)}<small class="sub" style="display:block">${agrupa(p.l).length} hecho${agrupa(p.l).length>1?'s':''}${locate(p.l[0].place)?'':' · sin localizar'}</small></div></div>`).join('')||'<p class="sub">Aún no hay lugares en el árbol.</p>'}</div>`;
   const pts=ps.map(p=>locate(p.l[0].place)).filter(Boolean);
   if(first)S.vz=pts.length?(fitMap(pts),S.vz):{k:.6,x:innerWidth/2-1800*.6,y:innerHeight/2-1000*.6,R:'map'};
   draw();
@@ -750,8 +756,7 @@ async function renderPanel(){
   if(S.place&&S.view==='lugares'){
     const{p,l}=S.place;el.classList.add('on');
     /* un mismo documento vinculado a varias personas es un solo hecho */
-    const g=[],vistos=new Map();
-    for(const e of [...l].sort((a,b)=>a.y-b.y)){if(e.kind==='DOC'&&vistos.has(e.doc)){vistos.get(e.doc).ids.push(e.id);continue}const o={...e,ids:[e.id]};g.push(o);if(e.kind==='DOC')vistos.set(e.doc,o)}
+    const g=agrupa(l);
     el.innerHTML=`<div class="ph"><div><h2>${esc(p)}</h2><small>${new Set(l.map(e=>e.id)).size} personas · ${g.length} ${g.length===1?'hecho':'hechos'}</small></div><button class="x" data-act="cerrar">✕</button></div><div class="pb">${g.map(e=>`<div class="ev" data-id="${e.id}" style="cursor:pointer"><div><small>${esc(fd(e.date))}</small><h4>${esc(e.title)}</h4>${e.ids.length>1?`<small>${esc(e.ids.map(short).join(', '))}</small>`:''}</div></div>`).join('')}</div>`;return;
   }
   const id=S.sel;
