@@ -384,7 +384,7 @@ async function uniq(d,name){
 async function writeFile(d,name,data){const w=await(await d.getFileHandle(name,{create:true})).createWritable();await w.write(data);await w.close()}
 async function readFile(d,name){try{return await(await d.getFileHandle(name)).getFile()}catch{return null}}
 async function list(d){const o=[];if(d)for await(const[n,h]of d.entries())if(h.kind==='file')o.push(n);return o.sort()}
-async function save(){if(S.demo||!S.dir)return;await writeFile(S.dir,'arbol.ged',exportText())}
+async function save(){if(S.demo||!S.dir)return;busy('Guardando…');try{await writeFile(S.dir,'arbol.ged',exportText())}finally{busy(false)}}
 async function readJson(name,def){const f=await readFile(S.dir,name);try{return f?JSON.parse(await f.text()):def}catch{return def}}
 const byName=(a,b)=>a.name.localeCompare(b.name);
 async function saveVinc(){
@@ -454,15 +454,15 @@ async function openDrive2(){
 
 async function scan(){
   S.D=[];S.hist={};
-  const D=await dirOf(['Documentos'],true),V=await readJson('vinculos.json',{});
-  for(const n of await list(D)){
-    if(n.endsWith('.md'))continue;
-    const sc=await readFile(D,n+'.md'),t=sc?(await sc.text()).match(/^# (.+)/):null;
-    S.D.push({name:n,ids:V[n]||[],title:t?t[1]:''});
-  }
-  const H=await dirOf(['Historias']);
-  for(const f of await list(H))try{S.hist[f.replace(/\.json$/,'')]=JSON.parse(await(await readFile(H,f)).text())}catch{}
-  S.prop=await readJson('propuestas.json',[]);
+  const D=await dirOf(['Documentos'],true),H=await dirOf(['Historias']);
+  const[V,names,hn,prop]=await Promise.all([readJson('vinculos.json',{}),list(D),list(H),readJson('propuestas.json',[])]);
+  const has=new Set(names);
+  S.D=await Promise.all(names.filter(n=>!n.endsWith('.md')).map(async n=>{
+    const sc=has.has(n+'.md')?await readFile(D,n+'.md'):null,t=sc?(await sc.text()).match(/^# (.+)/):null;
+    return{name:n,ids:V[n]||[],title:t?t[1]:''};
+  }));
+  await Promise.all(hn.map(async f=>{try{S.hist[f.replace(/\.json$/,'')]=JSON.parse(await(await readFile(H,f)).text())}catch{}}));
+  S.prop=prop;
 }
 async function loadFolder(h){
   S.dir=h;S.demo=false;S.sample=false;if(!(h instanceof DDir)){await idbSet('dir',h);delete localStorage.drive}
@@ -713,8 +713,9 @@ async function renderPanel(){
 async function addFiles(target,files){
   if(!S.dir)return toast('Para guardar documentos entra primero con Google');
   const d=await dirOf(['Documentos'],true);
-  for(const f of files){const n=await uniq(d,f.name);await writeFile(d,n,f);S.D.push({name:n,ids:target?[target]:[],title:''})}
-  S.D.sort(byName);await saveVinc();toast(`${files.length} documento(s) guardado(s)`);render();
+  busy('Subiendo documentos…');
+  try{for(const f of files){const n=await uniq(d,f.name);await writeFile(d,n,f);S.D.push({name:n,ids:target?[target]:[],title:''})}
+  S.D.sort(byName);await saveVinc()}finally{busy(false)}toast(`${files.length} documento(s) guardado(s)`);render();
 }
 async function linkDoc(name,id,on=true){
   const d=S.D.find(x=>x.name===name);if(!d)return false;
@@ -755,7 +756,7 @@ document.addEventListener('click',async e=>{
   const t=e.target;
   if(!t.closest('#menuw'))$('#menu').style.display='none';if(!t.closest('#pw'))$('#pmenu').style.display='none';
   const vb=t.closest('[data-view]');
-  if(vb){S.view=vb.dataset.view;S.place=null;if(S.dir)await scan();return render()}
+  if(vb){S.view=vb.dataset.view;S.place=null;if(S.dir&&S.dir.id){busy('Cargando…');try{await scan()}finally{busy(false)}}else if(S.dir)await scan();return render()}
   const tb=t.closest('[data-tab]');if(tb){S.tab=tb.dataset.tab;S.link=null;return renderPanel()}
   const a=t.closest('[data-act]');
   if(a){
