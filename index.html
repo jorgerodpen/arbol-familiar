@@ -104,6 +104,7 @@ label{font-size:14px;color:var(--mute);display:block}
 #busy i{width:42px;height:42px;border:4px solid #d9d2bf;border-top-color:#6a5f48;border-radius:50%;animation:gira 0.9s linear infinite}@keyframes gira{to{transform:rotate(360deg)}}
 #pmenu{position:absolute;top:56px;right:0;background:#fff;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.15);padding:6px;min-width:240px;display:none}#pmenu div{padding:10px 14px;color:var(--mute);font-size:13px}#pmenu button{display:block;width:100%;text-align:left;padding:10px 14px;border-radius:10px}#pmenu button:hover{background:#f3f0e9}
 #pw{position:relative;display:none}
+#panel .addf{background:#faf8f3;border:1px solid var(--line);border-radius:14px;padding:6px 12px 12px;margin-bottom:10px}#panel select{width:100%;padding:9px;border:1px solid var(--line);border-radius:12px;font:inherit;background:#fff}
 #toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:10px 18px;border-radius:999px;display:none;z-index:99}
 #banner{background:#fff3cd;padding:6px 16px;border-radius:999px;font-size:14px;display:none}
 #rev{display:none;padding:6px 16px;font-size:14px;background:#fff3cd}
@@ -139,7 +140,7 @@ label{font-size:14px;color:var(--mute);display:block}
 
 <script>
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const S={recs:[],indi:{},fam:{},root:null,sel:null,view:'arbol',tab:'hist',gens:6,dir:null,D:[],prop:[],hist:{},demo:false,sample:false,dq:'',dperson:'',vz:null,place:null,path:[],pi:0,stage:{}};
+const S={recs:[],indi:{},fam:{},root:null,sel:null,view:'arbol',tab:'hist',gens:6,dir:null,D:[],prop:[],hist:{},demo:false,sample:false,dq:'',dperson:'',vz:null,place:null,path:[],pi:0,stage:{},add:null};
 const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',3500)}
@@ -238,6 +239,33 @@ function mergeGed(recs){
   for(const r of body)if(r.tag==='INDI'){const k=key(r.xref),o=k&&by[k];if(o&&S.indi[r.xref]){mergePersons(o,r.xref);merged++}}
   dedupePtrs();dedupeFams();
   return{added:body.filter(r=>r.tag==='INDI').length-merged,merged};
+}
+function mkPerson(given,sur,sex,date,plac){
+  const n={tag:'INDI',xref:newId('I'),val:'',kids:[]};
+  set(n,'NAME',`${given.trim()} /${sur.trim()}/`);if(sex)set(n,'SEX',sex);
+  if(date)set(n,'BIRT.DATE',toGed(date));if(plac)set(n,'BIRT.PLAC',plac);
+  S.recs.splice(trlrIdx(),0,n);index();return n.xref;
+}
+function mkFam(husb,wife,chil){
+  const f={tag:'FAM',xref:newId('F'),val:'',kids:[]};
+  if(husb)f.kids.push({tag:'HUSB',val:'@'+husb+'@',kids:[]});if(wife)f.kids.push({tag:'WIFE',val:'@'+wife+'@',kids:[]});
+  for(const c of chil)f.kids.push({tag:'CHIL',val:'@'+c+'@',kids:[]});
+  S.recs.splice(trlrIdx(),0,f);
+  for(const p of[husb,wife])if(p)S.indi[p].kids.push({tag:'FAMS',val:'@'+f.xref+'@',kids:[]});
+  for(const c of chil)S.indi[c].kids.push({tag:'FAMC',val:'@'+f.xref+'@',kids:[]});
+  index();return f;
+}
+/* añade un familiar nuevo a `id`; rel: padre|madre|pareja|hijo|hermano */
+function addRelative(id,rel,d){
+  const sex=rel==='padre'?'M':rel==='madre'?'F':d.sex;
+  if(rel==='padre'||rel==='madre'){const f=famc(id);if(f&&ptr(get(f,rel==='madre'?'WIFE':'HUSB')))return toast(`Ya tiene ${rel} registrado`),null}
+  const x=mkPerson(d.given,d.sur,sex,d.date,d.plac);
+  if(rel==='padre'||rel==='madre')linkParent(id,x);
+  else if(rel==='pareja'){const m=get(S.indi[id],'SEX')==='F'?[x,id]:[id,x];mkFam(m[0],m[1],[])}
+  else if(rel==='hijo'){const f=fams(id)[0];if(f){f.kids.push({tag:'CHIL',val:'@'+x+'@',kids:[]});S.indi[x].kids.push({tag:'FAMC',val:'@'+f.xref+'@',kids:[]});index()}
+    else get(S.indi[id],'SEX')==='F'?mkFam('',id,[x]):mkFam(id,'',[x])}
+  else if(rel==='hermano'){const f=famc(id);if(f){f.kids.push({tag:'CHIL',val:'@'+x+'@',kids:[]});S.indi[x].kids.push({tag:'FAMC',val:'@'+f.xref+'@',kids:[]});index()}else mkFam('','',[id,x])}
+  return x;
 }
 function linkParent(c,p){
   if(c===p)return toast('Es la misma persona');
@@ -645,11 +673,20 @@ async function renderPanel(){
       fact('Defunción','DEAT.DATE','DEAT.PLAC','Defunción')+kids(n,'NOTE').map(k=>`<div class="ev"><div><small>Nota</small><p>${esc(k.val).replace(/\n/g,'<br>')}</p></div></div>`).join('')+
       `<p style="margin-top:14px"><button class="b o" data-act="raiz">Ver árbol desde aquí</button></p>`;
   }else if(S.tab==='fam')body=`<h4>Padres</h4>${frow(par(id))}<h4>Hermanos (${sibsAll(id).length})</h4>${frow(sibsAll(id))}<h4>Parejas</h4>${frow(spouses(id))}<h4>Hijos</h4>${frow(children(id))}
+    <h4>Añadir familiar</h4><p>${[['padre','Padre'],['madre','Madre'],['pareja','Pareja'],['hijo','Hijo/a'],['hermano','Hermano/a']].map(([k,t])=>`<button class="b ${S.add===k?'':'o'}" data-act="add" data-rel="${k}">+ ${t}</button>`).join('')}</p>
+    ${S.add?`<div class="addf"><label>Nombre</label><input type="text" id="a1" placeholder="Nombre">
+    <label>Apellidos</label><input type="text" id="a2" placeholder="Apellidos">
+    ${S.add==='padre'||S.add==='madre'?'':`<label>Sexo</label><select id="a3"><option value="">Sin indicar</option><option value="M">Hombre</option><option value="F">Mujer</option></select>`}
+    <label>Nacimiento (ej. 12/03/1921, 1921 o h. 1921)</label><input type="text" id="a4"><label>Lugar de nacimiento</label><input type="text" id="a5">
+    <button class="b" data-act="addok">Añadir</button><button class="b o" data-act="addno">Cancelar</button></div>`:''}
     <p><button class="b o" data-act="lk" data-m="padre">Añadir padre o madre existente</button><button class="b o" data-act="lk" data-m="unir">Unir con otra ficha (duplicado)</button></p>
     ${S.link?`<label>${S.link==='unir'?'¿Con qué ficha se une?':'¿Quién es su padre o madre?'}</label><input type="text" class="pp-input" id="lkin" placeholder="Busca a la persona…"><button class="b" data-act="dolink">Aceptar</button>`:''}`;
   else if(S.tab==='docs')body=(docs.map(d=>`<div class="frow" data-act="vname" data-n="${esc(d.name)}"><div class="th" data-th="${esc(d.name)}" style="width:46px;height:58px;flex:none"></div><div><b style="font-weight:600">${esc(d.title||d.name)}</b><small class="sub" style="display:block">${pids(d).filter(x=>x!==id).length?'También: '+esc(pids(d).filter(x=>x!==id).map(short).join(', ')):esc(d.name)}</small></div></div>`).join('')||'<p class="sub">Todavía no hay documentos de esta persona.</p>')+
     `<div class="drop" data-drop="${id}">Arrastra documentos aquí o <label class="b" style="color:#fff">elegir archivos<input type="file" multiple hidden data-up="${id}"></label></div>`;
-  else body=`<label>Nacimiento (ej. 12/03/1921, 1921 o h. 1921)</label><input type="text" id="e1" value="${esc(fromGed(g('BIRT.DATE')))}">
+  else body=`<label>Nombre</label><input type="text" id="e6" value="${esc(split(id)[0])}">
+    <label>Apellidos</label><input type="text" id="e7" value="${esc(split(id)[1])}">
+    <label>Sexo</label><select id="e8"><option value="" ${g('SEX')?'':'selected'}>Sin indicar</option><option value="M" ${g('SEX')==='M'?'selected':''}>Hombre</option><option value="F" ${g('SEX')==='F'?'selected':''}>Mujer</option></select>
+    <label>Nacimiento (ej. 12/03/1921, 1921 o h. 1921)</label><input type="text" id="e1" value="${esc(fromGed(g('BIRT.DATE')))}">
     <label>Lugar de nacimiento</label><input type="text" id="e2" value="${esc(g('BIRT.PLAC'))}">
     <label>Defunción</label><input type="text" id="e3" value="${esc(fromGed(g('DEAT.DATE')))}">
     <label>Lugar de defunción</label><input type="text" id="e4" value="${esc(g('DEAT.PLAC'))}">
@@ -729,10 +766,19 @@ document.addEventListener('click',async e=>{
       const n=S.indi[S.sel],v=k=>$('#'+k).value.trim();
       for(const[k,p,f]of[['e1','BIRT.DATE',toGed],['e2','BIRT.PLAC',x=>x],['e3','DEAT.DATE',toGed],['e4','DEAT.PLAC',x=>x]])
         if(f(v(k))!==get(n,p))set(n,p,f(v(k)));
+      const nn=`${v('e6')} /${v('e7')}/`;if(nn!==get(n,'NAME').replace(/\s+/g,' ').trim())set(n,'NAME',nn);
+      if(v('e8')!==get(n,'SEX'))v('e8')?set(n,'SEX',v('e8')):n.kids=n.kids.filter(k=>k.tag!=='SEX');
       if(v('e5'))n.kids.push({tag:'NOTE',val:v('e5'),kids:[]});
       S.tab='hist';await save();toast(S.demo?'Cambiado (solo en el ejemplo)':'Guardado');return render();
     }
-    if(act==='lk'){S.link=a.dataset.m;return renderPanel()}
+    if(act==='add'){S.add=S.add===a.dataset.rel?null:a.dataset.rel;S.link=null;return renderPanel()}
+    if(act==='addno'){S.add=null;return renderPanel()}
+    if(act==='addok'){
+      const v=k=>($('#'+k)?.value||'').trim();if(!v('a1')&&!v('a2'))return toast('Escribe al menos un nombre o un apellido');
+      const x=addRelative(S.sel,S.add,{given:v('a1'),sur:v('a2'),sex:v('a3'),date:v('a4'),plac:v('a5')});if(!x)return;
+      S.add=null;S.vz=null;await save();toast(`Añadido: ${nm(x)}${S.demo?' (solo en el ejemplo)':''}`);return render();
+    }
+    if(act==='lk'){S.link=a.dataset.m;S.add=null;return renderPanel()}
     if(act==='dolink'){
       const id=$('#lkin').dataset.pid;if(!S.indi[id])return toast('Elige una persona de la lista que aparece al escribir');const m=[0,id];
       if(S.link==='unir'){
