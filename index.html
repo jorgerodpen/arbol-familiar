@@ -367,7 +367,8 @@ const short=id=>{const[g,s]=split(id);return [g,s.split(' ')[0]].filter(Boolean)
 const ini=id=>{const[g,s]=split(id);return ((g[0]||'')+(s[0]||'')).toUpperCase()||'?'};
 const famc=id=>S.fam[ptr(get(S.indi[id],'FAMC'))];
 const parents=id=>{const f=famc(id);return f?[ptr(get(f,'HUSB')),ptr(get(f,'WIFE'))].map(x=>S.indi[x]?x:''):['','']};
-const sibs=id=>{const f=famc(id),l=f?kids(f,'CHIL').map(k=>ptr(k.val)).filter(x=>S.indi[x]):[];return l.includes(id)?l.sort((a,b)=>(+yr(get(S.indi[a],'BIRT.DATE'))||9999)-(+yr(get(S.indi[b],'BIRT.DATE'))||9999)):[id]};
+/* hermanos que se dibujan en el centro: los de todas las familias de sus padres (si no, un padre repetido en el árbol los dejaba fuera) */
+const sibs=id=>[id,...sibsAll(id)].sort(byBirth);
 const byBirth=(a,b)=>(+yr(get(S.indi[a],'BIRT.DATE'))||9999)-(+yr(get(S.indi[b],'BIRT.DATE'))||9999);
 const sibsAll=id=>{const o=new Set();for(const p of par(id))for(const c of children(p))if(c!==id)o.add(c);return[...o].sort(byBirth)};
 const par=id=>parents(id).filter(Boolean);
