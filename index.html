@@ -458,7 +458,10 @@ class DDir{
   async kids(extra=''){const o=[];let t='';do{const r=await(await g(`${API}?pageSize=1000&fields=nextPageToken,files(id,name,mimeType)&q=${encodeURIComponent(`'${this.id}' in parents and trashed=false${extra}`)}${t?'&pageToken='+t:''}`)).json();o.push(...r.files);t=r.nextPageToken}while(t);return o}
   async getFileHandle(n,{create}={}){const f=(await this.kids(` and name='${q1(n)}' and mimeType!='application/vnd.google-apps.folder'`))[0];
     if(f)return new DFile(this,n,f.id);if(create)return new DFile(this,n,null);throw new DOMException('no existe','NotFoundError')}
-  async getDirectoryHandle(n,{create}={}){const f=(await this.kids(` and name='${q1(n)}' and mimeType='application/vnd.google-apps.folder'`))[0];
+  async getDirectoryHandle(n,{create}={}){let L=await this.kids(` and name='${q1(n)}' and mimeType='application/vnd.google-apps.folder'`);
+    /* si por error hay carpetas repetidas con el mismo nombre, se usa la que tiene contenido */
+    if(L.length>1){const c=await Promise.all(L.map(async x=>(await(await g(`${API}?pageSize=1&fields=files(id)&q=${encodeURIComponent(`'${x.id}' in parents and trashed=false`)}`)).json()).files.length));L=L.filter((x,i)=>c[i]).concat(L)}
+    const f=L[0];
     if(f)return new DDir(f.id,n);if(!create)throw new DOMException('no existe','NotFoundError');
     const r=await g(API+'?fields=id',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:n,mimeType:'application/vnd.google-apps.folder',parents:[this.id]})});return new DDir((await r.json()).id,n)}
   async *entries(){for(const f of await this.kids())yield[f.name,f.mimeType==='application/vnd.google-apps.folder'?new DDir(f.id,f.name):new DFile(this,f.name,f.id)]}
