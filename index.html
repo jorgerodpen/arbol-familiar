@@ -459,10 +459,11 @@ function fanSvg(){
     const q=Math.min(3,Math.floor((am+SPAN/2)/(SPAN/4))),col=g===2?'#ebe5d8':QC[q];
     out+=`<g class="sec ${id===S.sel?'sel':''}" data-id="${id}"><title>${esc(nm(id))} ${life(id)}</title><path d="${sector(r1,r2,a1,a2)}" fill="${col}" fill-opacity="${Math.max(.45,.95-.08*g)}"/></g>`;
     /* el texto va aparte y encaja en la casilla: se prueba con 3 líneas, 2 líneas o 1 */
-    const[gv,sv]=split(id),w1=gv||'',w2=sv.split(' ')[0]||'',yl=life(id);
-    const fit=len=>Math.min(13,(RW-16)/(.56*Math.max(len,1))),one=[w1,w2].filter(Boolean).join(' ');
-    const opts=[[[w1,w2,yl].filter(Boolean),fit(Math.max(w1.length,w2.length,yl.length*.8)),!!yl],[[w1,w2].filter(Boolean),fit(Math.max(w1.length,w2.length)),true],[[one],fit(one.length),true]];
-    const o=opts.find(x=>x[2]&&x[1]>=6.5&&aw>=x[0].length*x[1]*1.25);
+    const[gv,sv]=split(id),ws=gv.split(' ').filter(Boolean),w2=sv.split(' ')[0]||'',yl=life(id),w1=ws[0]||'';
+    const fit=len=>Math.min(13,(RW-16)/(.56*Math.max(len,1)));
+    const mk=(ls,y)=>{const l=[...ls,w2,y].filter(Boolean);return[l,fit(Math.max(...l.map(t=>t===y?t.length*.8:t.length))),true]};
+    const cand=[[ws,yl],[ws,''],[[ws.join(' ')],''],[[w1],yl],[[w1],'']].map(([l,y])=>mk(l,y));
+    const o=cand.find(x=>x[1]>=6.5&&aw>=x[0].length*x[1]*1.25);
     if(o){
       const[ls,fs]=o,rot=am-90+(am<0?180:0);
       txt+=`<text transform="translate(${P(rm,am)}) rotate(${rot})" text-anchor="middle" font-size="${fs.toFixed(1)}">${ls.map((t,i)=>`<tspan x="0" dy="${i?'1.2em':(.35-(ls.length-1)*.6).toFixed(2)+'em'}"${yl&&t===yl&&i===ls.length-1&&ls.length>1?' class="y"':''}>${esc(t)}</tspan>`).join('')}</text>`;
