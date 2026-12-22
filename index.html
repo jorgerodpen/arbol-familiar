@@ -1002,13 +1002,15 @@ document.addEventListener('click',async e=>{
       delete S.stage[n];toast(`Vinculado a ${ids.map(x=>short(x)).join(', ')}`);return render();
     }
     if(act==='acepta'||act==='rechaza'){
-      const p=S.prop[i];
-      if(act==='acepta'){
-        if(p.campo==='VINCULAR'||p.campo==='ARCHIVAR'){for(const x of p.valor.split(','))await linkDoc(p.fuente.split('/').pop(),x.trim())}
-        else if(p.campo==='PARIENTE'){if(!applyPariente(p))return;await save()}
-        else{if(!S.indi[p.persona])return toast('Esa persona ya no existe');applyField(p.persona,p.campo,p.valor,p.fuente);await save()}
-      }
-      S.prop.splice(i,1);await savePropuestas();return render();
+      const p=S.prop[i];busy(act==='acepta'?'Aplicando el cambio…':'Guardando…');
+      try{
+        if(act==='acepta'){
+          if(p.campo==='VINCULAR'||p.campo==='ARCHIVAR'){for(const x of p.valor.split(','))await linkDoc(p.fuente.split('/').pop(),x.trim())}
+          else if(p.campo==='PARIENTE'){if(!applyPariente(p))return;await save()}
+          else{if(!S.indi[p.persona])return toast('Esa persona ya no existe');applyField(p.persona,p.campo,p.valor,p.fuente);await save()}
+        }
+        S.prop.splice(i,1);await savePropuestas();return render();
+      }finally{busy(false)}
     }
   }
   const c=t.closest('[data-id]');
