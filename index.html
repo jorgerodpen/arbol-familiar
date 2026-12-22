@@ -422,7 +422,9 @@ function setTree(recs){
   S.root=ids.find(i=>get(S.indi[i],'_RAIZ'))||ids[0]||null;
   S.path=S.root?[S.root]:[];S.pi=0;S.sel=null;S.vz=null;
 }
-function setRoot(id){if(id===S.root)return;S.path=S.path.slice(0,S.pi+1);S.path.push(id);S.pi=S.path.length-1;S.root=id;S.vz=null}
+function chain(from,to){const prev={[from]:null},q=[from];while(q.length){const x=q.shift();if(x===to)break;for(const p of parents(x))if(p&&!(p in prev)){prev[p]=x;q.push(p)}}
+  if(!(to in prev))return[to];const o=[];for(let x=to;x!==from;x=prev[x])o.unshift(x);return o}
+function setRoot(id){if(id===S.root)return;S.path=S.path.slice(0,S.pi+1);S.path.push(...chain(S.root,id));S.pi=S.path.length-1;S.root=id;S.vz=null}
 function goTo(k){if(k<0||k>=S.path.length)return;S.pi=k;S.root=S.path[k];S.vz=null;S.sel=null}
 function showPerson(id){const g=genMap();if(!g[id]||g[id]>S.gens)setRoot(id);S.sel=id;S.tab='hist';S.view='arbol'}
 const clabel=id=>{const l=sibs(id);return l.length>3?`${split(id)[0].split(' ')[0]} y ${l.length-1} hnos.`:l.map(x=>split(x)[0].split(' ')[0]).join(' y ')};
