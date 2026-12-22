@@ -33,7 +33,7 @@ button{font:inherit;color:inherit;cursor:pointer;background:none;border:0}
 #stage.fan{padding:0;overflow:hidden;cursor:grab}
 #stage.map{padding:0;overflow:hidden;cursor:grab;background:#e4ecef}
 .land{fill:#f7f4ec;stroke:#cdc6b2;stroke-width:.8;vector-effect:non-scaling-stroke}
-.mk{cursor:pointer}.mk circle{fill:#2f3a36;stroke:#fff;stroke-width:2}.mk text{fill:#fff;font:600 12px system-ui;text-anchor:middle;pointer-events:none}.mk .nm{fill:#3b372d;font:12px var(--serif);stroke:#f7f4ec;stroke-width:3;paint-order:stroke}
+.mk{cursor:pointer}.mk .pin{fill:#c0392b;stroke:#fff;stroke-width:2}.mk .pd{fill:#fff}.mk text{text-anchor:middle;pointer-events:none}.mk .nm{fill:#3b372d;font:12px var(--serif);stroke:#f7f4ec;stroke-width:3;paint-order:stroke}
 .th{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff;display:grid;place-items:center;color:var(--mute);font-size:11px;text-align:center;word-break:break-all}.th img{width:100%;height:100%;object-fit:contain}
 .imgw{position:relative;display:inline-block;max-width:100%;overflow:hidden;border-radius:4px;box-shadow:0 8px 40px #000a}.imgw img{display:block;max-width:100%;max-height:calc(100vh - 170px);box-shadow:none!important;border-radius:0!important}
 .hl{position:absolute;border:2px solid #f2c14e;border-radius:4px;box-shadow:0 0 0 9999px rgba(0,0,0,.45);pointer-events:none;animation:pulse 1.6s ease-in-out infinite}@keyframes pulse{50%{border-color:#fff}}
@@ -663,8 +663,9 @@ const GAZ=Object.fromEntries(`sevilla:37.39,-5.98;madrid:40.42,-3.70;barcelona:4
 const mer=(lat,lon)=>[(lon+180)/360*3600,(1-Math.log(Math.tan(Math.PI/4+Math.max(-83,Math.min(83,lat))*Math.PI/360))/Math.PI)/2*3600];
 const GEO=(()=>{try{return JSON.parse(localStorage.geo||'{}')}catch{return{}}})();
 const segs=p=>p.split(',').map(x=>norm(x.replace(/\(.*?\)/g,'').trim())).filter(Boolean);
-const canon=p=>segs(p).find(k=>GAZ[k])||norm(p);
-function locate(p){const k=canon(p);return GAZ[k]||GEO[k]||null}
+const canon=p=>{const s=segs(p);return GAZ[s[0]]?s[0]:norm(p)};
+function locate(p){const k=canon(p);return GAZ[k]||GEO[k]||segs(p).map(x=>GAZ[x]).find(Boolean)||null}
+const exacto=p=>{const k=canon(p);return !!(GAZ[k]||GEO[k])}
 /* lugares que no están en la lista interna: se buscan en OpenStreetMap si hay internet (solo el nombre del lugar) */
 async function geocode(p){
   const k=canon(p);if(k in GEO)return GEO[k];
@@ -672,7 +673,7 @@ async function geocode(p){
   try{localStorage.geo=JSON.stringify(GEO)}catch{}
   await sleep(1100);return GEO[k];
 }
-function markerSvg(i,pt,n,name){const[x,y]=mer(...pt),r=n>9?16:14;return `<g class="mk" data-act="place" data-i="${i}" data-x="${x.toFixed(1)}" data-y="${y.toFixed(1)}"><circle r="${r}"/><text y="4">${n}</text><text class="nm" y="${r+14}">${esc(name)}</text></g>`}
+function markerSvg(i,pt,n,name){const[x,y]=mer(...pt),r=n>9?16:14;return `<g class="mk" data-act="place" data-i="${i}" data-x="${x.toFixed(1)}" data-y="${y.toFixed(1)}"><path class="pin" d="M0 0C-9-12-12-18-12-24A12 12 0 1 1 12-24C12-18 9-12 0 0Z"/><circle class="pd" cy="-24" r="4.5"/><text class="nm" y="16">${esc(name)}</text></g>`}
 function fitMap(pts){
   const st=$('#stage'),W=Math.max(300,st.clientWidth-330),H=st.clientHeight-160,P=pts.map(p=>mer(...p));
   const x0=Math.min(...P.map(p=>p[0]))-25,x1=Math.max(...P.map(p=>p[0]))+25,y0=Math.min(...P.map(p=>p[1]))-25,y1=Math.max(...P.map(p=>p[1]))+25;
@@ -704,19 +705,19 @@ async function vLugares(){
   try{await cargaMundo()}catch{}
   const by={};
   events().filter(e=>e.place).forEach(e=>{const k=canon(e.place);(by[k]??={name:e.place.split(',')[0].trim(),l:[]}).l.push(e)});
-  const ps=S.places=Object.entries(by).map(([k,v])=>({key:k,...v})).sort((a,b)=>b.l.length-a.l.length);
+  const ps=S.places=Object.entries(by).map(([k,v])=>({key:k,...v})).sort((a,b)=>a.name.localeCompare(b.name,'es'));
   const st=$('#stage'),first=!S.vz;
   const draw=()=>{
     $('#mk').innerHTML=ps.map((p,i)=>{const c=locate(p.l[0].place);return c?markerSvg(i,c,new Set(p.l.map(e=>e.id)).size,p.name):''}).join('');
     applyZ();
   };
-  st.innerHTML=`<svg id="svg"><g id="gz"><path class="land" d="${WORLD}"/><g id="mk"></g></g></svg><div id="plist"><h2>Lugares</h2>${ps.map((p,i)=>`<div class="frow" data-act="place" data-i="${i}"><div class="av">${new Set(p.l.map(e=>e.id)).size}</div><div>${esc(p.name)}<small class="sub" style="display:block">${agrupa(p.l).length} hecho${agrupa(p.l).length>1?'s':''} · ${new Set(p.l.map(e=>e.id)).size} persona${new Set(p.l.map(e=>e.id)).size>1?'s':''}${locate(p.l[0].place)?'':' · sin localizar'}</small></div></div>`).join('')||'<p class="sub">Aún no hay lugares en el árbol.</p>'}</div>`;
+  st.innerHTML=`<svg id="svg"><g id="gz"><path class="land" d="${WORLD}"/><g id="mk"></g></g></svg><div id="plist"><h2>Lugares <small class="sub">${ps.length}</small></h2>${ps.map((p,i)=>`<div class="frow" data-act="place" data-i="${i}"><div class="av">📍</div><div>${esc(p.name)}<small class="sub" style="display:block">${agrupa(p.l).length} hecho${agrupa(p.l).length>1?'s':''} · ${new Set(p.l.map(e=>e.id)).size} persona${new Set(p.l.map(e=>e.id)).size>1?'s':''}${locate(p.l[0].place)?'':' · sin localizar'}</small></div></div>`).join('')||'<p class="sub">Aún no hay lugares en el árbol.</p>'}</div>`;
   const pts=ps.map(p=>locate(p.l[0].place)).filter(Boolean);
   if(first)S.vz=pts.length?(fitMap(pts),S.vz):{k:.6,x:innerWidth/2-1800*.6,y:innerHeight/2-1000*.6,R:'map'};
   draw();
   for(const p of ps){ /* los que faltan, con internet */
     if(S.view!=='lugares')return;
-    if(!locate(p.l[0].place)&&await geocode(p.l[0].place)){draw()}
+    if(!exacto(p.l[0].place)&&await geocode(p.l[0].place)){draw()}
   }
 }
 function vHuecos(){
@@ -757,7 +758,7 @@ async function renderPanel(){
     const{p,l}=S.place;el.classList.add('on');
     /* un mismo documento vinculado a varias personas es un solo hecho */
     const g=agrupa(l);
-    el.innerHTML=`<div class="ph"><div><h2>${esc(p)}</h2><small>${new Set(l.map(e=>e.id)).size} personas · ${g.length} ${g.length===1?'hecho':'hechos'}</small></div><button class="x" data-act="cerrar">✕</button></div><div class="pb">${g.map(e=>`<div class="ev" data-id="${e.id}" style="cursor:pointer"><div><small>${esc(fd(e.date))}</small><h4>${esc(e.title)}</h4>${e.ids.length>1?`<small>${esc(e.ids.map(short).join(', '))}</small>`:''}</div></div>`).join('')}</div>`;return;
+    el.innerHTML=`<div class="ph"><div><h2>${esc(p)}</h2><small>${new Set(l.map(e=>e.id)).size} persona${new Set(l.map(e=>e.id)).size>1?'s':''} · ${g.length} ${g.length===1?'hecho':'hechos'}</small></div><button class="x" data-act="cerrar">✕</button></div><div class="pb">${g.map(e=>`<div class="ev" data-id="${e.id}" style="cursor:pointer"><div><small>${esc(fd(e.date))}</small><h4>${esc(e.title)}</h4>${e.ids.length>1?`<small>${esc(e.ids.map(short).join(', '))}</small>`:''}</div></div>`).join('')}</div>`;return;
   }
   const id=S.sel;
   if(!id||!S.indi[id]){el.classList.remove('on');return}
@@ -908,7 +909,9 @@ document.addEventListener('click',async e=>{
     if(act==='unir2'){mergePersons(a.dataset.a,a.dataset.b);S.vz=null;await save();toast('Fichas unidas');return render()}
     if(act==='dpage'){S.dpage=+a.dataset.p;$('#dgrid').innerHTML=dGrid();thumbs();$('#dgrid').scrollIntoView({block:'start'});return}
     if(act==='dfilter'){S.dpage=0;S.dfilter=a.dataset.f;return render()}
-    if(act==='place'){const p=S.places[i];S.place={p:p.name,l:p.l};S.sel=null;return renderPanel()}
+    if(act==='place'){const p=S.places[i],c=locate(p.l[0].place);S.place={p:p.name,l:p.l};S.sel=null;
+      if(c){const[mx,my]=mer(...c),st=$('#stage'),k=Math.max(S.vz.k,6),g=$('#gz');g.style.transition='transform .5s';const m=st.clientWidth<=700,cx=m?st.clientWidth/2:(330+Math.max(530,st.clientWidth-440))/2,cy=m?st.clientHeight*.28:st.clientHeight/2;S.vz={k,x:cx-mx*k,y:cy-my*k,R:'map'};applyZ();setTimeout(()=>g.style.transition='',550)}
+      return renderPanel()}
     if(act==='dclear'){S.dpage=0;S.dq='';S.dperson='';return render()}
     if(act==='vsrc'){
       const p=S.prop[i],k=S.D.findIndex(d=>d.name===p.fuente.split('/').pop());
