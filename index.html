@@ -442,10 +442,10 @@ function salir(){
 }
 async function openDrive(){
   busy('Esperando a Google…');
-  try{await openDrive2()}finally{busy(false)}
+  try{await login();await openDrive2()}finally{busy(false)}
 }
 async function openDrive2(){
-  await login();busy('Conectando con tu Drive…');
+  busy('Conectando con tu Drive…');
   /* carpeta familiar fijada: todos suben al mismo sitio; si aún no te la han compartido, se busca por nombre */
   try{const f=await(await g(`${API}/${FOLDER_ID}?fields=id,trashed`)).json();if(f.id&&!f.trashed){busy('Cargando vuestro árbol…');perfil();return loadFolder(new DDir(f.id,FOLDER))}}catch{}
   const l=(await(await g(`${API}?fields=files(id,ownedByMe)&q=${encodeURIComponent(`name='${FOLDER}' and mimeType='application/vnd.google-apps.folder' and trashed=false`)}`)).json()).files;
@@ -937,7 +937,7 @@ function welcome(){
 }
 async function init(){
   if(localStorage.drive){
-    try{const k=JSON.parse(localStorage.tok||'null');if(k&&k.e>Date.now()){TOKEN=k.t;return await openDrive2()}}catch{}
+    try{const k=JSON.parse(localStorage.tok||'null');if(k&&k.e>Date.now()){TOKEN=k.t;busy('Conectando con tu Drive…');try{return await openDrive2()}finally{busy(false)}}}catch{}
     $('#stage').innerHTML=`<div class="big"><div class="pill logo">Nuestro árbol</div><h1>Bienvenidos de nuevo</h1><button class="b" data-act="drive">Continuar con Google</button></div>`;return}
   const h=await idbGet('dir');
   if(h&&await h.queryPermission({mode:'readwrite'})==='granted')return loadFolder(h);
