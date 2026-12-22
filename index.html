@@ -606,8 +606,10 @@ function fanSvg(){
   const centro=c0.map((id,i)=>{
     const r=Math.floor(i/cols),c=i%cols,inRow=Math.min(cols,n0-r*cols),x=(c-(inRow-1)/2)*2*rr,y=rows===1?0:(r-.5)*2*rr;
     return `<g class="sec ${id===S.sel?'sel':''}" data-id="${id}"><title>${esc(nm(id))}</title><circle cx="${x}" cy="${y}" r="${rr-1}" fill="${id===S.root?'#fff':'#f6f3ea'}" stroke="#d9d2bf" stroke-width="1.5" style="cursor:pointer"/><text x="${x}" y="${y+(rr>20?6:4)}" text-anchor="middle" font-size="${rr>20?18:rr>12?12:9}" style="font-family:var(--serif);fill:#3b372d;pointer-events:none">${esc(ini(id))}</text></g>`}).join('');
-  const etiqueta=n0>3?`${split(S.root)[0]} y ${n0-1} hermanos`:c0.map(i=>split(i)[0]).join(' y ')+' '+split(c0[0])[1];
-  return{html:centro+`<text text-anchor="middle" y="${R0+16}" font-size="13" style="fill:#6a655a;pointer-events:none">${esc(etiqueta)}</text>`+out+`<g class="lab">${txt}</g><g>${bad}</g>`,R};
+  /* nombre bajo el centro: en dos líneas si hay varios hermanos, y con un borde claro para que se lea aunque toque el abanico */
+  const lin=n0>3?[`${split(S.root)[0]} y ${n0-1} hermanos`]:[c0.map(i=>split(i)[0]).join(' y '),split(c0[0])[1]].filter(Boolean),
+    etiqueta=lin.map((t,k)=>`<tspan x="0" dy="${k?16:0}">${esc(t)}</tspan>`).join('');
+  return{html:centro+`<text text-anchor="middle" y="${R0+18}" font-size="13" style="fill:#4f4a40;pointer-events:none;paint-order:stroke;stroke:#f4f2ed;stroke-width:5px;stroke-linejoin:round">${etiqueta}</text>`+out+`<g class="lab">${txt}</g><g>${bad}</g>`,R};
 }
 function vArbol(){
   const{html,R}=fanSvg(),st=$('#stage');
