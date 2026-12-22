@@ -346,7 +346,7 @@ async function saveVinc(){
 }
 
 /* ---------- Google Drive (misma interfaz que una carpeta local) ---------- */
-const CLIENT_ID='PENDIENTE.apps.googleusercontent.com',FOLDER='Arbol familiar',API='https://www.googleapis.com/drive/v3/files';
+const CLIENT_ID='822912086358-1bd4usn5iiuv5kda4cnh66jgs8vhpuha.apps.googleusercontent.com',FOLDER='Arbol familiar',API='https://www.googleapis.com/drive/v3/files';
 let TOKEN='',tokClient=null;
 function login(){return new Promise((ok,ko)=>{
   if(!window.google?.accounts)return ko(new Error('No se pudo cargar el acceso de Google: ¿hay internet?'));
