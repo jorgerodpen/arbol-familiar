@@ -472,7 +472,7 @@ class DFile{
 }
 class DDir{
   constructor(id,name){this.kind='directory';this.id=id;this.name=name;this._dc=new Map();this._fc=new Map()}
-  async kids(extra=''){const o=[];let t='';do{const r=await(await g(`${API}?pageSize=1000&fields=nextPageToken,files(id,name,mimeType)&q=${encodeURIComponent(`'${this.id}' in parents and trashed=false${extra}`)}${t?'&pageToken='+t:''}`)).json();o.push(...r.files);t=r.nextPageToken}while(t);return o}
+  async kids(extra=''){const o=[];let t='';do{const r=await(await g(`${API}?pageSize=1000&fields=nextPageToken,files(id,name,mimeType)&q=${encodeURIComponent(`'${this.id}' in parents and trashed=false${extra}`)}${t?'&pageToken='+t:''}`)).json();if(r.error)throw new Error(r.error.message||'Error de Drive');o.push(...r.files);t=r.nextPageToken}while(t);return o}
   async getFileHandle(n,{create}={}){const c=this._fc.get(n);if(c)return new DFile(this,n,c);const f=(await this.kids(` and name='${q1(n)}' and mimeType!='application/vnd.google-apps.folder'`))[0];
     if(f){this._fc.set(n,f.id);return new DFile(this,n,f.id)}if(create)return new DFile(this,n,null);throw new DOMException('no existe','NotFoundError')}
   async getDirectoryHandle(n,{create}={}){if(this._dc.has(n))return this._dc.get(n);const h=await this._gdh(n,{create});this._dc.set(n,h);return h}
@@ -502,7 +502,7 @@ async function openDrive(){
 async function openDrive2(){
   busy('Conectando con tu Drive…');
   /* carpeta familiar fijada: todos suben al mismo sitio; si aún no te la han compartido, se busca por nombre */
-  try{const f=await(await g(`${API}/${FOLDER_ID}?fields=id,trashed`)).json();if(f.id&&!f.trashed){busy('Cargando vuestro árbol…');perfil();return loadFolder(new DDir(f.id,FOLDER))}}catch{}
+  try{const f=await(await g(`${API}/${FOLDER_ID}?fields=id,trashed`)).json();if(f.id&&!f.trashed){busy('Cargando vuestro árbol…');await perfil();return loadFolder(new DDir(f.id,FOLDER))}}catch{}
   const l=(await(await g(`${API}?fields=files(id,ownedByMe)&q=${encodeURIComponent(`name='${FOLDER}' and mimeType='application/vnd.google-apps.folder' and trashed=false`)}`)).json()).files;
   let id=(l.find(f=>!f.ownedByMe)||l[0])?.id;
   if(!id){ /* no se crea una carpeta vacía: esta cuenta no tiene acceso a la familiar */
@@ -510,7 +510,7 @@ async function openDrive2(){
     $('#stage').innerHTML=`<div class="big"><div class="pill logo">Nuestro árbol</div><h1>Esta cuenta no tiene acceso</h1><p class="sub" style="max-width:460px">Has entrado con <b>${esc(u.emailAddress||'otra cuenta')}</b>, pero esa cuenta no tiene la carpeta «${FOLDER}» compartida. Entra con la cuenta de Google que se usó para compartirla, o pide que te la compartan.</p><button class="b" data-act="cambiar">Entrar con otra cuenta</button></div>`;
     return;
   }
-  busy('Cargando vuestro árbol…');perfil();
+  busy('Cargando vuestro árbol…');await perfil();
   return loadFolder(new DDir(id,FOLDER));
 }
 
@@ -528,7 +528,9 @@ async function scan(){
 }
 async function loadFolder(h){
   S.dir=h;S.demo=false;S.sample=false;
-  const f=await readFile(h,'arbol.ged');
+  S.diag='';let f=null;
+  try{f=await(await h.getFileHandle('arbol.ged')).getFile()}catch(e){if(e.name!=='NotFoundError')S.diag='Error de Drive: '+e.message}
+  if(!f&&!S.diag&&h instanceof DDir){try{S.diag='Archivos que ve esta cuenta en la carpeta: '+((await h.kids()).map(x=>x.name).join(', ')||'ninguno')}catch(e){S.diag='Error de Drive: '+e.message}}
   if(f){
     const buf=await f.arrayBuffer();
     if(!await exists(h,'copia-original.ged'))await writeFile(h,'copia-original.ged',buf);
@@ -1031,6 +1033,7 @@ function welcome(){
   const on=S.dir&&!S.sample;
   $('#stage').innerHTML=on?`<div class="big"><div class="pill logo">Nuestro árbol</div><h1>Conectado a Google Drive</h1>
   <p class="sub">La carpeta «Arbol familiar» está lista, pero aún no hay ningún árbol. Importa el fichero GEDCOM para empezar.</p>
+  <p class="sub" style="font-size:12px;max-width:460px">${esc(S.diag||'')}<br>Cuenta: ${esc(((($('#pmenu div')||{}).innerHTML)||'?').replace(/<br>/g,' · '))}</p>
   <button class="b" data-act="importar">Importar GEDCOM</button></div>`
   :`<div class="big"><div class="pill logo">Nuestro árbol</div><h1>Bienvenidos</h1>
   <p class="sub">Aquí iréis completando vuestro árbol genealógico y guardando los documentos de cada persona.</p>
