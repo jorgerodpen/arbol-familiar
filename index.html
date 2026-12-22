@@ -503,7 +503,7 @@ async function openDrive(){
 async function openDrive2(){
   busy('Conectando con tu Drive…');
   /* carpeta familiar fijada: todos suben al mismo sitio; si aún no te la han compartido, se busca por nombre */
-  S.pin='';try{const f=await(await g(`${API}/${FOLDER_ID}?fields=id,trashed`)).json();if(f.id&&!f.trashed){busy('Cargando vuestro árbol…');await perfil();return loadFolder(new DDir(f.id,FOLDER))}S.pin='carpeta fija: '+(f.error?.message||'papelera')}catch(e){S.pin='carpeta fija: '+e.message}
+  try{const f=await(await g(`${API}/${FOLDER_ID}?fields=id,trashed`)).json();if(f.id&&!f.trashed){busy('Cargando vuestro árbol…');await perfil();return loadFolder(new DDir(f.id,FOLDER))}}catch{}
   const l=(await(await g(`${API}?${ALL}&fields=files(id,ownedByMe)&q=${encodeURIComponent(`name='${FOLDER}' and mimeType='application/vnd.google-apps.folder' and trashed=false`)}`)).json()).files;
   let id=(l.find(f=>!f.ownedByMe)||l[0])?.id;
   if(!id){ /* no se crea una carpeta vacía: esta cuenta no tiene acceso a la familiar */
@@ -529,14 +529,8 @@ async function scan(){
 }
 async function loadFolder(h){
   S.dir=h;S.demo=false;S.sample=false;
-  S.diag='';let f=null;
-  try{f=await(await h.getFileHandle('arbol.ged')).getFile()}catch(e){if(e.name!=='NotFoundError')S.diag='Error de Drive: '+e.message}
-  if(!f&&!S.diag&&h instanceof DDir&&!S.buscado){ /* último recurso: buscar arbol.ged en todo lo que esta cuenta puede ver */
-    S.buscado=1;try{const L=(await(await g(`${API}?${ALL}&fields=files(id,parents)&q=${encodeURIComponent("name='arbol.ged' and trashed=false")}`)).json()).files||[];
-      const p=L.find(x=>x.parents&&x.parents[0]!==h.id);if(p){await perfil();return loadFolder(new DDir(p.parents[0],FOLDER))}}catch{}
-  }
-  if(!f&&!S.diag&&h instanceof DDir){try{S.diag=(S.pin?S.pin+'. ':'')+'Carpeta '+h.id.slice(0,6)+'… Archivos que ve esta cuenta: '+((await h.kids()).map(x=>x.name).join(', ')||'ninguno')}catch(e){S.diag='Error de Drive: '+e.message}}
-  if(!f&&h instanceof DDir){try{const t=await(await fetch('https://oauth2.googleapis.com/tokeninfo?access_token='+TOKEN)).json();S.diag+=' · Permisos concedidos: '+((t.scope||t.error_description||'?').replace(/https:\/\/www.googleapis.com\/auth\//g,''))}catch{}}
+  S.diag='';S.vacia=false;let f=null;
+  try{f=await(await h.getFileHandle('arbol.ged')).getFile()}catch(e){if(e.name!=='NotFoundError')S.diag='Error de Drive: '+e.message;else if(h instanceof DDir)try{S.vacia=!(await h.kids()).length}catch{}}
   if(f){
     const buf=await f.arrayBuffer();
     if(!await exists(h,'copia-original.ged'))await writeFile(h,'copia-original.ged',buf);
@@ -1039,8 +1033,8 @@ function welcome(){
   const on=S.dir&&!S.sample;
   $('#stage').innerHTML=on?`<div class="big"><div class="pill logo">Nuestro árbol</div><h1>Conectado a Google Drive</h1>
   <p class="sub">La carpeta «Arbol familiar» está lista, pero aún no hay ningún árbol. Importa el fichero GEDCOM para empezar.</p>
-  <p class="sub" style="font-size:12px;max-width:460px">${esc(S.diag||'')}<br>Cuenta: ${esc(((($('#pmenu div')||{}).innerHTML)||'?').replace(/<br>/g,' · '))}</p>
-  <button class="b" data-act="importar">Importar GEDCOM</button></div>`
+  <p class="sub" style="font-size:13px;max-width:480px">${S.vacia?'<b>Esta cuenta ve la carpeta vacía.</b> Casi seguro Drive ha metido «Arbol familiar» en <b>Spam</b>: abre Drive → menú ≡ → <b>Spam</b> → «Arbol familiar» → ⋮ → <b>No es spam</b>, y vuelve a entrar aquí.<br>':''}${esc(S.diag||'')}<br><span style="font-size:12px">Cuenta: ${esc(((($('#pmenu div')||{}).innerHTML)||'?').replace(/<br>/g,' · '))}</span></p>
+  ${S.vacia?'':'<button class="b" data-act="importar">Importar GEDCOM</button>'}</div>`
   :`<div class="big"><div class="pill logo">Nuestro árbol</div><h1>Bienvenidos</h1>
   <p class="sub">Aquí iréis completando vuestro árbol genealógico y guardando los documentos de cada persona.</p>
   <button class="b" data-act="drive">Entrar con Google</button><button class="b o" id="demo">Probar con un árbol de ejemplo</button><p><a href="#" data-act="ayuda">❓ Cómo funciona</a></p></div>`;
