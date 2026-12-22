@@ -117,7 +117,7 @@ label{font-size:14px;color:var(--mute);display:block}
 .chg{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0;font-size:17px}
 .chg .old{color:var(--mute)}.chg .new{background:#e4f0e2;padding:2px 12px;border-radius:8px;font-weight:600}
 .why{color:#4a463c;font-size:15px;margin:6px 0}
-@media(max-width:700px){#top{top:10px;left:10px;right:10px;gap:6px}.logo{font-size:17px;padding:6px 12px}#banner,#rev,#top .sp{display:none}#qw{flex:1;min-width:0;padding:4px 10px}#q{width:100%;min-width:0}.round{width:36px;height:36px;flex:none}#trail{top:58px;left:10px;max-width:calc(100vw - 20px)}#nav{left:10px;bottom:10px;max-width:calc(100vw - 20px)}#nav button{padding:7px 10px;font-size:14px}#ctl{right:auto;left:10px;bottom:62px}#menu{position:fixed;top:56px;right:10px;left:10px;min-width:0}#pmenu{max-width:calc(100vw - 20px)}#panel{z-index:25;top:auto;left:10px;right:10px;bottom:62px;width:auto;max-height:62vh;max-width:none}#stage{padding:100px 12px 110px}.gal{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}input,select,textarea{font-size:16px!important}#viewer{grid-template-rows:minmax(0,1fr) auto}#vm{padding:44px 8px 70px}#vm .ar{padding:8px}#vm .n{left:12px;top:14px}#vs{margin:6px;padding:14px;max-height:42vh}h1{font-size:28px!important}}
+@media(max-width:700px){#top{top:10px;left:10px;right:10px;gap:6px}.logo{font-size:17px;padding:6px 12px}#banner,#rev,#top .sp{display:none}#qw{flex:1;min-width:0;padding:4px 10px}#q{width:100%;min-width:0}.round{width:36px;height:36px;flex:none}#trail{top:58px;left:10px;max-width:calc(100vw - 20px)}#nav{left:10px;bottom:10px;max-width:calc(100vw - 20px)}#nav button{padding:7px 10px;font-size:14px}#ctl{right:auto;left:10px;bottom:62px}#menu{position:fixed;top:56px;right:10px;left:10px;min-width:0}#pmenu{max-width:calc(100vw - 20px)}#panel{z-index:25;top:auto;left:10px;right:10px;bottom:62px;width:auto;max-height:62vh;max-width:none}#stage{padding:100px 12px 110px}#plist{top:auto;left:10px;right:10px;width:auto;bottom:108px;max-height:28vh;border-radius:18px}#plist h2{font-size:20px;margin:.2em 0}body:has(#panel.on) #plist{display:none}.gal{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}input,select,textarea{font-size:16px!important}#viewer{grid-template-rows:minmax(0,1fr) auto}#vm{padding:44px 8px 70px}#vm .ar{padding:8px}#vm .n{left:12px;top:14px}#vs{margin:6px;padding:14px;max-height:42vh}h1{font-size:28px!important}}
 @media(max-width:800px){#viewer{grid-template-columns:1fr}#vs{max-height:40vh}#panel{width:calc(100vw - 32px)}}
 </style>
 </head>
@@ -675,10 +675,10 @@ async function geocode(p){
 }
 function markerSvg(i,pt,n,name){const[x,y]=mer(...pt),r=n>9?16:14;return `<g class="mk" data-act="place" data-i="${i}" data-x="${x.toFixed(1)}" data-y="${y.toFixed(1)}"><path class="pin" d="M0 0C-9-12-12-18-12-24A12 12 0 1 1 12-24C12-18 9-12 0 0Z"/><circle class="pd" cy="-24" r="4.5"/><text class="nm" y="16">${esc(name)}</text></g>`}
 function fitMap(pts){
-  const st=$('#stage'),W=Math.max(300,st.clientWidth-330),H=st.clientHeight-160,P=pts.map(p=>mer(...p));
+  const st=$('#stage'),mb=st.clientWidth<=700,L=mb?0:330,W=mb?st.clientWidth-40:Math.max(300,st.clientWidth-330),H=mb?st.clientHeight*.5-60:st.clientHeight-160,T=mb?90:80,P=pts.map(p=>mer(...p));
   const x0=Math.min(...P.map(p=>p[0]))-25,x1=Math.max(...P.map(p=>p[0]))+25,y0=Math.min(...P.map(p=>p[1]))-25,y1=Math.max(...P.map(p=>p[1]))+25;
   const k=Math.min(W/(x1-x0),H/(y1-y0),5);
-  S.vz={k,x:330+W/2-(x0+x1)/2*k,y:80+H/2-(y0+y1)/2*k,R:'map'};
+  S.vz={k,x:L+(mb?20:0)+W/2-(x0+x1)/2*k,y:T+H/2-(y0+y1)/2*k,R:'map'};
 }
 function vTime(){
   const items=[];
