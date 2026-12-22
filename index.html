@@ -35,7 +35,7 @@ button{font:inherit;color:inherit;cursor:pointer;background:none;border:0}
 .land{fill:#f7f4ec;stroke:#cdc6b2;stroke-width:.8;vector-effect:non-scaling-stroke}
 .mk{cursor:pointer}.mk .pin{fill:#c0392b;stroke:#fff;stroke-width:2}.mk .pd{fill:#fff}.mk text{text-anchor:middle;pointer-events:none}.mk .nm{fill:#3b372d;font:12px var(--serif);stroke:#f7f4ec;stroke-width:3;paint-order:stroke}
 .th{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff;display:grid;place-items:center;color:var(--mute);font-size:11px;text-align:center;word-break:break-all}.th img{width:100%;height:100%;object-fit:contain}
-.imgw{position:relative;display:inline-block;max-width:100%;overflow:hidden;border-radius:4px;box-shadow:0 8px 40px #000a}.imgw img{display:block;max-width:100%;max-height:calc(100vh - 170px);box-shadow:none!important;border-radius:0!important}
+.imgw{position:relative;display:inline-block;max-width:100%;overflow:hidden;border-radius:4px;box-shadow:0 8px 40px #000a}#vm .imgw img{display:block;max-width:100%;max-height:calc(100vh - 170px);box-shadow:none!important;border-radius:0!important}
 .hl{position:absolute;border:2px solid #f2c14e;border-radius:4px;box-shadow:0 0 0 9999px rgba(0,0,0,.45);pointer-events:none;animation:pulse 1.6s ease-in-out infinite}@keyframes pulse{50%{border-color:#fff}}
 /* lecturas dudosas de la transcripción */
 .dud{background:#ffe9a8;color:#4a3800;border-radius:3px;padding:0 3px;border-bottom:2px dotted #b07a00}.dudn{background:#ffe9a8;color:#4a3800;border-radius:10px;padding:3px 10px;font-size:13px;display:inline-block;margin:0 0 10px}
@@ -83,7 +83,8 @@ label{font-size:14px;color:var(--mute);display:block}
 .big .logo{display:inline-block;margin-bottom:12px}
 .gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:18px;max-width:1200px;margin:0 auto}
 .tile{cursor:pointer}.tile .th{height:200px;border-radius:12px;background:#fff;border:1px solid var(--line);display:grid;place-items:center;overflow:hidden;color:var(--mute);font-size:13px;padding:6px;text-align:center;word-break:break-all}
-.tile .th img{width:100%;height:100%;object-fit:contain}.tile small{color:var(--mute);display:block;margin-top:4px}
+.tile .th img{width:100%;height:100%;object-fit:contain}.th canvas{width:100%;height:100%;object-fit:contain}
+.pdfp{width:100%;max-height:calc(100vh - 170px);overflow:auto;display:flex;flex-direction:column;align-items:center;gap:10px;color:#8d887b}.pdfp canvas{max-width:100%;height:auto;background:#fff;box-shadow:0 8px 40px #000a}.tile small{color:var(--mute);display:block;margin-top:4px}
 .tl{max-width:760px;margin:0 auto}
 .tl .yr{display:flex;gap:28px;padding:18px 0;border-bottom:1px solid var(--line)}
 .tl .yr>b{font:400 44px var(--serif);width:110px;flex:none;color:#4a463c}
@@ -118,7 +119,7 @@ label{font-size:14px;color:var(--mute);display:block}
 .chg .old{color:var(--mute)}.chg .new{background:#e4f0e2;padding:2px 12px;border-radius:8px;font-weight:600}
 .why{color:#4a463c;font-size:15px;margin:6px 0}
 @media(max-width:700px){#top{top:10px;left:10px;right:10px;gap:6px}.logo{font-size:17px;padding:6px 12px}#banner,#rev,#top .sp{display:none}#qw{flex:1;min-width:0;padding:4px 10px}#q{width:100%;min-width:0}.round{width:36px;height:36px;flex:none}#trail{top:58px;left:10px;max-width:calc(100vw - 20px)}#nav{left:10px;bottom:10px;max-width:calc(100vw - 20px)}#nav button{padding:7px 10px;font-size:14px}#ctl{right:auto;left:10px;bottom:62px}#menu{position:fixed;top:56px;right:10px;left:10px;min-width:0}#pmenu{max-width:calc(100vw - 20px)}#panel{z-index:25;top:auto;left:10px;right:10px;bottom:62px;width:auto;max-height:62vh;max-width:none}#stage{padding:100px 12px 110px}#plist{top:auto;left:10px;right:10px;width:auto;bottom:108px;max-height:28vh;border-radius:18px}#plist h2{font-size:20px;margin:.2em 0}body:has(#panel.on) #plist{display:none}.gal{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}input,select,textarea{font-size:16px!important}#viewer{grid-template-rows:minmax(0,1fr) auto}#vm{padding:44px 8px 70px}#vm .ar{padding:8px}#vm .n{left:12px;top:14px}#vs{margin:6px;padding:14px;max-height:42vh}h1{font-size:28px!important}}
-@media(max-width:800px){#viewer{grid-template-columns:1fr}#vs{max-height:40vh}#panel{width:calc(100vw - 32px)}}
+@media(max-width:800px){#viewer{grid-template-columns:1fr}#vs{max-height:40vh}#vm{padding:44px 12px 84px}#vm .imgw img{max-height:calc(60vh - 128px)}.pdfp{max-height:calc(60vh - 128px)}#panel{width:calc(100vw - 32px)}}
 </style>
 </head>
 <body>
@@ -627,13 +628,20 @@ const pend=e=>{ptrs.delete(e.pointerId);pinch=0;if(ptrs.size){const[p]=[...ptrs.
 addEventListener('pointerup',pend);addEventListener('pointercancel',pend);
 
 /* ---------- otras vistas ---------- */
+/* PDF con pdf.js (carpeta pdfjs/, Apache-2.0): se carga solo la primera vez que hace falta */
+const abs=u=>new URL(u,location.href).href;let PJ,PQ=Promise.resolve();
+const pdfjs=()=>PJ||(PJ=import(abs('pdfjs/pdf.min.mjs')).then(m=>(m.GlobalWorkerOptions.workerSrc=abs('pdfjs/pdf.worker.min.mjs'),m)));
+const pdfOpen=async f=>(await pdfjs()).getDocument({data:await f.arrayBuffer(),wasmUrl:abs('pdfjs/wasm/')}).promise;
+async function pdfCanvas(d,n,w){const p=await d.getPage(n),v=p.getViewport({scale:w/p.getViewport({scale:1}).width}),c=document.createElement('canvas');c.width=v.width;c.height=v.height;await p.render({canvas:c,viewport:v}).promise;return c}
+const pdfThumb=f=>PQ=PQ.then(async()=>{const d=await pdfOpen(f);try{return await pdfCanvas(d,1,360)}finally{d.destroy()}}).catch(()=>null); /* de una en una */
+async function pdfPages(f,el,pg){el.textContent='Cargando páginas…';try{const d=await pdfOpen(f),w=Math.min(el.clientWidth||800,900)*(devicePixelRatio>1?1.5:1);el.textContent='';for(let n=1;n<=Math.min(d.numPages,40);n++)el.append(await pdfCanvas(d,n,w));el.children[(pg||1)-1]?.scrollIntoView()}catch{el.textContent='No se pudo mostrar el PDF.'}}
 async function thumbs(){
   await Promise.all([...document.querySelectorAll('[data-th]:not([data-ok])')].map(async im=>{
     im.dataset.ok=1;const name=im.dataset.th,d=S.D.find(x=>x.name===name);
     if(d?.demo){im.innerHTML=`<img src="${d.demo.url}">`;return}
     im.classList.add('ld');
     try{const f=await readFile(await dirOf(['Documentos']),name);
-      if(f&&f.type.startsWith('image/'))im.innerHTML=`<img src="${URL.createObjectURL(f)}">`}catch{}
+      if(f&&f.type.startsWith('image/'))im.innerHTML=`<img src="${URL.createObjectURL(f)}">`;else if(f&&f.type==='application/pdf'){const c=await pdfThumb(f);if(c)im.replaceChildren(c)}}catch{}
     im.classList.remove('ld');
   }))
 }
@@ -835,9 +843,10 @@ async function openDoc0(i,hl={}){
   const txt=d.demo?d.demo.md:sc?await sc.text():'',m=txt.match(/^# (.+)\n?([\s\S]*)$/),title=m?m[1]:d.name,body=m?m[2]:txt,l=pids(d);
   const R=hl.region,box=R?`<div class="hl" style="left:${R.x*100}%;top:${R.y*100}%;width:${R.w*100}%;height:${R.h*100}%"></div>`:'';
   $('#vm').innerHTML=`<div class="n">${String(i+1).padStart(4,'0')} / ${String(S.D.length).padStart(4,'0')}</div>
-    ${f?(f.type.startsWith('image/')?`<div class="imgw"><img src="${S.vurl}">${box}</div>`:f.type==='application/pdf'?`<iframe src="${S.vurl}${hl.pagina?'#page='+hl.pagina:''}"></iframe>`:`<a class="b" href="${S.vurl}" download="${esc(d.name)}">Descargar ${esc(d.name)}</a>`):''}
+    ${f?(f.type.startsWith('image/')?`<div class="imgw"><img src="${S.vurl}">${box}</div>`:f.type==='application/pdf'?(navigator.pdfViewerEnabled===false?'<div class="pdfp"></div>':`<iframe src="${S.vurl}${hl.pagina?'#page='+hl.pagina:''}"></iframe>`):`<a class="b" href="${S.vurl}" download="${esc(d.name)}">Descargar ${esc(d.name)}</a>`):''}
     <button class="ar" style="left:10px" data-act="vprev">‹</button><button class="ar" style="right:10px" data-act="vnext">›</button>
     <div class="cap">${esc(title)}<small>${esc(d.name)}</small></div>`;
+  if(f?.type==='application/pdf'&&$('#vm .pdfp'))pdfPages(f,$('#vm .pdfp'),hl.pagina);
   const mark=t=>{let h=esc(t);if(hl.cita){const c=esc(hl.cita);h=h.includes(c)?h.replace(c,`<mark>${c}</mark>`):h}return dud(h)},nd=nDud(body);
   $('#vs').innerHTML=`<button class="vt" data-act="vclose">✕</button>
     ${hl.cita||R?`<div class="quote"><small>Parte que justifica la propuesta${hl.pagina?' · página '+hl.pagina:''}</small><br>${hl.cita?'«'+dud(esc(hl.cita))+'»':'(señalada en el documento)'}${hl.cita&&nDud(hl.cita)?'<br><span class="dudn" style="margin-top:6px">⚠ lectura dudosa en esta frase</span>':''}</div>`:''}
