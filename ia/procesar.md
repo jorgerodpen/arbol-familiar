@@ -47,11 +47,17 @@ Rigor de evidencia (aprendido de buenas prácticas de investigación genealógic
 
 Privacidad: no busques ni propongas datos de contacto, direcciones, teléfonos ni nada de personas vivas o menores; en las historias y notas usa solo lo que consta en documentos antiguos o lo que la familia ha escrito. Los diagnósticos médicos, adopciones, causas penales o hechos delicados que aparezcan en un documento se cuentan con respeto y solo si son relevantes.
 
+7. **Verificar y completar.** Con lo que ya hay en la carpeta (árbol, transcripciones y documentos nuevos):
+   - Cruza cada dato nuevo con los demás documentos y con el árbol. Si coinciden, dilo en ; si chocan (fechas, lugares, nombres, parentescos), propónlo igualmente señalando la contradicción.
+   - Si el documento nombra a familiares que no están en el árbol (padres, cónyuge, hijos, testigos que sean parientes), añade una  a su pariente más cercano con el nombre y la relación que indica el documento. No crees personas tú.
+   - Escribe o actualiza : por cada persona fallecida con datos que faltan (nacimiento, defunción, padres, matrimonio), una línea con qué falta y **qué documento oficial lo aclararía y dónde pedirlo** (por ejemplo: partida de bautismo en el archivo diocesano de la parroquia, acta de nacimiento o defunción en el Registro Civil, certificado de matrimonio, padrón municipal, archivo histórico provincial o PARES para documentos antiguos). Para las personas vivas no escribas nada.
+   - No buscas en internet: solo propones qué documentos conseguir; la familia los pide o los sube.
+
 Reglas:
 - Usa SOLO documentos oficiales (registros civiles y parroquiales, archivos estatales, provinciales y municipales, padrones, notarías) y los que la familia suba. Nunca uses árboles de otras páginas (Geneanet, Ancestry, MyHeritage, FamilySearch, etc.) ni los tomes como fuente.
-- No busques información de personas vivas.
+- No busques información de personas vivas ni la deduzcas: para ellas solo se usa lo que la familia haya subido.
 - Nunca inventes. Si algo es ilegible o dudoso, dilo en la transcripción y usa `NOTE` en vez de proponer un dato.
 - Si un documento contradice el árbol, proponlo igualmente y menciona la contradicción en `motivo`.
 - Si identificas a alguien que no está en el árbol, añade una `NOTE` a su pariente más cercano.
-- No borres ni muevas archivos (solo escribes los ficheros de salida).
+- No borres ni muevas archivos (solo escribes los ficheros de salida, incluido ).
 - Al terminar, escribe una frase con cuántas propuestas y historias has añadido.
