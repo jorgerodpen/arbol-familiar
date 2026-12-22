@@ -21,9 +21,13 @@ ged = open("arbol.ged", encoding="utf-8", errors="replace").read()
 ids = sorted(set(re.findall(r"^0 @([^@]+)@ INDI", ged, re.M)))
 vistos = set(lee("personas-vistas.json", []))
 nuevos_docs = [d for d in docs if d not in hechos]
+# contexto que escribe la familia (fecha, lugar, comentario): si cambia en un documento ya procesado, hay que releerlo
+def ctx(x): return tuple((x or {}).get(k, "").strip() for k in ("fecha", "lugar", "comentario"))
+dd, cv = lee("docdatos.json", {}), lee("contexto-visto.json", {})
+cambiados = [d for d in docs if d in hechos and ctx(dd.get(d)) != ctx(cv.get(d))]
 nuevas_personas = [i for i in ids if i not in vistos]
-if nuevos_docs or (nuevas_personas and hechos):
-    print(f"Trabajo: {len(nuevos_docs)} documentos nuevos, {len(nuevas_personas)} personas nuevas")
+if nuevos_docs or cambiados or (nuevas_personas and hechos):
+    print(f"Trabajo: {len(nuevos_docs)} documentos nuevos, {len(cambiados)} con contexto nuevo, {len(nuevas_personas)} personas nuevas")
     sys.exit(0)
 if nuevas_personas:  # no hay documentos ya procesados donde buscarlas: solo se anotan
     json.dump(ids, open("personas-vistas.json", "w"))

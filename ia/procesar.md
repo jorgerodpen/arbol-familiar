@@ -8,10 +8,12 @@ Estructura:
 - `personas-vistas.json`: lista de IDs de personas que ya existían en `arbol.ged` la última vez que trabajaste (créalo si no existe).
 - Tus salidas: `propuestas.json`, `Documentos/<archivo>.md` y `Historias/<ID>.json`.
 
-Tarea. Hay dos casos y pueden darse a la vez:
+Tarea. Hay tres casos y pueden darse a la vez:
 - A) Documentos que no estén en `procesados.json`: haz los pasos 1 a 6.
 - B) Personas nuevas: IDs de `arbol.ged` que no estén en `personas-vistas.json`. Para ellas NO releas las imágenes: lee las transcripciones `Documentos/<archivo>.md` de los documentos ya procesados y busca menciones de esas personas (nombre y apellidos, con prudencia: no vincules por un nombre común sin otro dato que coincida, como fecha o lugar). Si encuentras una, propón `VINCULAR` con `cita` y `motivo`, ignorando los documentos que ya estén vinculados a esa persona en `vinculos.json`.
+- C) Documentos ya procesados cuyo contexto ha cambiado: compara, para cada documento de `procesados.json`, los campos `fecha`, `lugar` y `comentario` de `docdatos.json` con los de `contexto-visto.json` (sin entrada equivale a todo vacío). Si difieren, la familia ha añadido o corregido el contexto. Para ellos NO rehagas todo: relee el documento y su `<archivo>.md`, actualiza en el `.md` la línea «Contexto aportado por la familia», mejora el título y la descripción solo si el contexto lo justifica, y repasa la sección «Personas mencionadas» y las propuestas `VINCULAR` a la luz del contexto nuevo. No dupliques propuestas que ya existan en `propuestas.json` y no toques las que la familia ya aceptó o rechazó.
 Al terminar, actualiza `personas-vistas.json` con todos los IDs actuales de `arbol.ged`.
+Al terminar también guarda `contexto-visto.json`: un objeto con, para cada documento, los valores actuales de `fecha`, `lugar` y `comentario` copiados tal cual de `docdatos.json`. Así la próxima vez solo se releerá lo que cambie.
 
 Pasos del caso A:
 1. Lee `arbol.ged` y `vinculos.json` y `docdatos.json` (si existe: para cada documento, `fecha`, `lugar` y `comentario` que ha escrito la propia familia).
