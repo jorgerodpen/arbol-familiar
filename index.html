@@ -499,7 +499,7 @@ async function perfil(){
 }
 function salir(){
   try{google.accounts.oauth2.revoke(TOKEN)}catch{}
-  TOKEN='';delete localStorage.drive;delete localStorage.tok;S.dir=null;S.sample=false;S.demo=false;S.recs=[];S.indi={};S.fam={};S.D=[];S.dd={};S.prop=[];S.hist={};S.root=null;S.path=[];S.sel=null;
+  TOKEN='';delete localStorage.drive;delete localStorage.tok;S.dir=null;S.sample=false;S.demo=false;S.recs=[];S.indi={};S.fam={};S.D=[];S.dd={};S.prop=[];S.rech=[];S.hist={};S.root=null;S.path=[];S.sel=null;
   $('#pw').style.display='none';$('#pmenu').style.display='none';render();
 }
 async function openDrive(){
@@ -532,7 +532,7 @@ async function scan(){
   }));
   await Promise.all(hn.map(async f=>{try{S.hist[f.replace(/\.json$/,'')]=JSON.parse(await(await readFile(H,f)).text())}catch{}}));
   const yaTiene=p=>p.campo==='PARIENTE'&&!p.existente&&/^(padre|madre)$/.test(p.relacion)&&S.indi[p.persona]&&famc(p.persona)&&ptr(get(famc(p.persona),p.relacion==='madre'?'WIFE':'HUSB'));
-  S.prop=prop.filter(p=>!yaTiene(p));S.scanT=Date.now();
+  S.prop=prop.filter(p=>!yaTiene(p));S.rech=await readJson('rechazadas.json',[]);S.scanT=Date.now();
 }
 async function loadFolder(h){
   S.dir=h;S.demo=false;S.sample=false;
@@ -769,10 +769,13 @@ function vProp(){
       b=`<div class="chg"><span class="old">${esc(cur||'(sin dato)')}</span> → <span class="new">${esc(fd(p.valor))}</span></div>`;
     }
     return `<div class="sheet"><div style="font-size:18px">${h}</div>${b}${p.motivo?`<div class="why"><b>Por qué:</b> ${esc(p.motivo)}</div>`:''}${quote}${src}
-      <button class="b" data-act="acepta" data-i="${i}">Sí, aplicar</button><button class="b o" data-act="rechaza" data-i="${i}">No es correcto</button></div>`;
+      ${S.rej===i?`<label style="display:block;margin-top:10px;font-size:14px">¿Por qué no es correcto? <span class="sub">(opcional; la IA lo tendrá en cuenta la próxima vez)</span></label><textarea id="rj" rows="3" placeholder="Ej.: Es otra persona con el mismo nombre; en la familia siempre se le llamó de otra forma…"></textarea>
+      <button class="b" data-act="rechaza2" data-i="${i}">Rechazar</button><button class="b o" data-act="cancela">Cancelar</button>`
+      :`<button class="b" data-act="acepta" data-i="${i}">Sí, aplicar</button><button class="b o" data-act="rechaza" data-i="${i}">No es correcto</button>`}</div>`;
   };
   $('#stage').innerHTML=`<div class="col"><h1>Propuestas</h1><p class="sub">La IA ha leído los documentos y sugiere estos cambios. No se cambia nada hasta que tú aceptes. Pulsa el documento para ver la parte exacta que lo justifica.</p>${S.prop.map(card).join('')||'<p class="sub">No hay propuestas pendientes.</p>'}</div>`;
 }
+async function saveRech(){if(S.dir)await writeFile(S.dir,'rechazadas.json',JSON.stringify(S.rech||[],null,1))}
 async function savePropuestas(){if(S.dir)await writeFile(S.dir,'propuestas.json',JSON.stringify(S.prop,null,1))}
 
 /* ---------- panel de persona ---------- */
@@ -1003,7 +1006,9 @@ document.addEventListener('click',async e=>{
       for(const x of ids)await linkDoc(n,x);
       delete S.stage[n];toast(`Vinculado a ${ids.map(x=>short(x)).join(', ')}`);return render();
     }
-    if(act==='acepta'||act==='rechaza'){
+    if(act==='rechaza'){S.rej=i;render();return setTimeout(()=>$('#rj')?.focus(),0)}
+    if(act==='cancela'){S.rej=null;return render()}
+    if(act==='acepta'||act==='rechaza2'){
       const p=S.prop[i];busy(act==='acepta'?'Aplicando el cambio…':'Guardando…');
       try{
         if(act==='acepta'){
@@ -1011,7 +1016,8 @@ document.addEventListener('click',async e=>{
           else if(p.campo==='PARIENTE'){if(!applyPariente(p))return;await save()}
           else{if(!S.indi[p.persona])return toast('Esa persona ya no existe');applyField(p.persona,p.campo,p.valor,p.fuente);await save()}
         }
-        S.prop.splice(i,1);await savePropuestas();return render();
+        if(act==='rechaza2'){const e=($('#rj')?.value||'').trim();(S.rech=S.rech||[]).push({...p,rechazada:new Date().toISOString().slice(0,10),...(e?{explicacion:e,revisada:false}:{})});await saveRech()}
+        S.rej=null;S.prop.splice(i,1);await savePropuestas();return render();
       }finally{busy(false)}
     }
   }
