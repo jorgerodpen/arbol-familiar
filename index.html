@@ -70,6 +70,7 @@ mark{background:#f2c14e;color:#111;border-radius:3px;padding:0 2px}
 a,.lk{color:var(--ink);text-decoration:underline;text-decoration-color:#bdb59f;cursor:pointer}
 .b{display:inline-block;background:var(--ink);color:#fff;border-radius:999px;padding:8px 18px;margin:3px 4px 3px 0;cursor:pointer;font-size:15px}
 .b.o{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.pg{width:100%;border-collapse:collapse;font-size:14px}.pg th,.pg td{padding:6px 8px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}.pg th{font-weight:600;color:#6a655a}
 input[type=text],textarea,select.f{font:inherit;padding:8px 12px;border:1px solid var(--line);border-radius:12px;width:100%;background:#fff;margin:2px 0 8px}
 label{font-size:14px;color:var(--mute);display:block}
 .drop{border:1.5px dashed #cfc7b2;border-radius:16px;padding:16px;text-align:center;color:var(--mute);margin:10px 0}
@@ -140,7 +141,7 @@ label{font-size:14px;color:var(--mute);display:block}
 <div id="pop"></div>
 <aside id="panel"></aside>
 <nav id="nav" class="pill">
-  <button data-view="arbol">Árbol</button><button data-view="docs">Documentos <span id="nEnt"></span></button><button data-view="lugares">Lugares</button><button data-view="time">Cronología</button><button data-view="ind">Indicios <span id="nInd"></span></button><button data-view="prop">Propuestas <span id="nPro"></span></button>
+  <button data-view="arbol">Árbol</button><button data-view="docs">Documentos <span id="nEnt"></span></button><button data-view="lugares">Lugares</button><button data-view="time">Cronología</button><button data-view="ind">Indicios <span id="nInd"></span></button><button data-view="prop">Propuestas <span id="nPro"></span></button><button data-view="huecos">Revisión <span id="nRev"></span></button>
 </nav>
 <div id="ctl" class="pill"><select id="gens"></select><button data-act="zout">−</button><span id="zp">100%</span><button data-act="zin">+</button></div>
 <div id="viewer"><div id="vm"></div><div id="vs"></div></div>
@@ -151,6 +152,20 @@ label{font-size:14px;color:var(--mute);display:block}
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const S={recs:[],indi:{},fam:{},root:null,sel:null,view:'arbol',tab:'hist',gens:10,dir:null,D:[],prop:[],hist:{},demo:false,sample:false,dq:'',dperson:'',vz:null,place:null,path:[],pi:0,stage:{},add:null};
 const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+/* grafía simplificada para comparar nombres: sin tildes ni h, y=i, v=b, z=c, letras dobles */
+const fold=s=>norm(s).replace(/h/g,'').replace(/y/g,'i').replace(/v/g,'b').replace(/z/g,'c').replace(/(.)\1+/g,'$1');
+const lev1=(a,b)=>{if(Math.abs(a.length-b.length)>1)return false;let i=0;while(i<a.length&&a[i]===b[i])i++;
+  if(a.length===b.length)return a.slice(i+1)===b.slice(i+1)||(a[i]===b[i+1]&&a[i+1]===b[i]&&a.slice(i+2)===b.slice(i+2));
+  return a.length>b.length?a.slice(i+1)===b.slice(i):b.slice(i+1)===a.slice(i)};
+const tokMatch=(q,t)=>t.includes(q)||(q.length>=4&&q.startsWith(t)&&q.length-t.length<=1)||(q.length>=5&&lev1(q,t));
+/* busca personas tolerando Peña/Peñas, Jose/José, Ygnacio/Ignacio y un error de letra */
+function findPeople(q,max=12){
+  const ws=fold(q).split(/\s+/).filter(Boolean);if(!ws.length)return[];const out=[];
+  for(const id in S.indi){const ts=fold(nm(id)).split(/\s+/);let sc=0,ok=true;
+    for(const w of ws){const e=ts.includes(w),pf=!e&&ts.some(t=>t.startsWith(w));if(!e&&!pf&&!ts.some(t=>tokMatch(w,t))){ok=false;break}sc+=e?3:pf?2:1}
+    if(ok)out.push([sc,id])}
+  return out.sort((a,b)=>b[0]-a[0]).map(x=>x[1]).slice(0,max);
+}
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const DUD=/\[(?:[^\]\[]*\?[^\]\[]*|ilegible|…|\.\.\.)\]/gi;
 const dud=h=>h.replace(DUD,m=>`<span class="dud" title="Lectura dudosa: conviene comprobarla en el documento">${m}</span>`);
@@ -345,12 +360,74 @@ function linkParent(c,p){
   if(!kids(S.indi[p],'FAMS').some(k=>ptr(k.val)===f.xref))S.indi[p].kids.push({tag:'FAMS',val:'@'+f.xref+'@',kids:[]});
   index();dedupeFams();toast('Vinculado');
 }
-function dupCandidates(){
-  const g={},o=[];for(const id in S.indi)(g[norm(nm(id))]??=[]).push(id);
-  for(const l of Object.values(g))for(let i=0;i<l.length;i++)for(let j=i+1;j<l.length;j++){
-    const a=yr(get(S.indi[l[i]],'BIRT.DATE')),b=yr(get(S.indi[l[j]],'BIRT.DATE'));if(!a||!b||a===b)o.push([l[i],l[j]]);
+/* fechas como rango de años [mín,máx] (admite ABT, BEF, AFT, BET) */
+function yrange(d){
+  if(!d)return null;const ys=(d.match(/\d{4}/g)||[]).map(Number);if(!ys.length)return null;
+  if(/^BEF/.test(d))return[-1e9,ys[0]];if(/^AFT/.test(d))return[ys[0],1e9];
+  if(/^BET/.test(d)&&ys[1])return[ys[0],ys[1]];if(/^(ABT|EST|CAL)/.test(d))return[ys[0]-2,ys[0]+2];
+  return[ys[0],ys[0]];
+}
+/* ¿son la misma persona? puntúa nombre (tolerando Peña/Peñas, tildes, grafías), nacimiento y lugar */
+const sw=w=>fold(w).replace(/s$/,'');
+const sameW=(x,y)=>x===y||(x.length>=5&&lev1(x,y));
+function dupInfo(a,b){
+  const na=S.indi[a],nb=S.indi[b],sx=get(na,'SEX'),sy=get(nb,'SEX');
+  if(sx&&sy&&sx!==sy)return null;
+  const[ga,sa]=split(a),[gb,sb]=split(b),G1=fold(ga).split(/\s+/).filter(Boolean),G2=fold(gb).split(/\s+/).filter(Boolean);
+  if(!G1[0]||G1[0]!==G2[0])return null;
+  if(G1[1]&&G2[1]&&G1[1]!==G2[1]&&G1[1].length>1&&G2[1].length>1)return null;
+  const S1=sa.split(/\s+/).filter(Boolean).map(sw),S2=sb.split(/\s+/).filter(Boolean).map(sw);
+  if(!S1[0]||!S2[0]||!sameW(S1[0],S2[0]))return null;
+  let sc=4;const why=[];
+  if(S1[1]&&S2[1]){if(!sameW(S1[1],S2[1]))return null;sc++}
+  if(norm(sa)!==norm(sb))why.push('apellido casi igual');else why.push('mismo nombre');
+  if(famc(a)&&famc(a)===famc(b))return null;
+  if(par(a).includes(b)||par(b).includes(a))return null;
+  const ra=yrange(get(na,'BIRT.DATE')),rb=yrange(get(nb,'BIRT.DATE'));
+  if(ra&&rb){
+    if(ra[1]<rb[0]-2||rb[1]<ra[0]-2)return null;
+    if(ra[0]===ra[1]&&ra[0]===rb[0]&&rb[0]===rb[1]){sc+=3;why.push('mismo año de nacimiento')}else sc++;
   }
-  return o;
+  const pa=norm(get(na,'BIRT.PLAC')||'').split(/[ ,]/)[0],pb=norm(get(nb,'BIRT.PLAC')||'').split(/[ ,]/)[0];
+  if(pa&&pa===pb){sc++;why.push('mismo lugar de nacimiento')}
+  return sc>=5?{sc,why}:null;
+}
+const pairKey=(a,b)=>[a,b].sort().join('|');
+function dupCandidates(){
+  const g={},o=[],no=new Set(S.rv?.nodup||[]);
+  for(const id in S.indi)(g[fold(split(id)[0]).split(/\s+/)[0]||'']??=[]).push(id);
+  for(const l of Object.values(g))for(let i=0;i<l.length;i++)for(let j=i+1;j<l.length;j++){
+    if(no.has(pairKey(l[i],l[j])))continue;const r=dupInfo(l[i],l[j]);if(r)o.push([l[i],l[j],r.sc,r.why]);
+  }
+  return o.sort((x,y)=>y[2]-x[2]);
+}
+/* avisos de coherencia: fechas que no pueden ser a la vez */
+function avisos(){
+  const out=[],ok=new Set(S.rv?.ok||[]),R=(id,t)=>yrange(get(S.indi[id],t)||'');
+  const add=(tipo,ids,msg)=>{const k=tipo+'|'+ids.join(',');if(!ok.has(k))out.push({k,ids,msg})};
+  for(const id in S.indi){
+    const b=R(id,'BIRT.DATE'),d=R(id,'DEAT.DATE');
+    if(b&&d&&d[1]<b[0])add('dnb',[id],`${nm(id)} murió antes de nacer, según las fechas.`);
+    else if(b&&d&&d[0]-b[1]>110)add('vida',[id],`${nm(id)} habría vivido más de 110 años, según las fechas.`);
+    for(const p of par(id)){
+      const pb=R(p,'BIRT.DATE'),pd=R(p,'DEAT.DATE'),fem=get(S.indi[p],'SEX')==='F',rel=fem?'su madre':'su padre';
+      if(b&&pb){const max=b[1]-pb[0],min=b[0]-pb[1];
+        if(max<0)add('antes',[id,p],`${nm(id)} nació antes que ${rel}, ${nm(p)}.`);
+        else if(max<12)add('joven',[id,p],`${nm(p)} tendría como mucho ${max} años al nacer ${nm(id)}.`);
+        else if(min>(fem?55:80))add('mayor',[id,p],`${nm(p)} tendría al menos ${min} años al nacer ${nm(id)}.`)}
+      if(b&&pd&&pd[1]+(fem?0:1)<b[0])add('postumo',[id,p],`${nm(id)} nació después de morir ${rel}, ${nm(p)}.`)}
+  }
+  return out;
+}
+/* cuánto falta: por generación de antepasados de la persona raíz */
+function progreso(){
+  if(!S.indi[S.root])return null;
+  const gens=[],seen=new Set([S.root]);let cur=[S.root];
+  for(let g=1;g<=10&&cur.length;g++){gens.push(cur);const nx=[];for(const id of cur)for(const p of par(id))if(!seen.has(p)){seen.add(p);nx.push(p)}cur=nx}
+  const doc=id=>S.D.some(d=>d.ids.includes(id)),dead=id=>S.indi[id].kids.some(k=>k.tag==='DEAT')||(+yr(get(S.indi[id],'BIRT.DATE'))||9999)<1925;
+  return gens.map((L,k)=>({g:k+1,pos:2**k,n:L.length,nac:L.filter(i=>get(S.indi[i],'BIRT.DATE')).length,lug:L.filter(i=>get(S.indi[i],'BIRT.PLAC')).length,
+    fall:L.filter(dead).length,fdat:L.filter(i=>dead(i)&&get(S.indi[i],'DEAT.DATE')).length,doc:L.filter(doc).length,
+    sinDoc:L.filter(i=>!doc(i)),sinPadres:L.filter(i=>par(i).length<2)}));
 }
 /* ramas que no se conectan con la persona raíz */
 function loose(){
@@ -507,7 +584,7 @@ async function perfil(){
 }
 function salir(){
   try{google.accounts.oauth2.revoke(TOKEN)}catch{}
-  TOKEN='';delete localStorage.drive;delete localStorage.tok;S.dir=null;S.sample=false;S.demo=false;S.recs=[];S.indi={};S.fam={};S.D=[];S.dd={};S.prop=[];S.rech=[];S.ind=[];S.hist={};S.root=null;S.path=[];S.sel=null;
+  TOKEN='';delete localStorage.drive;delete localStorage.tok;S.dir=null;S.sample=false;S.demo=false;S.recs=[];S.indi={};S.fam={};S.D=[];S.dd={};S.prop=[];S.rech=[];S.rv={nodup:[],ok:[]};S.ind=[];S.hist={};S.root=null;S.path=[];S.sel=null;
   $('#pw').style.display='none';$('#pmenu').style.display='none';render();
 }
 async function openDrive(){
@@ -540,7 +617,7 @@ async function scan(){
   }));
   await Promise.all(hn.map(async f=>{try{S.hist[f.replace(/\.json$/,'')]=JSON.parse(await(await readFile(H,f)).text())}catch{}}));
   const yaTiene=p=>p.campo==='PARIENTE'&&!p.existente&&/^(padre|madre)$/.test(p.relacion)&&S.indi[p.persona]&&famc(p.persona)&&ptr(get(famc(p.persona),p.relacion==='madre'?'WIFE':'HUSB'));
-  S.prop=prop.filter(p=>!yaTiene(p));S.rech=await readJson('rechazadas.json',[]);S.ind=await readJson('indicios.json',[]);S.scanT=Date.now();
+  S.prop=prop.filter(p=>!yaTiene(p));S.rech=await readJson('rechazadas.json',[]);S.rv=await readJson('revisado.json',{nodup:[],ok:[]});S.ind=await readJson('indicios.json',[]);S.scanT=Date.now();
 }
 async function loadFolder(h){
   S.dir=h;S.demo=false;S.sample=false;
@@ -576,7 +653,7 @@ async function render(){
   const tr=$('#trail');
   if(S.view==='arbol'&&S.path.length>1){tr.style.display='flex';tr.innerHTML=`<button data-act="goback" title="Atrás" ${S.pi?'':'disabled'}>←</button><button data-act="goforward" title="Adelante" ${S.pi<S.path.length-1?'':'disabled'}>→</button><i> </i>`+S.path.map((id,k)=>`${k?'<i>›</i>':''}<button data-act="goroot" data-i="${k}" title="${esc(nm(id))}" ${k===S.pi?'disabled':''} style="${k>S.pi?'opacity:.55':''}">${k?esc(short(id)):'⌂ '+esc(clabel(id))}</button>`).join('')}else tr.style.display='none';
   $('#nPro').textContent=S.prop.length?`(${S.prop.length})`:'';const nI=(S.ind||[]).filter(x=>!x.estado||x.estado==='abierto').length;$('#nInd').textContent=nI?`(${nI})`:'';
-  const rv=Object.keys(S.indi).length?dupCandidates().length+loose().length:0,rb=$('#rev');rb.style.display=rv?'block':'none';rb.textContent=`${rv} por revisar`;
+  const rv=Object.keys(S.indi).length?dupCandidates().length+loose().length+avisos().length:0,rb=$('#rev');$('#nRev').textContent=rv?`(${rv})`:'';rb.style.display=rv?'block':'none';rb.textContent=`${rv} por revisar`;
   const bn=$('#banner');bn.style.display=S.demo?'block':'none';bn.textContent=S.sample?'Ejemplo con datos inventados':'Sin entrar: no se guarda nada';
   $('#ctl').style.display=(S.view==='arbol'||S.view==='lugares')&&S.root?'flex':'none';$('#gens').style.display=S.view==='arbol'?'':'none';
   const st=$('#stage');st.className=S.view==='arbol'?'fan tch':S.view==='lugares'?'map tch':'';
@@ -751,11 +828,19 @@ async function vLugares(){
   }
 }
 function vHuecos(){
-  const d=dupCandidates().slice(0,30),l=loose();
-  $('#stage').innerHTML=`<div class="col"><h1>Por revisar</h1><p class="sub">Cosas que conviene mirar tras unir ficheros.</p>
-    ${d.length?`<h3>Posibles duplicados (${d.length})</h3>`+d.map(([a,b])=>`<div class="sheet"><b>${esc(nm(a))}</b> ${life(a)} · <b>${esc(nm(b))}</b> ${life(b)}<br><button class="b" data-act="unir2" data-a="${a}" data-b="${b}">Son la misma persona</button></div>`).join(''):''}
-    ${l.length?`<h3>Ramas sin conectar con el árbol (${l.length})</h3><p class="sub">Abre una persona y usa «Añadir padre o madre existente» en la pestaña Familia para enlazarla.</p>`+l.slice(0,30).map(c=>`<div class="frow" data-id="${c[0]}"><div class="av">${ini(c[0])}</div><div>${esc(nm(c[0]))} <small class="sub">${life(c[0])}</small><small class="sub" style="display:block">${c.length} persona${c.length>1?'s':''} en esta rama</small></div></div>`).join(''):''}
-    ${d.length||l.length?'':'<p>No hay nada que revisar.</p>'}</div>`;
+  const d=dupCandidates().slice(0,30),l=loose(),av=avisos(),pg=progreso();
+  const GN=['Tú','Padres','Abuelos','Bisabuelos','Tatarabuelos','Trastatarabuelos'],full=(a,b)=>a>=b?'<span style="color:#2e7d32">✓ '+a+'/'+b+'</span>':a+'/'+b;
+  const chips=L=>L.slice(0,8).map(id=>`<span class="chip" data-act="tperson" data-id="${id}">${esc(nm(id))}</span>`).join(' ');
+  const tabla=pg?`<h3>Cuánto falta</h3><p class="sub">Antepasados de ${esc(nm(S.root))}, generación a generación. Una celda completa lleva ✓.</p>
+    <div style="overflow:auto"><table class="pg"><tr><th>Generación</th><th>En el árbol</th><th>Nacimiento</th><th>Lugar</th><th>Defunción</th><th>Con documento</th></tr>
+    ${pg.map(r=>`<tr><td>${r.g}. ${GN[r.g-1]||'Generación '+r.g}</td><td>${full(r.n,r.pos)}</td><td>${full(r.nac,r.n)}</td><td>${full(r.lug,r.n)}</td><td>${r.fall?full(r.fdat,r.fall):'–'}</td><td>${full(r.doc,r.n)}</td></tr>`).join('')}</table></div>
+    ${(()=>{const sd=pg.flatMap(r=>r.sinDoc).slice(0,8),sp=pg.flatMap(r=>r.sinPadres).slice(0,8);return `${sd.length?`<p class="why"><b>Antepasados más cercanos sin ningún documento:</b> ${chips(sd)}</p>`:''}${sp.length?`<p class="why"><b>Antepasados cuyos padres aún no constan:</b> ${chips(sp)}</p>`:''}`})()}`:'';
+  $('#stage').innerHTML=`<div class="col"><h1>Revisión</h1><p class="sub">Lo que conviene mirar: qué falta, qué no cuadra y qué puede estar repetido.</p>
+    ${tabla}
+    ${av.length?`<h3>Fechas que no cuadran (${av.length})</h3><p class="sub">Puede ser un error al copiar un dato, o que de verdad sea así. Si está bien, pulsa «Está bien así» y no volverá a avisar.</p>`+av.slice(0,40).map(a=>`<div class="sheet">${esc(a.msg)}<br>${a.ids.map(id=>`<span class="chip" data-act="tperson" data-id="${id}">${esc(nm(id))} ${life(id)}</span>`).join(' ')}<br><button class="b o" data-act="avok" data-k="${esc(a.k)}">Está bien así</button></div>`).join(''):''}
+    ${d.length?`<h3>Posibles duplicados (${d.length})</h3>`+d.map(([a,b,sc,why])=>`<div class="sheet"><b>${esc(nm(a))}</b> ${life(a)} · <b>${esc(nm(b))}</b> ${life(b)}<div class="why">${esc(why.join(', '))}</div><button class="b" data-act="unir2" data-a="${a}" data-b="${b}">Son la misma persona</button><button class="b o" data-act="nodup" data-a="${a}" data-b="${b}">No son la misma</button></div>`).join(''):''}
+    ${l.length?`<h3>Ramas sin conectar con el árbol (${l.length})</h3><p class="sub">Abre una persona y usa «Añadir padre o madre existente» en la pestaña Familia para enlazarla.</p>`+l.slice(0,30).map(c=>`<div class="frow" data-id="${c[0]}"><div class="av">${ini(c[0])}</div><div>${esc(nm(c[0]))} <small class="sub">${life(c[0])}${c.length>1?' · '+c.length+' personas':''}</small></div></div>`).join(''):''}
+  </div>`;
 }
 const ETQ={'BIRT.DATE':'Fecha de nacimiento','BIRT.PLAC':'Lugar de nacimiento','DEAT.DATE':'Fecha de defunción','DEAT.PLAC':'Lugar de defunción',NOTE:'Nota'};
 function vProp(){
@@ -801,6 +886,7 @@ async function guardaOnline(p){
   S.dd[n]={fecha:p.fecha||'',lugar:'',comentario:`Fuente: ${p.institucion||'archivo oficial'} — ${u}`};await writeFile(S.dir,'docdatos.json',JSON.stringify(S.dd,null,1));
   return true;
 }
+async function saveRv(){if(S.dir)await writeFile(S.dir,'revisado.json',JSON.stringify(S.rv||{},null,1))}
 async function saveInd(){if(S.dir)await writeFile(S.dir,'indicios.json',JSON.stringify(S.ind||[],null,1))}
 /* Indicios: cosas que aún no se pueden corroborar pero pueden estar en los documentos */
 function vInd(){
@@ -1016,6 +1102,8 @@ document.addEventListener('click',async e=>{
       }else linkParent(S.sel,m[1]);
       S.link=null;S.vz=null;await save();return render();
     }
+    if(act==='nodup'){S.rv=S.rv||{};(S.rv.nodup=S.rv.nodup||[]).push(pairKey(a.dataset.a,a.dataset.b));await saveRv();return render()}
+    if(act==='avok'){S.rv=S.rv||{};(S.rv.ok=S.rv.ok||[]).push(a.dataset.k);await saveRv();return render()}
     if(act==='unir2'){mergePersons(a.dataset.a,a.dataset.b);S.vz=null;await save();toast('Fichas unidas');return render()}
     if(act==='dpage'){S.dpage=+a.dataset.p;$('#dgrid').innerHTML=dGrid();thumbs();$('#dgrid').scrollIntoView({block:'start'});return}
     if(act==='dfilter'){S.dpage=0;S.dfilter=a.dataset.f;return render()}
@@ -1106,8 +1194,8 @@ document.addEventListener('dragleave',e=>e.target.closest?.('[data-drop]')?.clas
 document.addEventListener('drop',e=>{const d=e.target.closest('[data-drop]');if(d){e.preventDefault();addFiles(d.dataset.drop||null,[...e.dataTransfer.files])}});
 document.addEventListener('input',e=>{if(e.target.id==='dq'){S.dpage=0;S.dq=e.target.value;$('#dgrid').innerHTML=dGrid();thumbs()}});
 $('#q').oninput=e=>{
-  const q=norm(e.target.value);
-  $('#res').innerHTML=q.length<2?'':Object.keys(S.indi).filter(i=>norm(nm(i)).includes(q)).slice(0,12)
+  const q=e.target.value.trim();
+  $('#res').innerHTML=q.length<2?'':findPeople(q,12)
     .map(i=>`<div data-pick="${i}">${esc(nm(i))} <small class="sub">${life(i)}</small></div>`).join('');
 };
 $('#res').onclick=e=>{const i=e.target.closest('[data-pick]')?.dataset.pick;if(!i)return;showPerson(i);$('#res').innerHTML='';$('#q').value='';render()};
@@ -1121,7 +1209,7 @@ function showPop(t,q){
   const words=norm(q).split(/\s+/).filter(Boolean),g=genMap();
   let l=Object.keys(S.indi);
   if(!words.length)l=t.id==='dpf'?l.filter(i=>S.D.some(d=>d.ids.includes(i))):l.sort((a,b)=>(g[a]||99)-(g[b]||99));
-  else l=l.filter(i=>{const n=norm(nm(i));return words.every(w=>n.includes(w))});
+  else l=findPeople(q,10);
   const r=t.getBoundingClientRect();
   pop.style.left=Math.min(r.left,innerWidth-300)+'px';pop.style.top=r.bottom+4+'px';pop.style.minWidth=Math.max(280,r.width)+'px';
   pop.innerHTML=l.slice(0,10).map(sugg).join('')||'<div><small>Nadie con ese nombre</small></div>';pop.style.display='block';
