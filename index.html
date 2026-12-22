@@ -485,14 +485,16 @@ function vArbol(){
   applyZ();
 }
 function applyZ(){const g=$('#gz');if(!g)return;g.setAttribute('transform',`translate(${S.vz.x} ${S.vz.y}) scale(${S.vz.k})`);$('#zp').textContent=Math.round(S.vz.k*100)+'%';document.querySelectorAll('.mk').forEach(m=>m.setAttribute('transform',`translate(${m.dataset.x} ${m.dataset.y}) scale(${1/S.vz.k})`))}
-function zoomAt(f,cx,cy){const z=S.vz,k=Math.max(.15,Math.min(8,z.k*f));z.x=cx-(cx-z.x)*k/z.k;z.y=cy-(cy-z.y)*k/z.k;z.k=k;applyZ()}
+addEventListener('resize',()=>{if(S.view==='arbol'&&S.vz){S.vz=null;vArbol()}});
+function clampZ(){const z=S.vz,st=$('#stage');if(z.R==='map'||!st)return;const W=st.clientWidth,H=st.clientHeight;z.x=Math.max(0,Math.min(W,z.x));z.y=Math.max(0,Math.min(H,z.y))}
+function zoomAt(f,cx,cy){const z=S.vz,k=Math.max(.15,Math.min(8,z.k*f));z.x=cx-(cx-z.x)*k/z.k;z.y=cy-(cy-z.y)*k/z.k;z.k=k;clampZ();applyZ()}
 const stg=$('#stage');
 stg.addEventListener('wheel',e=>{if(S.view!=='arbol'&&S.view!=='lugares')return;e.preventDefault();zoomAt(e.deltaY<0?1.12:1/1.12,e.clientX,e.clientY)},{passive:false});
 let drag=null;
 stg.addEventListener('pointerdown',e=>{if(S.view==='arbol'||S.view==='lugares')drag={x:e.clientX,y:e.clientY,moved:false}});
 addEventListener('pointermove',e=>{
   if(!drag||!(e.buttons&1))return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
-  if(!drag.moved&&Math.hypot(dx,dy)<5)return;drag.moved=true;S.vz.x+=dx;S.vz.y+=dy;drag.x=e.clientX;drag.y=e.clientY;applyZ();
+  if(!drag.moved&&Math.hypot(dx,dy)<5)return;drag.moved=true;S.vz.x+=dx;S.vz.y+=dy;clampZ();drag.x=e.clientX;drag.y=e.clientY;applyZ();
 });
 addEventListener('pointerup',()=>{S.dragged=!!drag?.moved;drag=null;setTimeout(()=>S.dragged=false,0)});
 
