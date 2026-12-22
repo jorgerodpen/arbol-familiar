@@ -140,7 +140,7 @@ label{font-size:14px;color:var(--mute);display:block}
 <div id="pop"></div>
 <aside id="panel"></aside>
 <nav id="nav" class="pill">
-  <button data-view="arbol">Árbol</button><button data-view="docs">Documentos <span id="nEnt"></span></button><button data-view="lugares">Lugares</button><button data-view="time">Cronología</button><button data-view="prop">Propuestas <span id="nPro"></span></button>
+  <button data-view="arbol">Árbol</button><button data-view="docs">Documentos <span id="nEnt"></span></button><button data-view="lugares">Lugares</button><button data-view="time">Cronología</button><button data-view="ind">Indicios <span id="nInd"></span></button><button data-view="prop">Propuestas <span id="nPro"></span></button>
 </nav>
 <div id="ctl" class="pill"><select id="gens"></select><button data-act="zout">−</button><span id="zp">100%</span><button data-act="zin">+</button></div>
 <div id="viewer"><div id="vm"></div><div id="vs"></div></div>
@@ -185,6 +185,7 @@ function ayuda(){
   <ul><li><b>Lee y transcribe</b> cada documento nuevo, aunque sea una letra antigua, y escribe un resumen sencillo de lo que cuenta.</li>
   <li><b>Apunta los nombres</b> que aparecen y mira si pueden ser alguien de nuestro árbol. Te dice si <i>coincide</i>, si es <i>posible</i> o si esa persona <i>no está en el árbol</i>.</li>
   <li><b>Propone</b>, no cambia nada: «este documento es de tal persona», «nació el…», con la frase del documento que lo demuestra. Tú lo ves en <b>Propuestas</b> y lo aceptas o lo rechazas.</li>
+  <li><b>Indicios</b> son cosas que parecen ciertas pero que ningún documento demuestra todavía (por ejemplo, un posible hermano por coincidir los apellidos). Si sabéis la respuesta, la confirmáis o la descartáis; si no, esperan a que aparezca un documento.</li>
   <li><b>Comprueba</b> que los datos nuevos cuadran con los que ya hay y avisa si algo se contradice.</li>
   <li><b>Busca pistas</b> de lo que falta (de personas ya fallecidas) en archivos oficiales de internet y te dice qué documento convendría pedir y dónde, en un fichero llamado <b>Pistas</b> de la carpeta de Drive.</li></ul>
   <p><b>Lo que nunca hace:</b> cambiar el árbol por su cuenta, usar webs de árboles de otras familias (Geneanet, Ancestry…), ni buscar datos de personas vivas. Si no está segura, lo dice en vez de inventar.</p>
@@ -506,7 +507,7 @@ async function perfil(){
 }
 function salir(){
   try{google.accounts.oauth2.revoke(TOKEN)}catch{}
-  TOKEN='';delete localStorage.drive;delete localStorage.tok;S.dir=null;S.sample=false;S.demo=false;S.recs=[];S.indi={};S.fam={};S.D=[];S.dd={};S.prop=[];S.rech=[];S.hist={};S.root=null;S.path=[];S.sel=null;
+  TOKEN='';delete localStorage.drive;delete localStorage.tok;S.dir=null;S.sample=false;S.demo=false;S.recs=[];S.indi={};S.fam={};S.D=[];S.dd={};S.prop=[];S.rech=[];S.ind=[];S.hist={};S.root=null;S.path=[];S.sel=null;
   $('#pw').style.display='none';$('#pmenu').style.display='none';render();
 }
 async function openDrive(){
@@ -539,7 +540,7 @@ async function scan(){
   }));
   await Promise.all(hn.map(async f=>{try{S.hist[f.replace(/\.json$/,'')]=JSON.parse(await(await readFile(H,f)).text())}catch{}}));
   const yaTiene=p=>p.campo==='PARIENTE'&&!p.existente&&/^(padre|madre)$/.test(p.relacion)&&S.indi[p.persona]&&famc(p.persona)&&ptr(get(famc(p.persona),p.relacion==='madre'?'WIFE':'HUSB'));
-  S.prop=prop.filter(p=>!yaTiene(p));S.rech=await readJson('rechazadas.json',[]);S.scanT=Date.now();
+  S.prop=prop.filter(p=>!yaTiene(p));S.rech=await readJson('rechazadas.json',[]);S.ind=await readJson('indicios.json',[]);S.scanT=Date.now();
 }
 async function loadFolder(h){
   S.dir=h;S.demo=false;S.sample=false;
@@ -566,14 +567,15 @@ function showPerson(id){const g=genMap();if(!g[id]||g[id]>S.gens)setRoot(id);S.s
 const clabel=id=>{const l=sibs(id);return l.length>3?`${split(id)[0]} y ${l.length-1} hnos.`:l.map(x=>split(x)[0]).join(' y ')};
 
 /* ---------- render general ---------- */
-const VIEWS={arbol:vArbol,docs:vDocs,lugares:vLugares,time:vTime,huecos:vHuecos,prop:vProp};
+const VIEWS={arbol:vArbol,docs:vDocs,lugares:vLugares,time:vTime,huecos:vHuecos,prop:vProp,ind:vInd};
 async function render(){
   document.querySelectorAll('#nav [data-view]').forEach(b=>b.classList.toggle('on',b.dataset.view===S.view));
+  document.querySelector('#nav .on')?.scrollIntoView({inline:'center',block:'nearest'});
   const nsv=S.D.filter(d=>!d.ids.length).length;$('#nEnt').textContent=nsv?`(${nsv} sin vincular)`:'';
   if(S.vv!==S.view){S.vz=null;S.vv=S.view}
   const tr=$('#trail');
   if(S.view==='arbol'&&S.path.length>1){tr.style.display='flex';tr.innerHTML=`<button data-act="goback" title="Atrás" ${S.pi?'':'disabled'}>←</button><button data-act="goforward" title="Adelante" ${S.pi<S.path.length-1?'':'disabled'}>→</button><i> </i>`+S.path.map((id,k)=>`${k?'<i>›</i>':''}<button data-act="goroot" data-i="${k}" title="${esc(nm(id))}" ${k===S.pi?'disabled':''} style="${k>S.pi?'opacity:.55':''}">${k?esc(short(id)):'⌂ '+esc(clabel(id))}</button>`).join('')}else tr.style.display='none';
-  $('#nPro').textContent=S.prop.length?`(${S.prop.length})`:'';
+  $('#nPro').textContent=S.prop.length?`(${S.prop.length})`:'';const nI=(S.ind||[]).filter(x=>x.estado==='abierto').length;$('#nInd').textContent=nI?`(${nI})`:'';
   const rv=Object.keys(S.indi).length?dupCandidates().length+loose().length:0,rb=$('#rev');rb.style.display=rv?'block':'none';rb.textContent=`${rv} por revisar`;
   const bn=$('#banner');bn.style.display=S.demo?'block':'none';bn.textContent=S.sample?'Ejemplo con datos inventados':'Sin entrar: no se guarda nada';
   $('#ctl').style.display=(S.view==='arbol'||S.view==='lugares')&&S.root?'flex':'none';$('#gens').style.display=S.view==='arbol'?'':'none';
@@ -798,6 +800,23 @@ async function guardaOnline(p){
   S.D.push({name:n,ids:(p.valor||p.persona||'').split(',').map(x=>x.trim()).filter(x=>S.indi[x]),title:p.titulo||''});S.D.sort(byName);await saveVinc();
   S.dd[n]={fecha:p.fecha||'',lugar:'',comentario:`Fuente: ${p.institucion||'archivo oficial'} — ${u}`};await writeFile(S.dir,'docdatos.json',JSON.stringify(S.dd,null,1));
   return true;
+}
+async function saveInd(){if(S.dir)await writeFile(S.dir,'indicios.json',JSON.stringify(S.ind||[],null,1))}
+/* Indicios: cosas que aún no se pueden corroborar pero pueden estar en los documentos */
+function vInd(){
+  const ab=(S.ind||[]).map((x,i)=>[x,i]).filter(([x])=>x.estado==='abierto'),cl=(S.ind||[]).filter(x=>x.estado!=='abierto').length;
+  const card=([x,i])=>{
+    const dn=x.fuente?x.fuente.split('/').pop():'',doc=S.D.find(d=>d.name===dn),ps=(x.personas||[]).filter(id=>S.indi[id]);
+    return `<div class="sheet"><div style="font-size:18px">${esc(x.titulo)}</div>
+      ${ps.length?`<div class="why">Personas: ${ps.map(id=>`<span class="chip" data-act="tperson" data-id="${id}">${esc(nm(id))}</span>`).join(' ')}</div>`:''}
+      ${x.motivo?`<div class="why"><b>Por qué es un indicio:</b> ${esc(x.motivo)}</div>`:''}
+      ${x.falta?`<div class="why"><b>Qué lo confirmaría:</b> ${esc(x.falta)}</div>`:''}
+      ${x.cita?`<div class="why"><b>El documento dice:</b> <i>«${dud(esc(x.cita))}»</i></div>`:''}
+      ${x.fuente?`<div class="why">Documento: <span class="chip" data-act="isrc" data-i="${i}">📄 ${esc(doc?.title||dn)}</span></div>`:''}
+      ${S.irj===i?`<label style="display:block;margin-top:10px;font-size:14px">¿Por qué no? <span class="sub">(opcional; la IA lo tendrá en cuenta)</span></label><textarea id="irj" rows="3"></textarea>
+        <button class="b" data-act="idesc2" data-i="${i}">Descartar</button><button class="b o" data-act="icancela">Cancelar</button>`
+      :`<button class="b" data-act="iok" data-i="${i}">${x.pariente?'Sí, es cierto: añadirlo al árbol':'Sí, es cierto'}</button><button class="b o" data-act="idesc" data-i="${i}">No es así</button>`}</div>`};
+  $('#stage').innerHTML=`<div class="col"><h1>Indicios</h1><p class="sub">Cosas que parecen ciertas pero que, de momento, ningún documento demuestra. Si sabéis la respuesta, confirmadla o descartadla; si no, se quedan aquí hasta que aparezca un documento que las aclare.</p>${ab.map(card).join('')||'<p class="sub">No hay indicios abiertos.</p>'}${cl?`<p class="sub">${cl} indicio(s) ya resuelto(s) por la familia.</p>`:''}</div>`;
 }
 async function saveRech(){if(S.dir)await writeFile(S.dir,'rechazadas.json',JSON.stringify(S.rech||[],null,1))}
 async function savePropuestas(){if(S.dir)await writeFile(S.dir,'propuestas.json',JSON.stringify(S.prop,null,1))}
@@ -1029,6 +1048,20 @@ document.addEventListener('click',async e=>{
       if(!ids.length)return toast('Escribe un nombre y elige a la persona de la lista');
       for(const x of ids)await linkDoc(n,x);
       delete S.stage[n];toast(`Vinculado a ${ids.map(x=>short(x)).join(', ')}`);return render();
+    }
+    if(act==='isrc'){const x=S.ind[i],k=S.D.findIndex(d=>d.name===x.fuente.split('/').pop());return k>=0?openDoc(k,{cita:x.cita}):toast('No encuentro ese documento')}
+    if(act==='idesc'){S.irj=i;render();return setTimeout(()=>$('#irj')?.focus(),0)}
+    if(act==='icancela'){S.irj=null;return render()}
+    if(act==='iok'||act==='idesc2'){
+      const x=S.ind[i];busy('Guardando…');
+      try{
+        if(act==='iok'){
+          if(x.pariente){if(!applyPariente({...x.pariente,fuente:x.fuente||''}))return toast('Ya consta en el árbol');await save()}
+          else if(S.indi[(x.personas||[])[0]]){applyField(x.personas[0],'NOTE',`${x.titulo} (confirmado por la familia)`,'');await save()}
+          x.estado='confirmado';
+        }else{const e=($('#irj')?.value||'').trim();x.estado='descartado';if(e){x.explicacion=e;x.revisada=false}}
+        S.irj=null;await saveInd();return render();
+      }finally{busy(false)}
     }
     if(act==='rechaza'){S.rej=i;render();return setTimeout(()=>$('#rj')?.focus(),0)}
     if(act==='cancela'){S.rej=null;return render()}
