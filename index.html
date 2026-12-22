@@ -185,7 +185,7 @@ function ayuda(){
   <ul><li><b>Lee y transcribe</b> cada documento nuevo, aunque sea una letra antigua, y escribe un resumen sencillo de lo que cuenta.</li>
   <li><b>Apunta los nombres</b> que aparecen y mira si pueden ser alguien de nuestro árbol. Te dice si <i>coincide</i>, si es <i>posible</i> o si esa persona <i>no está en el árbol</i>.</li>
   <li><b>Propone</b>, no cambia nada: «este documento es de tal persona», «nació el…», con la frase del documento que lo demuestra. Tú lo ves en <b>Propuestas</b> y lo aceptas o lo rechazas.</li>
-  <li><b>Indicios</b> son cosas que parecen ciertas pero que ningún documento demuestra todavía (por ejemplo, un posible hermano por coincidir los apellidos). Si sabéis la respuesta, la confirmáis o la descartáis; si no, esperan a que aparezca un documento.</li>
+  <li><b>Indicios</b> son cosas que parecen ciertas pero que ningún documento demuestra todavía (por ejemplo, un posible hermano por coincidir los apellidos). No se aceptan ni se rechazan: podéis añadir comentarios con lo que sepáis y la IA los valora; solo si encuentra una prueba en un documento pasa a ser una propuesta.</li>
   <li><b>Comprueba</b> que los datos nuevos cuadran con los que ya hay y avisa si algo se contradice.</li>
   <li><b>Busca pistas</b> de lo que falta (de personas ya fallecidas) en archivos oficiales de internet y te dice qué documento convendría pedir y dónde, en un fichero llamado <b>Pistas</b> de la carpeta de Drive.</li></ul>
   <p><b>Lo que nunca hace:</b> cambiar el árbol por su cuenta, usar webs de árboles de otras familias (Geneanet, Ancestry…), ni buscar datos de personas vivas. Si no está segura, lo dice en vez de inventar.</p>
@@ -575,7 +575,7 @@ async function render(){
   if(S.vv!==S.view){S.vz=null;S.vv=S.view}
   const tr=$('#trail');
   if(S.view==='arbol'&&S.path.length>1){tr.style.display='flex';tr.innerHTML=`<button data-act="goback" title="Atrás" ${S.pi?'':'disabled'}>←</button><button data-act="goforward" title="Adelante" ${S.pi<S.path.length-1?'':'disabled'}>→</button><i> </i>`+S.path.map((id,k)=>`${k?'<i>›</i>':''}<button data-act="goroot" data-i="${k}" title="${esc(nm(id))}" ${k===S.pi?'disabled':''} style="${k>S.pi?'opacity:.55':''}">${k?esc(short(id)):'⌂ '+esc(clabel(id))}</button>`).join('')}else tr.style.display='none';
-  $('#nPro').textContent=S.prop.length?`(${S.prop.length})`:'';const nI=(S.ind||[]).filter(x=>x.estado==='abierto').length;$('#nInd').textContent=nI?`(${nI})`:'';
+  $('#nPro').textContent=S.prop.length?`(${S.prop.length})`:'';const nI=(S.ind||[]).filter(x=>!x.estado||x.estado==='abierto').length;$('#nInd').textContent=nI?`(${nI})`:'';
   const rv=Object.keys(S.indi).length?dupCandidates().length+loose().length:0,rb=$('#rev');rb.style.display=rv?'block':'none';rb.textContent=`${rv} por revisar`;
   const bn=$('#banner');bn.style.display=S.demo?'block':'none';bn.textContent=S.sample?'Ejemplo con datos inventados':'Sin entrar: no se guarda nada';
   $('#ctl').style.display=(S.view==='arbol'||S.view==='lugares')&&S.root?'flex':'none';$('#gens').style.display=S.view==='arbol'?'':'none';
@@ -804,19 +804,21 @@ async function guardaOnline(p){
 async function saveInd(){if(S.dir)await writeFile(S.dir,'indicios.json',JSON.stringify(S.ind||[],null,1))}
 /* Indicios: cosas que aún no se pueden corroborar pero pueden estar en los documentos */
 function vInd(){
-  const ab=(S.ind||[]).map((x,i)=>[x,i]).filter(([x])=>x.estado==='abierto'),cl=(S.ind||[]).filter(x=>x.estado!=='abierto').length;
+  const all=(S.ind||[]).map((x,i)=>[x,i]),ab=all.filter(([x])=>!x.estado||x.estado==='abierto'),cl=all.length-ab.length;
   const card=([x,i])=>{
-    const dn=x.fuente?x.fuente.split('/').pop():'',doc=S.D.find(d=>d.name===dn),ps=(x.personas||[]).filter(id=>S.indi[id]);
+    const dn=x.fuente?x.fuente.split('/').pop():'',doc=S.D.find(d=>d.name===dn),ps=(x.personas||[]).filter(id=>S.indi[id]),cm=x.comentarios||[];
     return `<div class="sheet"><div style="font-size:18px">${esc(x.titulo)}</div>
       ${ps.length?`<div class="why">Personas: ${ps.map(id=>`<span class="chip" data-act="tperson" data-id="${id}">${esc(nm(id))}</span>`).join(' ')}</div>`:''}
       ${x.motivo?`<div class="why"><b>Por qué es un indicio:</b> ${esc(x.motivo)}</div>`:''}
-      ${x.falta?`<div class="why"><b>Qué lo confirmaría:</b> ${esc(x.falta)}</div>`:''}
+      ${x.falta?`<div class="why"><b>Qué lo demostraría:</b> ${esc(x.falta)}</div>`:''}
       ${x.cita?`<div class="why"><b>El documento dice:</b> <i>«${dud(esc(x.cita))}»</i></div>`:''}
       ${x.fuente?`<div class="why">Documento: <span class="chip" data-act="isrc" data-i="${i}">📄 ${esc(doc?.title||dn)}</span></div>`:''}
-      ${S.irj===i?`<label style="display:block;margin-top:10px;font-size:14px">¿Por qué no? <span class="sub">(opcional; la IA lo tendrá en cuenta)</span></label><textarea id="irj" rows="3"></textarea>
-        <button class="b" data-act="idesc2" data-i="${i}">Descartar</button><button class="b o" data-act="icancela">Cancelar</button>`
-      :`<button class="b" data-act="iok" data-i="${i}">${x.pariente?'Sí, es cierto: añadirlo al árbol':'Sí, es cierto'}</button><button class="b o" data-act="idesc" data-i="${i}">No es así</button>`}</div>`};
-  $('#stage').innerHTML=`<div class="col"><h1>Indicios</h1><p class="sub">Cosas que parecen ciertas pero que, de momento, ningún documento demuestra. Si sabéis la respuesta, confirmadla o descartadla; si no, se quedan aquí hasta que aparezca un documento que las aclare.</p>${ab.map(card).join('')||'<p class="sub">No hay indicios abiertos.</p>'}${cl?`<p class="sub">${cl} indicio(s) ya resuelto(s) por la familia.</p>`:''}</div>`;
+      ${x.valoracion?`<div class="why"><b>Valoración de la IA:</b> ${esc(x.valoracion)}</div>`:''}
+      ${cm.map(c=>`<div class="why" style="border-left:3px solid var(--line);padding-left:10px"><b>Comentario${c.fecha?' ('+esc(c.fecha)+')':''}:</b> ${esc(c.texto)}${c.revisado?`${c.respuesta?`<br><i>IA: ${esc(c.respuesta)}</i>`:''}`:' <span class="sub">(la IA lo revisará en su próxima pasada)</span>'}</div>`).join('')}
+      ${S.irj===i?`<label style="display:block;margin-top:10px;font-size:14px">Tu comentario <span class="sub">(lo que sepáis o recordéis; la IA lo tomará como una pista, no como una prueba)</span></label><textarea id="irj" rows="3"></textarea>
+        <button class="b" data-act="icom2" data-i="${i}">Guardar comentario</button><button class="b o" data-act="icancela">Cancelar</button>`
+      :`<button class="b o" data-act="icom" data-i="${i}">Añadir un comentario</button>`}</div>`};
+  $('#stage').innerHTML=`<div class="col"><h1>Indicios</h1><p class="sub">Cosas que parecen posibles pero que ningún documento demuestra todavía. No se pueden aceptar ni rechazar: aquí solo se pueden añadir comentarios (algo que sepáis, recordéis o hayáis visto). La IA los tendrá en cuenta y, solo si encuentra una prueba en un documento, lo convertirá en una propuesta que podréis revisar.</p>${ab.map(card).join('')||'<p class="sub">No hay indicios abiertos.</p>'}${cl?`<p class="sub">${cl} indicio(s) ya resuelto(s): pasaron a propuestas o los desmintió un documento.</p>`:''}</div>`;
 }
 async function saveRech(){if(S.dir)await writeFile(S.dir,'rechazadas.json',JSON.stringify(S.rech||[],null,1))}
 async function savePropuestas(){if(S.dir)await writeFile(S.dir,'propuestas.json',JSON.stringify(S.prop,null,1))}
@@ -1050,18 +1052,12 @@ document.addEventListener('click',async e=>{
       delete S.stage[n];toast(`Vinculado a ${ids.map(x=>short(x)).join(', ')}`);return render();
     }
     if(act==='isrc'){const x=S.ind[i],k=S.D.findIndex(d=>d.name===x.fuente.split('/').pop());return k>=0?openDoc(k,{cita:x.cita}):toast('No encuentro ese documento')}
-    if(act==='idesc'){S.irj=i;render();return setTimeout(()=>$('#irj')?.focus(),0)}
+    if(act==='icom'){S.irj=i;render();return setTimeout(()=>$('#irj')?.focus(),0)}
     if(act==='icancela'){S.irj=null;return render()}
-    if(act==='iok'||act==='idesc2'){
-      const x=S.ind[i];busy('Guardando…');
-      try{
-        if(act==='iok'){
-          if(x.pariente){if(!applyPariente({...x.pariente,fuente:x.fuente||''}))return toast('Ya consta en el árbol');await save()}
-          else if(S.indi[(x.personas||[])[0]]){applyField(x.personas[0],'NOTE',`${x.titulo} (confirmado por la familia)`,'');await save()}
-          x.estado='confirmado';
-        }else{const e=($('#irj')?.value||'').trim();x.estado='descartado';if(e){x.explicacion=e;x.revisada=false}}
-        S.irj=null;await saveInd();return render();
-      }finally{busy(false)}
+    if(act==='icom2'){
+      const e=($('#irj')?.value||'').trim();if(!e){S.irj=null;return render()}
+      busy('Guardando…');
+      try{(S.ind[i].comentarios=S.ind[i].comentarios||[]).push({texto:e,fecha:new Date().toISOString().slice(0,10),revisado:false});S.irj=null;await saveInd();return render()}finally{busy(false)}
     }
     if(act==='rechaza'){S.rej=i;render();return setTimeout(()=>$('#rj')?.focus(),0)}
     if(act==='cancela'){S.rej=null;return render()}
