@@ -116,7 +116,7 @@ label{font-size:14px;color:var(--mute);display:block}
   <div class="pill logo">Nuestro árbol</div><div id="banner"></div><button id="rev" class="pill" data-view="huecos"></button><span class="sp"></span>
   <div class="pill" id="qw">🔍 <input id="q" type="search" placeholder="Buscar" autocomplete="off"></div>
   <div id="menuw"><button class="pill round" data-act="menu">+</button>
-    <div id="menu"><button data-act="importar">Importar GEDCOM (puedes añadir varios)</button><button data-act="exportar">Exportar GEDCOM</button><button data-act="entrar">Entrar con Google</button><button data-act="carpeta">Usar una carpeta del ordenador</button><div style="padding:6px 14px;color:#8a8579;font-size:12px">Versión 22-dic · historial de árbol, vinculación múltiple</div></div></div>
+    <div id="menu"><button data-act="importar">Importar GEDCOM (puedes añadir varios)</button><button data-act="exportar">Exportar GEDCOM</button><button data-act="entrar">Entrar con Google</button><div style="padding:6px 14px;color:#8a8579;font-size:12px">Versión 22-dic · historial de árbol, vinculación múltiple</div></div></div>
   <div id="res"></div>
 </div>
 <div id="trail" class="pill"></div>
@@ -827,13 +827,17 @@ document.addEventListener('keydown',e=>{
 /* ---------- arranque ---------- */
 function start(){S.view='arbol';S.sel=null;render()}
 function welcome(){
-  $('#stage').innerHTML=`<div class="big"><div class="pill logo">Nuestro árbol</div><h1>Bienvenidos</h1>
+  const on=S.dir&&!S.sample;
+  $('#stage').innerHTML=on?`<div class="big"><div class="pill logo">Nuestro árbol</div><h1>Conectado a Google Drive</h1>
+  <p class="sub">La carpeta «Arbol familiar» está lista, pero aún no hay ningún árbol. Importa el fichero GEDCOM para empezar.</p>
+  <button class="b" data-act="importar">Importar GEDCOM</button></div>`
+  :`<div class="big"><div class="pill logo">Nuestro árbol</div><h1>Bienvenidos</h1>
   <p class="sub">Aquí iréis completando vuestro árbol genealógico y guardando los documentos de cada persona.</p>
-  <button class="b" data-act="drive">Entrar con Google</button><button class="b o" data-act="importar">Importar GEDCOM</button><button class="b o" data-act="carpeta">Usar una carpeta del ordenador</button><button class="b o" id="demo">Probar con un árbol de ejemplo</button></div>`;
-  $('#demo').onclick=()=>{loadSample();setTree(parseGed(sampleGed()));start()};
+  <button class="b" data-act="drive">Entrar con Google</button><button class="b o" id="demo">Probar con un árbol de ejemplo</button></div>`;
+  if(!on)$('#demo').onclick=()=>{loadSample();setTree(parseGed(sampleGed()));start()};
 }
 async function init(){
-  if(localStorage.drive){$('#stage').innerHTML=`<div class="big"><div class="pill logo">Nuestro árbol</div><h1>Bienvenidos de nuevo</h1><button class="b" data-act="drive">Continuar con Google</button><button class="b o" data-act="carpeta">Usar una carpeta del ordenador</button></div>`;return}
+  if(localStorage.drive){$('#stage').innerHTML=`<div class="big"><div class="pill logo">Nuestro árbol</div><h1>Bienvenidos de nuevo</h1><button class="b" data-act="drive">Continuar con Google</button></div>`;return}
   const h=await idbGet('dir');
   if(h&&await h.queryPermission({mode:'readwrite'})==='granted')return loadFolder(h);
   if(h){$('#stage').innerHTML=`<div class="big"><div class="pill logo">Nuestro árbol</div><h1>Bienvenidos de nuevo</h1><button class="b" id="cont">Continuar con «${esc(h.name)}»</button><button class="b o" data-act="carpeta">Elegir otra carpeta</button></div>`;
