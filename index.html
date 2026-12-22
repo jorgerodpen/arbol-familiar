@@ -889,7 +889,7 @@ function vProp(){
     else if(p.campo==='DOCUMENTO'){
       const u=/^https?:\/\//.test(p.url||'')?p.url:'',ids=(p.valor||p.persona||'').split(',').map(x=>x.trim()).filter(Boolean);
       h=`Guardar el documento en línea <b>${esc(p.titulo||'sin título')}</b>${ids.length?' y vincularlo con '+ids.map(x=>`<b>${esc(S.indi[x]?nm(x):x)}</b>`).join(', '):''}`;
-      b=`<div class="chg"><span class="new">${esc([p.tipo,p.fecha,p.institucion].filter(Boolean).join(' · '))}</span>${u?` <a href="${esc(u)}" target="_blank" rel="noopener">Abrir en la web de la institución ↗</a>`:''}</div>`;
+      b=`<div class="chg"><span class="new">${esc([p.tipo,p.fecha,p.institucion].filter(Boolean).join(' · '))}</span>${u?` <a href="${esc(u)}" target="_blank" rel="noopener">Abrir el documento en su web de origen ↗</a>`:''}</div>`;
     }
     else if(p.campo==='NOTE'){h=`Añadir una nota a la ficha de <b>${esc(who)}</b>`;b=`<div class="chg"><span class="new">${esc(p.valor)}</span></div>`}
     else{
@@ -900,15 +900,21 @@ function vProp(){
     return `<div class="sheet"><div style="font-size:18px">${h}</div>${b}${p.motivo?`<div class="why"><b>Por qué:</b> ${esc(p.motivo)}</div>`:''}${quote}${src}
       ${S.rej===i?`<label style="display:block;margin-top:10px;font-size:14px">¿Por qué no es correcto? <span class="sub">(opcional; la IA lo tendrá en cuenta la próxima vez)</span></label><textarea id="rj" rows="3" placeholder="Ej.: Es otra persona con el mismo nombre; en la familia siempre se le llamó de otra forma…"></textarea>
       <button class="b" data-act="rechaza2" data-i="${i}">Rechazar</button><button class="b o" data-act="cancela">Cancelar</button>`
-      :`<button class="b" data-act="acepta" data-i="${i}">Sí, aplicar</button><button class="b o" data-act="rechaza" data-i="${i}">No es correcto</button>`}</div>`;
+      :`<button class="b" data-act="acepta" data-i="${i}">${p.campo==='DOCUMENTO'?(p.descargable===false?'Sí, apuntarlo como indicio':'Sí, guardar el documento'):'Sí, aplicar'}</button><button class="b o" data-act="rechaza" data-i="${i}">No es correcto</button>`}</div>`;
   };
   $('#stage').innerHTML=`<div class="col"><h1>Propuestas</h1><p class="sub">La IA ha leído los documentos y sugiere estos cambios. No se cambia nada hasta que tú aceptes. Pulsa el documento para ver la parte exacta que lo justifica.</p>${S.prop.map(card).join('')||'<p class="sub">No hay propuestas pendientes.</p>'}</div>`;
 }
+/* si el documento no se puede traer solo, queda como indicio con el enlace de origen */
+function aIndicio(p){
+  const u=/^https?:\/\//.test(p.url||'')?p.url:'';
+  (S.ind=S.ind||[]).push({id:'i'+Date.now().toString(36),personas:(p.valor||p.persona||'').split(',').map(x=>x.trim()).filter(x=>S.indi[x]),titulo:'Documento por localizar: '+(p.titulo||'sin título'),
+    motivo:p.motivo||'',falta:'Abrir el enlace, localizar el documento y subirlo a la carpeta Documentos (o fotografiar la página).',enlace:u,fuente:'',cita:p.cita||'',tipo:'documento',valoracion:'',comentarios:[],estado:'abierto'});
+}
 async function guardaOnline(p){
-  if(!S.dir){toast('Para guardar documentos entra primero con Google');return false}
+  if(!S.dir)return false;
   const u=/^https?:\/\//.test(p.url||'')?p.url:'';let b;
   try{if(!u)throw 0;const r=await fetch(u);if(!r.ok)throw 0;b=await r.blob();if(!/pdf|image\//.test(b.type))throw 0}
-  catch{if(u)window.open(u,'_blank','noopener');toast('La web de origen no permite descargarlo desde aquí. Se ha abierto el enlace: descárgalo y súbelo con «Añadir documentos». La propuesta sigue pendiente.');return false}
+  catch{return false}
   const ext=b.type.includes('pdf')?'pdf':b.type.split('/')[1].split('+')[0].replace('jpeg','jpg'),d=await dirOf(['Documentos'],true),
     n=await uniq(d,`${(p.titulo||'Documento en línea').replace(/[\\/:*?"<>|]/g,'').slice(0,80)}.${ext}`);
   await writeFile(d,n,b);
@@ -928,13 +934,14 @@ function vInd(){
       ${x.motivo?`<div class="why"><b>Por qué es un indicio:</b> ${esc(x.motivo)}</div>`:''}
       ${x.falta?`<div class="why"><b>Qué lo demostraría:</b> ${esc(x.falta)}</div>`:''}
       ${x.cita?`<div class="why"><b>El documento dice:</b> <i>«${dud(esc(x.cita))}»</i></div>`:''}
+      ${/^https?:\/\//.test(x.enlace||'')?`<div class="why"><b>Enlace de origen:</b> <a href="${esc(x.enlace)}" target="_blank" rel="noopener">Abrir en su web ↗</a></div>`:''}
       ${x.fuente?`<div class="why">Documento: <span class="chip" data-act="isrc" data-i="${i}">📄 ${esc(doc?.title||dn)}</span></div>`:''}
       ${x.valoracion?`<div class="why"><b>Valoración de la IA:</b> ${esc(x.valoracion)}</div>`:''}
       ${cm.map(c=>`<div class="why" style="border-left:3px solid var(--line);padding-left:10px"><b>Comentario${c.fecha?' ('+esc(c.fecha)+')':''}:</b> ${esc(c.texto)}${c.revisado?`${c.respuesta?`<br><i>IA: ${esc(c.respuesta)}</i>`:''}`:' <span class="sub">(la IA lo revisará en su próxima pasada)</span>'}</div>`).join('')}
       ${S.irj===i?`<label style="display:block;margin-top:10px;font-size:14px">Tu comentario <span class="sub">(lo que sepáis o recordéis; la IA lo tomará como una pista, no como una prueba)</span></label><textarea id="irj" rows="3"></textarea>
         <button class="b" data-act="icom2" data-i="${i}">Guardar comentario</button><button class="b o" data-act="icancela">Cancelar</button>`
       :`<button class="b o" data-act="icom" data-i="${i}">Añadir un comentario</button>`}</div>`};
-  $('#stage').innerHTML=`<div class="col"><h1>Indicios</h1><p class="sub">Cosas que parecen posibles pero que ningún documento demuestra todavía. No se pueden aceptar ni rechazar: aquí solo se pueden añadir comentarios (algo que sepáis, recordéis o hayáis visto). La IA los tendrá en cuenta y, solo si encuentra una prueba en un documento, lo convertirá en una propuesta que podréis revisar.</p>${ab.map(card).join('')||'<p class="sub">No hay indicios abiertos.</p>'}${cl?`<p class="sub">${cl} indicio(s) ya resuelto(s): pasaron a propuestas o los desmintió un documento.</p>`:''}</div>`;
+  $('#stage').innerHTML=`<div class="col"><h1>Indicios</h1><p class="sub">Cosas que parecen posibles pero que ningún documento demuestra todavía. No se pueden aceptar ni rechazar: aquí solo se pueden añadir comentarios (algo que sepáis, recordéis o hayáis visto). La IA los tendrá en cuenta y, solo si encuentra una prueba en un documento, lo convertirá en una propuesta que podréis revisar.</p>${ab.map(card).join('')||'<p class="sub">No hay indicios abiertos.</p>'}${cl?`<p class="sub">${cl} indicio(s) ya resuelto(s): llegó el documento, pasaron a propuestas o los desmintió un documento.</p>`:''}</div>`;
 }
 async function saveRech(){if(S.dir)await writeFile(S.dir,'rechazadas.json',JSON.stringify(S.rech||[],null,1))}
 async function savePropuestas(){if(S.dir)await writeFile(S.dir,'propuestas.json',JSON.stringify(S.prop,null,1))}
@@ -1185,7 +1192,10 @@ document.addEventListener('click',async e=>{
         if(act==='acepta'){
           if(p.campo==='VINCULAR'||p.campo==='ARCHIVAR'){for(const x of p.valor.split(','))await linkDoc(p.fuente.split('/').pop(),x.trim())}
           else if(p.campo==='PARIENTE'){if(!applyPariente(p))return;await save()}
-          else if(p.campo==='DOCUMENTO'){if(!await guardaOnline(p))return}
+          else if(p.campo==='DOCUMENTO'){
+            if(!S.dir)return toast('Para guardar documentos entra primero con Google');
+            if(p.descargable===false||!await guardaOnline(p)){aIndicio(p);await saveInd();toast('No se puede descargar desde aquí: queda en Indicios, con el enlace para buscarlo')}
+          }
           else{if(!S.indi[p.persona])return toast('Esa persona ya no existe');applyField(p.persona,p.campo,p.valor,p.fuente);await save()}
         }
         if(act==='rechaza2'){const e=($('#rj')?.value||'').trim();(S.rech=S.rech||[]).push({...p,rechazada:new Date().toISOString().slice(0,10),...(e?{explicacion:e,revisada:false}:{})});await saveRech()}
