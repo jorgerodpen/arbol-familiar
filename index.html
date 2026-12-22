@@ -758,7 +758,7 @@ async function renderPanel(){
     const{p,l}=S.place;el.classList.add('on');
     /* un mismo documento vinculado a varias personas es un solo hecho */
     const g=agrupa(l);
-    el.innerHTML=`<div class="ph"><div><h2>${esc(p)}</h2><small>${new Set(l.map(e=>e.id)).size} persona${new Set(l.map(e=>e.id)).size>1?'s':''} · ${g.length} ${g.length===1?'hecho':'hechos'}</small></div><button class="x" data-act="cerrar">✕</button></div><div class="pb">${g.map(e=>`<div class="ev" data-id="${e.id}" style="cursor:pointer"><div><small>${esc(fd(e.date))}</small><h4>${esc(e.title)}</h4>${e.ids.length>1?`<small>${esc(e.ids.map(short).join(', '))}</small>`:''}</div></div>`).join('')}</div>`;return;
+    el.innerHTML=`<div class="ph"><div><h2>${esc(p)}</h2><small>${new Set(l.map(e=>e.id)).size} persona${new Set(l.map(e=>e.id)).size>1?'s':''} · ${g.length} ${g.length===1?'hecho':'hechos'}</small></div><button class="x" data-act="cerrar">✕</button></div><div class="pb">${g.map(e=>e.kind==='DOC'?`<div class="ev" data-act="vopen" data-i="${S.D.findIndex(d=>d.name===e.doc)}" style="cursor:pointer"><div><small>${esc(fd(e.date))} · 📄 documento</small><h4>${esc(e.title)}</h4><small>${e.ids.map(id=>`<a href="#" data-act="tperson" data-id="${id}" style="color:inherit">${esc(short(id))}</a>`).join(', ')}</small></div></div>`:`<div class="ev" data-id="${e.id}" style="cursor:pointer"><div><small>${esc(fd(e.date))}</small><h4>${esc(e.title)}</h4></div></div>`).join('')}</div>`;return;
   }
   const id=S.sel;
   if(!id||!S.indi[id]){el.classList.remove('on');return}
