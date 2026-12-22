@@ -100,6 +100,7 @@ label{font-size:14px;color:var(--mute);display:block}
 #vs .lk{color:#e9e6df;text-decoration-color:#8d887b}
 #vs h2{font:500 26px var(--serif);margin:.2em 0}#vs p{color:#c9c5ba;font-size:15px}#vs small{color:#8d887b}
 #vs .vt{position:absolute;top:18px;right:22px;font-size:22px;color:#8d887b}
+.th.ld{font-size:0}.th.ld::after{content:'';width:28px;height:28px;border:3px solid #d9d2bf;border-top-color:#6a5f48;border-radius:50%;animation:gira .9s linear infinite}.pager{display:flex;gap:10px;align-items:center;justify-content:center;margin:18px 0}
 #busy{position:fixed;inset:0;background:rgba(241,237,228,.82);backdrop-filter:blur(3px);display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;z-index:200;font-size:18px;color:var(--ink)}
 #busy i{width:42px;height:42px;border:4px solid #d9d2bf;border-top-color:#6a5f48;border-radius:50%;animation:gira 0.9s linear infinite}@keyframes gira{to{transform:rotate(360deg)}}
 #pmenu{position:absolute;top:56px;right:0;background:#fff;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.15);padding:6px;min-width:240px;display:none}#pmenu div{padding:10px 14px;color:var(--mute);font-size:13px}#pmenu button{display:block;width:100%;text-align:left;padding:10px 14px;border-radius:10px}#pmenu button:hover{background:#f3f0e9}
@@ -568,12 +569,14 @@ addEventListener('pointerup',()=>{S.dragged=!!drag?.moved;drag=null;setTimeout((
 
 /* ---------- otras vistas ---------- */
 async function thumbs(){
-  for(const im of document.querySelectorAll('[data-th]:not([data-ok])')){
+  await Promise.all([...document.querySelectorAll('[data-th]:not([data-ok])')].map(async im=>{
     im.dataset.ok=1;const name=im.dataset.th,d=S.D.find(x=>x.name===name);
-    if(d?.demo){im.innerHTML=`<img src="${d.demo.url}">`;continue}
-    const f=await readFile(await dirOf(['Documentos']),name);
-    if(f&&f.type.startsWith('image/'))im.innerHTML=`<img src="${URL.createObjectURL(f)}">`;
-  }
+    if(d?.demo){im.innerHTML=`<img src="${d.demo.url}">`;return}
+    im.classList.add('ld');
+    try{const f=await readFile(await dirOf(['Documentos']),name);
+      if(f&&f.type.startsWith('image/'))im.innerHTML=`<img src="${URL.createObjectURL(f)}">`}catch{}
+    im.classList.remove('ld');
+  }))
 }
 const docList=()=>S.D;
 const pids=d=>d.ids.filter(i=>S.indi[i]);
@@ -583,9 +586,11 @@ function dGrid(){
   const items=S.D.map((d,i)=>({d,i})).filter(({d})=>
     (f==='todos'||(f==='vinc')===!!pids(d).length)&&(!S.dperson||d.ids.includes(S.dperson))&&
     (!q||norm(d.name+' '+d.title+' '+pids(d).map(nm).join(' ')).includes(q)));
+  const PS=24,np=Math.max(1,Math.ceil(items.length/PS));S.dpage=Math.min(S.dpage||0,np-1);
+  const pg=items.slice(S.dpage*PS,S.dpage*PS+PS),pager=np>1?`<div class="pager"><button class="b o" data-act="dpage" data-p="${S.dpage-1}" ${S.dpage?'':'disabled'}>‹ Anterior</button><span class="sub">Página ${S.dpage+1} de ${np} · ${items.length} documentos</span><button class="b o" data-act="dpage" data-p="${S.dpage+1}" ${S.dpage<np-1?'':'disabled'}>Siguiente ›</button></div>`:'';
   if(!items.length)return `<p class="sub">${!S.dir&&!S.sample?'Entra primero con Google para guardar documentos.':'No hay documentos con estos filtros.'}</p>`;
-  if(f==='sinv')return items.map(({d,i})=>`<div class="sheet" style="overflow:hidden"><div class="th" data-th="${esc(d.name)}" style="width:84px;height:100px;float:right;margin-left:10px"></div><b>${esc(d.title||d.name)}</b><small class="sub" style="display:block">${esc(d.name)}</small><div style="margin-top:6px">${(S.stage[d.name]||[]).map(x=>`<span class="chip">${esc(nm(x))} <span data-act="unstage" data-i="${i}" data-p="${x}" title="Quitar">✕</span></span>`).join('')}</div><div style="display:flex;gap:8px;margin-top:8px;max-width:560px;flex-wrap:wrap"><input type="text" class="pp-input" placeholder="${(S.stage[d.name]||[]).length?'Añadir otra persona…':'¿A quién menciona? Puedes elegir varias'}" id="asg${i}" style="margin:0;flex:1;min-width:180px"><button class="b" data-act="archivar" data-i="${i}">Vincular${(S.stage[d.name]||[]).length?' ('+S.stage[d.name].length+')':''}</button><button class="b o" data-act="vopen" data-i="${i}">Abrir</button></div></div>`).join('');
-  return `<div class="gal">${items.map(({d,i})=>`<div class="tile" data-act="vopen" data-i="${i}"><div class="th" data-th="${esc(d.name)}" style="height:200px;padding:6px">${esc(d.name)}</div><div style="margin-top:6px;line-height:1.25">${esc(d.title||d.name)}</div><small>${dlabel(d)}</small>${d.title?'':'<small class="sub" style="display:block">⏳ La IA aún no lo ha leído</small>'}</div>`).join('')}</div>`;
+  if(f==='sinv')return pg.map(({d,i})=>`<div class="sheet" style="overflow:hidden"><div class="th" data-th="${esc(d.name)}" style="width:84px;height:100px;float:right;margin-left:10px"></div><b>${esc(d.title||d.name)}</b><small class="sub" style="display:block">${esc(d.name)}</small><div style="margin-top:6px">${(S.stage[d.name]||[]).map(x=>`<span class="chip">${esc(nm(x))} <span data-act="unstage" data-i="${i}" data-p="${x}" title="Quitar">✕</span></span>`).join('')}</div><div style="display:flex;gap:8px;margin-top:8px;max-width:560px;flex-wrap:wrap"><input type="text" class="pp-input" placeholder="${(S.stage[d.name]||[]).length?'Añadir otra persona…':'¿A quién menciona? Puedes elegir varias'}" id="asg${i}" style="margin:0;flex:1;min-width:180px"><button class="b" data-act="archivar" data-i="${i}">Vincular${(S.stage[d.name]||[]).length?' ('+S.stage[d.name].length+')':''}</button><button class="b o" data-act="vopen" data-i="${i}">Abrir</button></div></div>`).join('')+pager;
+  return `<div class="gal">${pg.map(({d,i})=>`<div class="tile" data-act="vopen" data-i="${i}"><div class="th" data-th="${esc(d.name)}" style="height:200px;padding:6px">${esc(d.name)}</div><div style="margin-top:6px;line-height:1.25">${esc(d.title||d.name)}</div><small>${dlabel(d)}</small>${d.title?'':'<small class="sub" style="display:block">⏳ La IA aún no lo ha leído</small>'}</div>`).join('')}</div>`+pager;
 }
 function vDocs(){
   const f=S.dfilter||'todos',lab={todos:'Todos',vinc:'Vinculados',sinv:'Sin vincular'},nsv=S.D.filter(d=>!pids(d).length).length;
@@ -731,7 +736,8 @@ function applyField(id,campo,valor,fuente){
 }
 
 /* ---------- visor de documentos ---------- */
-async function openDoc(i,hl={}){
+async function openDoc(i,hl={}){busy('Abriendo documento…');try{await openDoc0(i,hl)}finally{busy(false)}}
+async function openDoc0(i,hl={}){
   const d=S.D[i];if(!d)return;S.vi=i;
   const f=d.demo?{type:d.demo.type}:await readFile(await dirOf(['Documentos']),d.name),sc=d.demo?null:await readFile(await dirOf(['Documentos']),d.name+'.md');
   if(S.vurl)URL.revokeObjectURL(S.vurl);S.vurl=d.demo?d.demo.url:f?URL.createObjectURL(f):'';
@@ -810,9 +816,10 @@ document.addEventListener('click',async e=>{
       S.link=null;S.vz=null;await save();return render();
     }
     if(act==='unir2'){mergePersons(a.dataset.a,a.dataset.b);S.vz=null;await save();toast('Fichas unidas');return render()}
-    if(act==='dfilter'){S.dfilter=a.dataset.f;return render()}
+    if(act==='dpage'){S.dpage=+a.dataset.p;$('#dgrid').innerHTML=dGrid();thumbs();$('#dgrid').scrollIntoView({block:'start'});return}
+    if(act==='dfilter'){S.dpage=0;S.dfilter=a.dataset.f;return render()}
     if(act==='place'){const p=S.places[i];S.place={p:p.name,l:p.l};S.sel=null;return renderPanel()}
-    if(act==='dclear'){S.dq='';S.dperson='';return render()}
+    if(act==='dclear'){S.dpage=0;S.dq='';S.dperson='';return render()}
     if(act==='vsrc'){
       const p=S.prop[i],k=S.D.findIndex(d=>d.name===p.fuente.split('/').pop());
       return k>=0?openDoc(k,{region:p.region,cita:p.cita,pagina:p.pagina}):toast('No encuentro ese documento');
@@ -873,7 +880,7 @@ $('#fImp').onchange=async e=>{
 document.addEventListener('dragover',e=>{const d=e.target.closest('[data-drop]');if(d){e.preventDefault();d.classList.add('over')}});
 document.addEventListener('dragleave',e=>e.target.closest?.('[data-drop]')?.classList.remove('over'));
 document.addEventListener('drop',e=>{const d=e.target.closest('[data-drop]');if(d){e.preventDefault();addFiles(d.dataset.drop||null,[...e.dataTransfer.files])}});
-document.addEventListener('input',e=>{if(e.target.id==='dq'){S.dq=e.target.value;$('#dgrid').innerHTML=dGrid();thumbs()}});
+document.addEventListener('input',e=>{if(e.target.id==='dq'){S.dpage=0;S.dq=e.target.value;$('#dgrid').innerHTML=dGrid();thumbs()}});
 $('#q').oninput=e=>{
   const q=norm(e.target.value);
   $('#res').innerHTML=q.length<2?'':Object.keys(S.indi).filter(i=>norm(nm(i)).includes(q)).slice(0,12)
@@ -900,7 +907,7 @@ function pickPerson(id){
   if(mm){const n=S.D[+mm[1]].name;S.stage[n]=[...new Set([...(S.stage[n]||[]),id])];pop.style.display='none';$('#dgrid').innerHTML=dGrid();thumbs();return}
   if(popEl.id==='vasg'){pop.style.display='none';linkDoc(S.D[S.vi].name,id).then(()=>openDoc(S.vi)).then(render);return}
   popEl.value=nm(id);popEl.dataset.pid=id;pop.style.display='none';
-  if(popEl.id==='dpf'){S.dperson=id;render()}
+  if(popEl.id==='dpf'){S.dpage=0;S.dperson=id;render()}
 }
 document.addEventListener('focusin',e=>{if(e.target.classList?.contains('pp-input')){popEl=e.target;showPop(e.target,e.target.dataset.pid?'':e.target.value)}});
 document.addEventListener('input',e=>{
