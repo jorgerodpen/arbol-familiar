@@ -516,7 +516,7 @@ async function openDrive2(){
 
 async function scan(){
   S.D=[];S.hist={};
-  const D=await dirOf(['Documentos'],true),H=await dirOf(['Historias']);
+  const D=await dirOf(['Documentos']),H=await dirOf(['Historias']);
   const[V,names,hn,prop,dd]=await Promise.all([readJson('vinculos.json',{}),list(D),list(H),readJson('propuestas.json',[]),readJson('docdatos.json',{})]);S.dd=dd;
   const has=new Set(names);
   S.D=await Promise.all(names.filter(n=>!n.endsWith('.md')).map(async n=>{
@@ -528,7 +528,6 @@ async function scan(){
 }
 async function loadFolder(h){
   S.dir=h;S.demo=false;S.sample=false;
-  await dirOf(['Documentos'],true);
   const f=await readFile(h,'arbol.ged');
   if(f){
     const buf=await f.arrayBuffer();
