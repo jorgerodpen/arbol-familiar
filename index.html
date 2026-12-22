@@ -149,7 +149,7 @@ label{font-size:14px;color:var(--mute);display:block}
 
 <script>
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const S={recs:[],indi:{},fam:{},root:null,sel:null,view:'arbol',tab:'hist',gens:6,dir:null,D:[],prop:[],hist:{},demo:false,sample:false,dq:'',dperson:'',vz:null,place:null,path:[],pi:0,stage:{},add:null};
+const S={recs:[],indi:{},fam:{},root:null,sel:null,view:'arbol',tab:'hist',gens:10,dir:null,D:[],prop:[],hist:{},demo:false,sample:false,dq:'',dperson:'',vz:null,place:null,path:[],pi:0,stage:{},add:null};
 const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const DUD=/\[(?:[^\]\[]*\?[^\]\[]*|ilegible|…|\.\.\.)\]/gi;
@@ -614,7 +614,7 @@ function fanSvg(){
 function vArbol(){
   const{html,R}=fanSvg(),st=$('#stage');
   st.innerHTML=`<svg id="svg"><g id="gz">${html}</g></svg>`;
-  $('#gens').innerHTML=[3,4,5,6,7,8,10].map(n=>`<option value="${n}" ${n==S.gens?'selected':''}>${n} generaciones</option>`).join('');
+  $('#gens').innerHTML=[2,3,4,5,6,7,8,9,10].map(n=>`<option value="${n}" ${n==S.gens?'selected':''}>${n} generaciones</option>`).join('');
   if(!S.vz||S.vz.R!==R){const W=st.clientWidth,H=st.clientHeight,k=Math.min(W/(2*R)*.95,H/(1.5*R)*.88);S.vz={k,x:W/2,y:H/2+.25*R*k,R}}
   applyZ();
 }
@@ -762,6 +762,11 @@ function vProp(){
       h=`Añadir a <b>${esc(nom)}</b> ${p.existente?'(ya está en el árbol) ':''}como ${rel} de <b>${esc(who)}</b>`;
       const dt=[n.sexo==='F'?'mujer':n.sexo==='M'?'hombre':'',n.nac&&'nacimiento '+fd(n.nac),n.lugar].filter(Boolean).join(' · ');b=dt?`<div class="chg"><span class="new">${esc(dt)}</span></div>`:'';
     }
+    else if(p.campo==='DOCUMENTO'){
+      const u=/^https?:\/\//.test(p.url||'')?p.url:'',ids=(p.valor||p.persona||'').split(',').map(x=>x.trim()).filter(Boolean);
+      h=`Guardar el documento en línea <b>${esc(p.titulo||'sin título')}</b>${ids.length?' y vincularlo con '+ids.map(x=>`<b>${esc(S.indi[x]?nm(x):x)}</b>`).join(', '):''}`;
+      b=`<div class="chg"><span class="new">${esc([p.tipo,p.fecha,p.institucion].filter(Boolean).join(' · '))}</span>${u?` <a href="${esc(u)}" target="_blank" rel="noopener">Abrir en la web de la institución ↗</a>`:''}</div>`;
+    }
     else if(p.campo==='NOTE'){h=`Añadir una nota a la ficha de <b>${esc(who)}</b>`;b=`<div class="chg"><span class="new">${esc(p.valor)}</span></div>`}
     else{
       const cur=S.indi[p.persona]?fd(get(S.indi[p.persona],p.campo)):'',et=(ETQ[p.campo]||p.campo).toLowerCase();
@@ -774,6 +779,18 @@ function vProp(){
       :`<button class="b" data-act="acepta" data-i="${i}">Sí, aplicar</button><button class="b o" data-act="rechaza" data-i="${i}">No es correcto</button>`}</div>`;
   };
   $('#stage').innerHTML=`<div class="col"><h1>Propuestas</h1><p class="sub">La IA ha leído los documentos y sugiere estos cambios. No se cambia nada hasta que tú aceptes. Pulsa el documento para ver la parte exacta que lo justifica.</p>${S.prop.map(card).join('')||'<p class="sub">No hay propuestas pendientes.</p>'}</div>`;
+}
+async function guardaOnline(p){
+  if(!S.dir){toast('Para guardar documentos entra primero con Google');return false}
+  const u=/^https?:\/\//.test(p.url||'')?p.url:'';let b;
+  try{if(!u)throw 0;const r=await fetch(u);if(!r.ok)throw 0;b=await r.blob();if(!/pdf|image\//.test(b.type))throw 0}
+  catch{if(u)window.open(u,'_blank','noopener');toast('La web de origen no permite descargarlo desde aquí. Se ha abierto el enlace: descárgalo y súbelo con «Añadir documentos». La propuesta sigue pendiente.');return false}
+  const ext=b.type.includes('pdf')?'pdf':b.type.split('/')[1].split('+')[0].replace('jpeg','jpg'),d=await dirOf(['Documentos'],true),
+    n=await uniq(d,`${(p.titulo||'Documento en línea').replace(/[\\/:*?"<>|]/g,'').slice(0,80)}.${ext}`);
+  await writeFile(d,n,b);
+  S.D.push({name:n,ids:(p.valor||p.persona||'').split(',').map(x=>x.trim()).filter(x=>S.indi[x]),title:p.titulo||''});S.D.sort(byName);await saveVinc();
+  S.dd[n]={fecha:p.fecha||'',lugar:'',comentario:`Fuente: ${p.institucion||'archivo oficial'} — ${u}`};await writeFile(S.dir,'docdatos.json',JSON.stringify(S.dd,null,1));
+  return true;
 }
 async function saveRech(){if(S.dir)await writeFile(S.dir,'rechazadas.json',JSON.stringify(S.rech||[],null,1))}
 async function savePropuestas(){if(S.dir)await writeFile(S.dir,'propuestas.json',JSON.stringify(S.prop,null,1))}
@@ -1014,6 +1031,7 @@ document.addEventListener('click',async e=>{
         if(act==='acepta'){
           if(p.campo==='VINCULAR'||p.campo==='ARCHIVAR'){for(const x of p.valor.split(','))await linkDoc(p.fuente.split('/').pop(),x.trim())}
           else if(p.campo==='PARIENTE'){if(!applyPariente(p))return;await save()}
+          else if(p.campo==='DOCUMENTO'){if(!await guardaOnline(p))return}
           else{if(!S.indi[p.persona])return toast('Esa persona ya no existe');applyField(p.persona,p.campo,p.valor,p.fuente);await save()}
         }
         if(act==='rechaza2'){const e=($('#rj')?.value||'').trim();(S.rech=S.rech||[]).push({...p,rechazada:new Date().toISOString().slice(0,10),...(e?{explicacion:e,revisada:false}:{})});await saveRech()}
