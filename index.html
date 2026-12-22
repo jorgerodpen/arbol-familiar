@@ -264,7 +264,7 @@ const peopleList=()=>`<datalist id="pp">${Object.keys(S.indi).map(i=>`<option va
 /* ---------- modelo ---------- */
 const split=id=>{const v=get(S.indi[id],'NAME'),m=v.match(/^(.*?)\s*\/(.*?)\/\s*(.*)$/);return m?[m[1].trim(),m[2].trim()]:[v,'']};
 const nm=id=>{const[g,s]=split(id);return [g,s].filter(Boolean).join(' ')||'(sin nombre)'};
-const short=id=>{const[g,s]=split(id);return [g.split(' ')[0],s.split(' ')[0]].filter(Boolean).join(' ')||'¿?'};
+const short=id=>{const[g,s]=split(id);return [g,s.split(' ')[0]].filter(Boolean).join(' ')||'¿?'};
 const ini=id=>{const[g,s]=split(id);return ((g[0]||'')+(s[0]||'')).toUpperCase()||'?'};
 const famc=id=>S.fam[ptr(get(S.indi[id],'FAMC'))];
 const parents=id=>{const f=famc(id);return f?[ptr(get(f,'HUSB')),ptr(get(f,'WIFE'))].map(x=>S.indi[x]?x:''):['','']};
@@ -427,7 +427,7 @@ function chain(from,to){const prev={[from]:null},q=[from];while(q.length){const 
 function setRoot(id){if(id===S.root)return;S.path=S.path.slice(0,S.pi+1);S.path.push(...chain(S.root,id));S.pi=S.path.length-1;S.root=id;S.vz=null}
 function goTo(k){if(k<0||k>=S.path.length)return;S.pi=k;S.root=S.path[k];S.vz=null;S.sel=null}
 function showPerson(id){const g=genMap();if(!g[id]||g[id]>S.gens)setRoot(id);S.sel=id;S.tab='hist';S.view='arbol'}
-const clabel=id=>{const l=sibs(id);return l.length>3?`${split(id)[0].split(' ')[0]} y ${l.length-1} hnos.`:l.map(x=>split(x)[0].split(' ')[0]).join(' y ')};
+const clabel=id=>{const l=sibs(id);return l.length>3?`${split(id)[0]} y ${l.length-1} hnos.`:l.map(x=>split(x)[0]).join(' y ')};
 
 /* ---------- render general ---------- */
 const VIEWS={arbol:vArbol,docs:vDocs,lugares:vLugares,huecos:vHuecos,prop:vProp};
@@ -459,7 +459,7 @@ function fanSvg(){
     const q=Math.min(3,Math.floor((am+SPAN/2)/(SPAN/4))),col=g===2?'#ebe5d8':QC[q];
     out+=`<g class="sec ${id===S.sel?'sel':''}" data-id="${id}"><title>${esc(nm(id))} ${life(id)}</title><path d="${sector(r1,r2,a1,a2)}" fill="${col}" fill-opacity="${Math.max(.45,.95-.08*g)}"/></g>`;
     /* el texto va aparte y encaja en la casilla: se prueba con 3 líneas, 2 líneas o 1 */
-    const[gv,sv]=split(id),w1=gv.split(' ')[0]||'',w2=sv.split(' ')[0]||'',yl=life(id);
+    const[gv,sv]=split(id),w1=gv||'',w2=sv.split(' ')[0]||'',yl=life(id);
     const fit=len=>Math.min(13,(RW-16)/(.56*Math.max(len,1))),one=[w1,w2].filter(Boolean).join(' ');
     const opts=[[[w1,w2,yl].filter(Boolean),fit(Math.max(w1.length,w2.length,yl.length*.8)),!!yl],[[w1,w2].filter(Boolean),fit(Math.max(w1.length,w2.length)),true],[[one],fit(one.length),true]];
     const o=opts.find(x=>x[2]&&x[1]>=6.5&&aw>=x[0].length*x[1]*1.25);
@@ -476,7 +476,7 @@ function fanSvg(){
   const centro=c0.map((id,i)=>{
     const r=Math.floor(i/cols),c=i%cols,inRow=Math.min(cols,n0-r*cols),x=(c-(inRow-1)/2)*2*rr,y=rows===1?0:(r-.5)*2*rr;
     return `<g class="sec ${id===S.sel?'sel':''}" data-id="${id}"><title>${esc(nm(id))}</title><circle cx="${x}" cy="${y}" r="${rr-1}" fill="${id===S.root?'#fff':'#f6f3ea'}" stroke="#d9d2bf" stroke-width="1.5" style="cursor:pointer"/><text x="${x}" y="${y+(rr>20?6:4)}" text-anchor="middle" font-size="${rr>20?18:rr>12?12:9}" style="font-family:var(--serif);fill:#3b372d;pointer-events:none">${esc(ini(id))}</text></g>`}).join('');
-  const etiqueta=n0>3?`${split(S.root)[0].split(' ')[0]} y ${n0-1} hermanos`:c0.map(i=>split(i)[0].split(' ')[0]).join(' y ')+' '+split(c0[0])[1];
+  const etiqueta=n0>3?`${split(S.root)[0]} y ${n0-1} hermanos`:c0.map(i=>split(i)[0]).join(' y ')+' '+split(c0[0])[1];
   return{html:centro+`<text text-anchor="middle" y="${R0+16}" font-size="13" style="fill:#6a655a;pointer-events:none">${esc(etiqueta)}</text>`+out+`<g class="lab">${txt}</g><g>${bad}</g>`,R};
 }
 function vArbol(){
@@ -792,7 +792,7 @@ $('#res').onclick=e=>{const i=e.target.closest('[data-pick]')?.dataset.pick;if(!
 
 /* ---------- desplegable de personas ---------- */
 const pop=$('#pop');let popEl=null;
-const sugg=id=>{const n=S.indi[id],b=yr(get(n,'BIRT.DATE')),pl=get(n,'BIRT.PLAC').split(',')[0],pa=parents(id).filter(Boolean).map(x=>split(x)[0].split(' ')[0]).join(' y ');
+const sugg=id=>{const n=S.indi[id],b=yr(get(n,'BIRT.DATE')),pl=get(n,'BIRT.PLAC').split(',')[0],pa=parents(id).filter(Boolean).map(x=>split(x)[0]).join(' y ');
   return `<div data-pid="${id}">${esc(nm(id))}<small>${esc([b&&'nac. '+b,pl,pa&&'hijo/a de '+pa].filter(Boolean).join(' · ')||'sin más datos')}</small></div>`};
 function showPop(t,q){
   const words=norm(q).split(/\s+/).filter(Boolean),g=genMap();
