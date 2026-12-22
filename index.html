@@ -749,6 +749,11 @@ function vProp(){
     const quote=p.cita?`<div class="why"><b>El documento dice:</b> <i>«${dud(esc(p.cita))}»</i>${nDud(p.cita)?' <span class="dudn">⚠ lectura dudosa</span>':''}</div>`:'';
     let h,b='';
     if(link(p)){h=`Vincular el documento <b>${esc(doc?.title||dn)}</b> con ${p.valor.split(',').map(x=>`<b>${esc(S.indi[x.trim()]?nm(x.trim()):x)}</b>`).join(', ')}`}
+    else if(p.campo==='PARIENTE'){
+      const n=p.nuevo||{},nom=p.existente?nm(p.existente):`${n.nombre||''} ${n.apellidos||''}`.trim(),rel={padre:'padre',madre:'madre',pareja:'pareja',hijo:'hijo/a'}[p.relacion]||p.relacion;
+      h=`Añadir a <b>${esc(nom)}</b> ${p.existente?'(ya está en el árbol) ':''}como ${rel} de <b>${esc(who)}</b>`;
+      const dt=[n.sexo==='F'?'mujer':n.sexo==='M'?'hombre':'',n.nac&&'nacimiento '+fd(n.nac),n.lugar].filter(Boolean).join(' · ');b=dt?`<div class="chg"><span class="new">${esc(dt)}</span></div>`:'';
+    }
     else if(p.campo==='NOTE'){h=`Añadir una nota a la ficha de <b>${esc(who)}</b>`;b=`<div class="chg"><span class="new">${esc(p.valor)}</span></div>`}
     else{
       const cur=S.indi[p.persona]?fd(get(S.indi[p.persona],p.campo)):'',et=(ETQ[p.campo]||p.campo).toLowerCase();
@@ -820,6 +825,22 @@ async function linkDoc(name,id,on=true){
   const d=S.D.find(x=>x.name===name);if(!d)return false;
   d.ids=on?[...new Set([...d.ids,id])]:d.ids.filter(x=>x!==id);
   await saveVinc();return true;
+}
+/* parentesco propuesto: persona nueva (p.nuevo) o ya existente (p.existente); false si no se pudo */
+function applyPariente(p){
+  const id=p.persona,rel=p.relacion,n=p.nuevo||{};
+  if(!S.indi[id])return toast('Esa persona ya no existe'),false;
+  let x=p.existente;
+  if(x){
+    if(!S.indi[x])return toast('Esa persona ya no existe'),false;
+    if(rel==='padre'||rel==='madre')linkParent(id,x);else if(rel==='hijo')linkParent(x,id);
+    else{const m=get(S.indi[id],'SEX')==='F'?[x,id]:[id,x];mkFam(m[0],m[1],[])}
+  }else{
+    x=addRelative(id,rel,{given:n.nombre||'',sur:n.apellidos||'',sex:n.sexo||'',date:n.nac||'',plac:n.lugar||''});
+    if(!x)return false;
+    if(p.fuente)S.indi[x].kids.push({tag:'NOTE',val:`Añadido según ${p.fuente.split('/').pop()}${p.cita?': «'+p.cita+'»':''}`,kids:[]});
+  }
+  return true;
 }
 function applyField(id,campo,valor,fuente){
   const n=S.indi[id];
@@ -959,6 +980,7 @@ document.addEventListener('click',async e=>{
       const p=S.prop[i];
       if(act==='acepta'){
         if(p.campo==='VINCULAR'||p.campo==='ARCHIVAR'){for(const x of p.valor.split(','))await linkDoc(p.fuente.split('/').pop(),x.trim())}
+        else if(p.campo==='PARIENTE'){if(!applyPariente(p))return;await save()}
         else{if(!S.indi[p.persona])return toast('Esa persona ya no existe');applyField(p.persona,p.campo,p.valor,p.fuente);await save()}
       }
       S.prop.splice(i,1);await savePropuestas();return render();
