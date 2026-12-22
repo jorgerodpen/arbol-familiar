@@ -123,7 +123,7 @@ label{font-size:14px;color:var(--mute);display:block}
   <div class="pill" id="qw">🔍 <input id="q" type="search" placeholder="Buscar" autocomplete="off"></div>
   <div id="pw"><button class="pill round" id="prof" data-act="pmenu" title="Cuenta"></button><div id="pmenu"></div></div>
   <div id="menuw"><button class="pill round" data-act="menu">+</button>
-    <div id="menu"><button data-act="importar">Importar GEDCOM (puedes añadir varios)</button><button data-act="exportar">Exportar GEDCOM</button><button data-act="entrar">Entrar con Google</button><div style="padding:6px 14px;color:#8a8579;font-size:12px">Versión 22-dic · historial de árbol, vinculación múltiple</div></div></div>
+    <div id="menu"><button data-act="ayuda">❓ Cómo funciona</button><button data-act="importar">Importar GEDCOM (puedes añadir varios)</button><button data-act="exportar">Exportar GEDCOM</button><button data-act="entrar">Entrar con Google</button><div style="padding:6px 14px;color:#8a8579;font-size:12px">Versión 22-dic · historial de árbol, vinculación múltiple</div></div></div>
   <div id="res"></div>
 </div>
 <div id="busy"><i></i><span id="busyt"></span></div>
@@ -144,6 +144,39 @@ const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>(
 const S={recs:[],indi:{},fam:{},root:null,sel:null,view:'arbol',tab:'hist',gens:6,dir:null,D:[],prop:[],hist:{},demo:false,sample:false,dq:'',dperson:'',vz:null,place:null,path:[],pi:0,stage:{},add:null};
 const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function ayuda(){
+  $('#menu').style.display='none';
+  const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:150;background:rgba(241,237,228,.92);backdrop-filter:blur(4px);overflow:auto;padding:5vh 16px';
+  o.innerHTML=`<div style="max-width:680px;margin:0 auto;background:#fff;border-radius:18px;padding:28px 32px;box-shadow:0 8px 30px rgba(0,0,0,.12);line-height:1.5;font-size:16px">
+  <div style="display:flex;justify-content:space-between;align-items:center"><h1 style="font:500 30px var(--serif);margin:0">Cómo funciona</h1><button class="b o" id="ayc">Cerrar</button></div>
+  <p>Este es <b>nuestro árbol familiar</b>: un sitio para ver quiénes somos, guardar los documentos y fotos antiguos que tengamos por casa y completarlo entre todos poco a poco.</p>
+  <h3>Moverse por el árbol</h3>
+  <ul><li>El árbol sale como un <b>abanico</b>: en el centro la persona de partida y, alrededor, sus padres, abuelos, bisabuelos…</li>
+  <li><b>Pincha en una persona</b> y se abre su ficha a la derecha, con sus datos, su familia y sus documentos.</li>
+  <li>Pincha de nuevo para <b>ver el árbol desde esa persona</b>. Arriba aparece el camino y las flechas ← → para volver atrás.</li>
+  <li>Arrastra para mover el abanico y usa la rueda del ratón para acercar o alejar. El <b>+n</b> junto a una persona indica que tiene hermanos.</li>
+  <li>El buscador de arriba encuentra a cualquiera por su nombre.</li></ul>
+  <h3>Completar el árbol</h3>
+  <ul><li>En la ficha, pestaña <b>Familia</b>: «Añadir familiar» (padre, madre, pareja, hijo o hermano).</li>
+  <li>En la pestaña <b>Editar</b>: nombre, fechas y lugares de nacimiento y fallecimiento, y notas. Si alguien está en el árbol por error, se puede borrar.</li>
+  <li>Si no sabéis un dato, dejadlo en blanco: <b>mejor vacío que inventado</b>.</li>
+  <li>Todo se <b>guarda solo</b> en la carpeta de Drive que compartimos. Hay un historial de los cambios del árbol.</li></ul>
+  <h3>Documentos y fotos</h3>
+  <ul><li>En <b>Documentos</b> pulsad «+ Añadir documentos» o arrastrad ficheros (fotos, PDF, partidas, cartas…).</li>
+  <li>Un documento puede mencionar a <b>varias personas</b>: ábrelo y vincúlalo a todas las que salgan. Mientras tanto aparece como «Sin vincular».</li>
+  <li>Al abrirlo, la transcripción aparece al lado y se marca dónde está lo que cuenta.</li>
+  <li>Son documentos de la familia: <b>solo documentos oficiales y propios</b>, no información copiada de otras webs de árboles.</li></ul>
+  <h3>La IA ayudante</h3>
+  <ul><li>Una vez al día, un asistente de IA que corre en el ordenador de Jorge mira si hay documentos o personas nuevas. Si los hay, <b>transcribe</b> los documentos y propone cosas: «esta partida parece de tal persona», «nació el…».</li>
+  <li>La IA <b>nunca cambia el árbol por su cuenta</b>. Sus propuestas aparecen en la pestaña <b>Propuestas</b> con la parte del documento que lo justifica, y vosotros <b>aceptáis o rechazáis</b>.</li>
+  <li>Cuanto antes se suban los documentos, antes los lee (puede tardar hasta un día).</li></ul>
+  <h3>Cosas a tener en cuenta</h3>
+  <ul><li>Entrad con vuestro Gmail. Si sale «app no verificada»: <b>Avanzado → Ir a…</b> y aceptad. Es normal.</li>
+  <li><b>No editéis a la vez</b>: si dos personas guardan al mismo tiempo, gana quien guarde el último.</li>
+  <li>La sesión se mantiene una hora; después pulsad «Continuar con Google».</li>
+  <li>Para salir, el botón de vuestro perfil (arriba a la derecha) → Cerrar sesión.</li></ul></div>`;
+  document.body.appendChild(o);o.onclick=e=>{if(e.target===o||e.target.id==='ayc')o.remove()};
+}
 function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',3500)}
 
 /* ---------- GEDCOM ---------- */
@@ -772,6 +805,7 @@ document.addEventListener('click',async e=>{
     if(act==='pmenu'){const m=$('#pmenu');m.style.display=m.style.display==='block'?'none':'block';return}
     if(act==='salir')return salir();
     if(act==='menu'){const m=$('#menu');m.style.display=m.style.display==='block'?'none':'block';return}
+    if(act==='ayuda')return ayuda();
     if(act==='importar')return $('#fImp').click();
     if(act==='carpeta')return pickDir();
     if(act==='drive'||act==='entrar')return openDrive().catch(e=>toast(e.message));
@@ -932,7 +966,7 @@ function welcome(){
   <button class="b" data-act="importar">Importar GEDCOM</button></div>`
   :`<div class="big"><div class="pill logo">Nuestro árbol</div><h1>Bienvenidos</h1>
   <p class="sub">Aquí iréis completando vuestro árbol genealógico y guardando los documentos de cada persona.</p>
-  <button class="b" data-act="drive">Entrar con Google</button><button class="b o" id="demo">Probar con un árbol de ejemplo</button></div>`;
+  <button class="b" data-act="drive">Entrar con Google</button><button class="b o" id="demo">Probar con un árbol de ejemplo</button><p><a href="#" data-act="ayuda">❓ Cómo funciona</a></p></div>`;
   if(!on)$('#demo').onclick=()=>{loadSample();setTree(parseGed(sampleGed()));start()};
 }
 async function init(){
