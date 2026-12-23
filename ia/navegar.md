@@ -15,6 +15,9 @@ Hoy el administrador te ha dado permiso para usar su Chrome. Tu trabajo es busca
 - Abre cada página en una pestaña nueva y ciérrala al terminar. No toques las pestañas que ya estuvieran abiertas.
 - Máximo 8 sitios y 40 páginas en total. Si algo va lento o se atasca, para y resume.
 
+## Qué buscar: el objetivo es reunir todo lo que exista de cada persona
+No buscas solo datos para el árbol. La familia quiere también **todos los documentos de las personas fallecidas**, aunque no cambien ninguna fecha: fotografías existentes, resultados y actas de competiciones o certámenes deportivos, prensa y hemeroteca donde se las mencione (noticias, esquelas, anuncios, listas de premiados o de funcionarios), boletines oficiales, expedientes académicos o militares, cartas, planos, padrones y registros. Un documento que solo menciona a la persona vale como propuesta `DOCUMENTO` igual que un acta: en `motivo` di qué dice de ella. Las mismas normas de identidad (homónimos → indicio), de personas fallecidas y de descarga valen para todos.
+
 ## Qué hacer
 0. Si te han llamado, haz la pasada aunque ya conste una de hoy en `Pistas.md`: el administrador lo ha pedido. No repitas las búsquedas ya anotadas en `Pistas.md` y en `chrome` de `fuentes.json`.
 1. Lee `arbol.ged`, `fuentes.json`, `indicios.json`, `Pistas.md`, `propuestas.json` y `rechazadas.json`, para no repetir lo ya hecho.
