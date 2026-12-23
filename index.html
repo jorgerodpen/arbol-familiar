@@ -1041,7 +1041,7 @@ function vInd(){
     return `<div class="sheet"><div style="font-size:18px">${esc(x.titulo)}${x.origen==='familia'?' <span class="chip" style="font-size:12px;cursor:default">pista de la familia</span>':''}</div>
       ${ps.length?`<div class="why">Personas: ${ps.map(id=>`<span class="chip" data-act="tperson" data-id="${id}">${esc(nm(id))}</span>`).join(' ')}</div>`:''}
       ${x.motivo?`<div class="why"><b>${x.origen==='familia'?'Lo que habéis visto:':'Por qué es un indicio:'}</b> ${esc(x.motivo)}</div>`:''}
-      ${x.falta?`<div class="why"><b>Qué lo demostraría:</b> ${esc(x.falta)}</div>`:''}
+      ${(x.hoja||[]).length?`<div class="why"><b>Hoja de ruta para demostrarlo:</b>${x.hoja.map(p=>{const e=p.estado||'pendiente',ic={pendiente:'○',sin_resultado:'✕',pedir:'✉',encontrado:'✓'}[e]||'○',tx={pendiente:'Por buscar',sin_resultado:'Sin resultado',pedir:'Hay que pedirlo al archivo',encontrado:'Encontrado'}[e]||'Por buscar';return `<div style="margin:6px 0 0 4px">${ic} ${esc(p.paso||'')}${p.donde?` <span class="sub">· ${esc(p.donde)}</span>`:''}<br><span class="sub">${tx}${p.ultima?' ('+esc(p.ultima)+')':''}${p.nota?': '+esc(p.nota):''}</span></div>`}).join('')}</div>`:x.falta?`<div class="why"><b>Qué lo demostraría:</b> ${esc(x.falta)}</div>`:''}
       ${x.cita?`<div class="why"><b>El documento dice:</b> <i>«${dud(esc(x.cita))}»</i></div>`:''}
       ${/^https?:\/\//.test(x.enlace||'')?`<div class="why"><b>Enlace de origen:</b> <a href="${esc(x.enlace)}" target="_blank" rel="noopener">Abrir en su web ↗</a></div>`:''}
       ${docChips(x.fuente,'isrc',i)}
