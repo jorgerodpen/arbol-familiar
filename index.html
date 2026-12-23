@@ -1015,7 +1015,7 @@ function vProp(){
     }
     else if(p.campo==='DOCUMENTO'){
       const u=/^https?:\/\//.test(p.url||'')?p.url:'',ids=(p.valor||p.persona||'').split(',').map(x=>x.trim()).filter(Boolean);
-      h=p.fuente?`Nuevo documento en vuestra carpeta: <b>${esc(p.titulo||'sin título')}</b>`:`Guardar el documento en línea <b>${esc(p.titulo||'sin título')}</b>${ids.length?' y vincularlo con '+ids.map(x=>`<b>${esc(S.indi[x]?nm(x):x)}</b>`).join(', '):''}`;
+      h=p.fuente?`He encontrado este documento que menciona a <b>${esc(p.menciona||ids.map(x=>S.indi[x]?nm(x):x).join(', ')||p.titulo||'una persona de la familia')}</b>: <i>${esc(p.titulo||dn)}</i>. ¿Quieres que lo analice?`:`Guardar el documento en línea <b>${esc(p.titulo||'sin título')}</b>${ids.length?' y vincularlo con '+ids.map(x=>`<b>${esc(S.indi[x]?nm(x):x)}</b>`).join(', '):''}`;
       b=`<div class="chg"><span class="new">${esc([p.tipo,p.fecha,p.institucion].filter(Boolean).join(' · '))}</span>${u?` <a href="${esc(u)}" target="_blank" rel="noopener">Abrir el documento en su web de origen ↗</a>`:''}</div>`;
       if((p.indicios||[]).length)b+=`<div class="why"><b>Si lo aceptáis, se apuntarán estos indicios</b> (cosas que sugiere pero no demuestra):<ul style="margin:6px 0 0 18px;padding:0">${p.indicios.map(x=>`<li>${esc(x.titulo)}</li>`).join('')}</ul></div>`;
     }
@@ -1028,7 +1028,7 @@ function vProp(){
     return `<div class="sheet"><div style="font-size:18px">${h}</div>${b}${p.motivo?`<div class="why"><b>Por qué:</b> ${esc(fd(p.motivo))}</div>`:''}${quote}${src}
       ${S.rej===i?`<label style="display:block;margin-top:10px;font-size:14px">Añadir contexto <span class="sub">(opcional: la IA lo leerá)</span></label><textarea id="rj" rows="3" placeholder="Ej.: Es otra persona con el mismo nombre; en la familia siempre se le llamó de otra forma…"></textarea>
       <button class="b" data-act="rechaza2" data-i="${i}">Rechazar</button><button class="b o" data-act="cancela">Cancelar</button>`
-      :`<button class="b" data-act="acepta" data-i="${i}">Aceptar</button><button class="b o" data-act="rechaza" data-i="${i}">Rechazar</button>`}</div>`;
+      :`<button class="b" data-act="acepta" data-i="${i}">${p.campo==='DOCUMENTO'&&p.fuente?'Sí, analizarlo':'Aceptar'}</button><button class="b o" data-act="rechaza" data-i="${i}">${p.campo==='DOCUMENTO'&&p.fuente?'No':'Rechazar'}</button>`}</div>`;
   };
   $('#stage').innerHTML=`<div class="col">${revHead()}<p class="sub">Cambios que sugiere la IA. No se cambia nada hasta que aceptes.</p>${S.prop.map(card).join('')||'<p class="sub">No hay propuestas pendientes.</p>'}</div>`;
 }
@@ -1050,6 +1050,8 @@ async function guardaOnline(p){
   S.dd[n]={fecha:p.fecha||'',lugar:'',comentario:`Fuente: ${p.institucion||'archivo oficial'} — ${u}`};await writeFile(S.dir,'docdatos.json',JSON.stringify(S.dd,null,1));
   return true;
 }
+/* un documento que la IA descargó espera la decisión de la familia: la IA no lo analiza hasta que se acepte */
+async function marcaDescarga(p,estado){if(!S.dir)return;const n=(p.fuente||'').split('/').pop(),L=await readJson('descargas.json',[]),e=L.find(x=>x.archivo===n);if(e){e.estado=estado;await writeFile(S.dir,'descargas.json',JSON.stringify(L,null,1))}}
 async function saveRv(){if(S.dir)await writeFile(S.dir,'revisado.json',JSON.stringify(S.rv||{},null,1))}
 async function saveFte(){if(S.dir)await writeFile(S.dir,'fuentes.json',JSON.stringify(S.fte||[],null,1))}
 async function saveInd(){if(S.dir)await writeFile(S.dir,'indicios.json',JSON.stringify(S.ind||[],null,1))}
@@ -1393,12 +1395,14 @@ document.addEventListener('click',async e=>{
               if(!S.dir)return toast('Para guardar documentos entra primero con Google');
               if(p.descargable===false||!await guardaOnline(p)){aIndicio(p);toast('No se puede descargar desde aquí: queda en Indicios, con el enlace para buscarlo')}
             }
+            if(p.fuente){await marcaDescarga(p,'aceptado');toast('¡Perfecto! En la próxima corrida de la IA lo analizo.')}
             for(const x of p.indicios||[])(S.ind=S.ind||[]).push({comentarios:[],...x,id:'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),fuente:x.fuente||p.fuente||'',estado:'abierto'});
             await saveInd();
           }
           else{if(!S.indi[p.persona])return toast('Esa persona ya no existe');applyField(p.persona,p.campo,p.valor,p.fuente);await save()}
           if(await scConfirma(p))await save();
         }
+        if(act==='rechaza2'&&p.campo==='DOCUMENTO'&&p.fuente)await marcaDescarga(p,'rechazado');
         if(act==='rechaza2'){const e=($('#rj')?.value||'').trim();(S.rech=S.rech||[]).push({...p,rechazada:new Date().toISOString().slice(0,10),...(e?{explicacion:e,revisada:false}:{})});await saveRech()}
         S.rej=null;S.prop.splice(i,1);await savePropuestas();return render();
       }finally{busy(false)}
