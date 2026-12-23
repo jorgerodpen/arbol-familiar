@@ -257,7 +257,11 @@ function decode(buf){
 const kid=(n,t)=>n.kids.find(k=>k.tag===t),kids=(n,t)=>n.kids.filter(k=>k.tag===t);
 const ptr=v=>(v||'').replace(/@/g,'');
 function get(n,p){let x=n;for(const t of p.split('.'))x=x&&kid(x,t);return x?.val||''}
-function set(n,p,v){let x=n;for(const t of p.split('.')){let k=kid(x,t);if(!k)x.kids.push(k={tag:t,val:'',kids:[]});x=k}x.val=v}
+/* un lugar se escribe siempre igual: si el árbol ya tiene «Municipio, Provincia, Comunidad, País» para ese lugar, se usa esa forma completa */
+function lugarFull(p){p=(p||'').trim();if(!p||typeof S==='undefined'||!S.indi)return p;const sg=x=>x.split(',').map(s=>norm(s.replace(/\(.*?\)/g,'').trim())).filter(Boolean),a=sg(p);let best=p;
+  for(const id in S.indi)for(const t of['BIRT','DEAT']){const v=get(S.indi[id],t+'.PLAC');if(!v)continue;const b=sg(v);if(b[0]===a[0]&&b.length>sg(best).length&&a.every(s=>b.includes(s)))best=v}
+  return best}
+function set(n,p,v){if(/PLAC$/.test(p))v=lugarFull(v);let x=n;for(const t of p.split('.')){let k=kid(x,t);if(!k)x.kids.push(k={tag:t,val:'',kids:[]});x=k}x.val=v}
 function index(){S.indi={};S.fam={};for(const r of S.recs){if(r.tag==='INDI')S.indi[r.xref]=r;if(r.tag==='FAM')S.fam[r.xref]=r}}
 
 
@@ -1452,8 +1456,8 @@ function sampleGed(){
   let t='0 HEAD\n1 CHAR UTF-8\n';
   for(const[i,g,s,x,b,bp,d,dp]of P){
     t+=`0 @I${i}@ INDI\n1 NAME ${g} /${s}/\n1 SEX ${x}\n`;
-    if(b)t+=`1 BIRT\n2 DATE ${b}\n${bp?`2 PLAC ${bp}\n`:''}`;
-    if(d)t+=`1 DEAT\n2 DATE ${d}\n${dp?`2 PLAC ${dp}\n`:''}`;
+    if(b)t+=`1 BIRT\n2 DATE ${b}\n${bp?`2 PLAC ${lugarFull(bp)}\n`:''}`;
+    if(d)t+=`1 DEAT\n2 DATE ${d}\n${dp?`2 PLAC ${lugarFull(dp)}\n`:''}`;
     F.forEach(([h,w,c],k)=>{if(c.includes(i))t+=`1 FAMC @F${k+1}@\n`;if(h===i||w===i)t+=`1 FAMS @F${k+1}@\n`});
   }
   F.forEach(([h,w,c],k)=>t+=`0 @F${k+1}@ FAM\n1 HUSB @I${h}@\n1 WIFE @I${w}@\n${c.map(x=>`1 CHIL @I${x}@\n`).join('')}`);
