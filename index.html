@@ -856,7 +856,7 @@ function agrupa(l){
 const plistHtml=ps=>`<div id="plist"><h2>Lugares <small class="sub">${ps.length}</small></h2>${ps.map((p,i)=>`<div class="frow" data-act="place" data-i="${i}"><div class="av">📍</div><div>${esc(p.name)}<small class="sub" style="display:block">${agrupa(p.l).length} hecho${agrupa(p.l).length>1?'s':''} · ${new Set(p.l.map(e=>e.id)).size} persona${new Set(p.l.map(e=>e.id)).size>1?'s':''}${locate(p.l[0].place)?'':' · sin localizar'}</small></div></div>`).join('')||'<p class="sub">Aún no hay lugares en el árbol.</p>'}</div>`;
 const lugaresData=()=>{
   const by={},ev=events().filter(e=>e.place);
-  /* «Plasenzuela», «Plasenzuela, Cáceres, España» y «Plasenzuela (Cáceres)» son el mismo lugar; solo se separan homónimos con provincias distintas */
+  /* «Villaverde», «Villaverde, Toledo, España» y «Villaverde (Toledo)» son el mismo lugar; solo se separan homónimos con provincias distintas */
   const sec=p=>{const x=segs(p.replace(/\(([^)]*)\)/,', $1'))[1];return x&&x!=='espana'?x:''},prov={};
   ev.forEach(e=>{const f=segs(e.place)[0],c=sec(e.place);if(c)(prov[f]??=new Set).add(c)});
   ev.forEach(e=>{const f=segs(e.place)[0]||norm(e.place),k=prov[f]?.size>1?f+'|'+sec(e.place):f,o=by[k]??={name:e.place.split(',')[0].replace(/\(.*?\)/g,'').trim(),l:[]};o.l.push(e);if(e.place.length>(o.best||'').length)o.best=e.place});
@@ -927,7 +927,7 @@ function vHuecos(){
       ${x.motivo?`<div class="why"><b>Por qué la IA no pudo:</b> ${esc(x.motivo)}</div>`:''}
       ${S.frj===i?`<label style="display:block;margin-top:10px;font-size:14px">¿Qué habéis encontrado? <span class="sub">(opcional; si había un documento, subidlo en Documentos)</span></label><textarea id="frj" rows="3" placeholder="Ej.: No hay nada de esos años / Hay un libro de 1850 a 1870, folio 45…"></textarea>
         <button class="b" data-act="fte2" data-i="${i}">Marcar como consultada</button><button class="b o" data-act="fcancela">Cancelar</button>`
-      :`${/^https?:\/\//.test(x.url||'')?`<a class="b" href="${esc(x.url)}" target="_blank" rel="noopener" style="display:inline-block;text-decoration:none;color:#fff">Abrir ↗</a>`:''}${/^[^@\s]+@[^@\s]+$/.test(x.correo||'')?`<a class="b" href="mailto:${esc(x.correo)}?subject=${encodeURIComponent(x.asunto||'')}&body=${encodeURIComponent(x.cuerpo||'')}" style="display:inline-block;text-decoration:none;color:#fff">Escribir al archivo ✉</a>`:''}<button class="b o" data-act="fte" data-i="${i}">Ya la he consultado</button>`}</div>`;
+      :`${/^https?:\/\//.test(x.url||'')?`<a class="b" href="${esc(x.url)}" target="_blank" rel="noopener" style="display:inline-block;text-decoration:none;color:#fff">Abrir ↗</a>`:''}${/^[^@\s]+@[^@\s]+$/.test(x.correo||'')?`<a class="b" href="https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(x.correo)}&su=${encodeURIComponent(x.asunto||'')}&body=${encodeURIComponent(x.cuerpo||'')}" target="_blank" rel="noopener" style="display:inline-block;text-decoration:none;color:#fff">Escribir con Gmail ✉</a><button class="b o" data-act="fcopia" data-i="${i}">Copiar el correo</button><a class="sub" href="mailto:${esc(x.correo)}?subject=${encodeURIComponent(x.asunto||'')}&body=${encodeURIComponent(x.cuerpo||'')}" style="font-size:13px;margin:0 8px">Abrir en mi programa de correo</a>`:''}<button class="b o" data-act="fpista" data-i="${i}">Guardar una pista</button><button class="b o" data-act="fte" data-i="${i}">Ya la he consultado</button>`}</div>`;
   $('#stage').innerHTML=`<div class="col">${revHead()}<p class="sub">Lo que conviene mirar: qué falta, qué no cuadra, qué puede estar repetido y qué fuentes podéis consultar vosotros.</p>
     ${ftp.length?`<h3>Fuentes por consultar (${ftp.length})</h3><p class="sub">Webs de archivos oficiales que la IA no pudo abrir o consultar por sí sola. Abrid el enlace, buscad vosotros y, si encontráis algo, subidlo en Documentos.</p>${ftp.map(fcard).join('')}`:''}
     ${av.length?`<h3>Fechas que no cuadran (${av.length})</h3><p class="sub">Puede ser un error al copiar un dato, o que de verdad sea así. Si está bien, pulsa «Está bien así» y no volverá a avisar.</p>`+av.slice(0,40).map(a=>`<div class="sheet">${esc(a.msg)}<br>${a.ids.map(id=>`<span class="chip" data-act="tperson" data-id="${id}">${esc(nm(id))} ${life(id)}</span>`).join(' ')}<br><button class="b o" data-act="avok" data-k="${esc(a.k)}">Está bien así</button></div>`).join(''):''}
@@ -997,9 +997,9 @@ function vInd(){
   const all=(S.ind||[]).map((x,i)=>[x,i]),ab=all.filter(([x])=>!x.estado||x.estado==='abierto'),cl=all.length-ab.length;
   const card=([x,i])=>{
     const dn=x.fuente?x.fuente.split('/').pop():'',doc=S.D.find(d=>d.name===dn),ps=(x.personas||[]).filter(id=>S.indi[id]),cm=x.comentarios||[];
-    return `<div class="sheet"><div style="font-size:18px">${esc(x.titulo)}</div>
+    return `<div class="sheet"><div style="font-size:18px">${esc(x.titulo)}${x.origen==='familia'?' <span class="chip" style="font-size:12px;cursor:default">pista de la familia</span>':''}</div>
       ${ps.length?`<div class="why">Personas: ${ps.map(id=>`<span class="chip" data-act="tperson" data-id="${id}">${esc(nm(id))}</span>`).join(' ')}</div>`:''}
-      ${x.motivo?`<div class="why"><b>Por qué es un indicio:</b> ${esc(x.motivo)}</div>`:''}
+      ${x.motivo?`<div class="why"><b>${x.origen==='familia'?'Lo que habéis visto:':'Por qué es un indicio:'}</b> ${esc(x.motivo)}</div>`:''}
       ${x.falta?`<div class="why"><b>Qué lo demostraría:</b> ${esc(x.falta)}</div>`:''}
       ${x.cita?`<div class="why"><b>El documento dice:</b> <i>«${dud(esc(x.cita))}»</i></div>`:''}
       ${/^https?:\/\//.test(x.enlace||'')?`<div class="why"><b>Enlace de origen:</b> <a href="${esc(x.enlace)}" target="_blank" rel="noopener">Abrir en su web ↗</a></div>`:''}
@@ -1009,7 +1009,15 @@ function vInd(){
       ${S.irj===i?`<label style="display:block;margin-top:10px;font-size:14px">Tu comentario <span class="sub">(lo que sepáis o recordéis; la IA lo tomará como una pista, no como una prueba)</span></label><textarea id="irj" rows="3"></textarea>
         <button class="b" data-act="icom2" data-i="${i}">Guardar comentario</button><button class="b o" data-act="icancela">Cancelar</button>`
       :`<button class="b o" data-act="icom" data-i="${i}">Añadir un comentario</button>`}</div>`};
-  $('#stage').innerHTML=`<div class="col">${revHead()}<p class="sub">Cosas que parecen posibles pero que ningún documento demuestra todavía. No se pueden aceptar ni rechazar: aquí solo se pueden añadir comentarios (algo que sepáis, recordéis o hayáis visto). La IA los tendrá en cuenta y, solo si encuentra una prueba en un documento, lo convertirá en una propuesta que podréis revisar.</p>${ab.map(card).join('')||'<p class="sub">No hay indicios abiertos.</p>'}${cl?`<p class="sub">${cl} indicio(s) ya resuelto(s): llegó el documento, pasaron a propuestas o los desmintió un documento.</p>`:''}</div>`;
+  const np=S.npista,form=np?`<div class="sheet"><div style="font-size:18px">Nueva pista</div>
+      <p class="sub" style="margin:4px 0 8px">Algo que habéis visto en una página (aunque sea un árbol de otra web, o una que la IA no puede abrir) y que puede ayudar a encontrar documentos oficiales. La IA no entrará en esa web: usará lo que escribáis como punto de partida. Si allí hay documentos, descargadlos y subidlos en Documentos.</p>
+      <label style="display:block;font-size:14px">¿Qué habéis visto?</label><input id="np_t" value="${esc(np.titulo||'')}" placeholder="Ej.: Aparece un «Mario Vega» nacido en 1830 que podría ser el padre de Antonio" style="width:100%">
+      <label style="display:block;font-size:14px;margin-top:8px">Más detalle <span class="sub">(fechas, lugares, nombres de padres, quién lo subió…)</span></label><textarea id="np_n" rows="3">${esc(np.nota||'')}</textarea>
+      <label style="display:block;font-size:14px;margin-top:8px">Enlace <span class="sub">(opcional)</span></label><input id="np_u" value="${esc(np.url||'')}" placeholder="https://…" style="width:100%">
+      <label style="display:block;font-size:14px;margin-top:8px">Persona del árbol relacionada <span class="sub">(opcional)</span></label><input id="np_p" list="np_l" placeholder="Empieza a escribir un nombre" style="width:100%"><datalist id="np_l">${Object.keys(S.indi).map(id=>`<option value="${esc(nm(id))}">`).join('')}</datalist>
+      <div style="margin-top:10px"><button class="b" data-act="npista2">Guardar pista</button><button class="b o" data-act="ncancela">Cancelar</button></div></div>`
+    :`<button class="b" data-act="npista" style="margin:4px 0 6px">＋ Añadir una pista</button>`;
+  $('#stage').innerHTML=`<div class="col">${revHead()}${form}<p class="sub">Cosas que parecen posibles pero que ningún documento demuestra todavía. No se pueden aceptar ni rechazar: aquí solo se pueden añadir comentarios (algo que sepáis, recordéis o hayáis visto). La IA los tendrá en cuenta y, solo si encuentra una prueba en un documento, lo convertirá en una propuesta que podréis revisar.</p>${ab.map(card).join('')||'<p class="sub">No hay indicios abiertos.</p>'}${cl?`<p class="sub">${cl} indicio(s) ya resuelto(s): llegó el documento, pasaron a propuestas o los desmintió un documento.</p>`:''}</div>`;
 }
 async function saveRech(){if(S.dir)await writeFile(S.dir,'rechazadas.json',JSON.stringify(S.rech||[],null,1))}
 async function savePropuestas(){if(S.dir)await writeFile(S.dir,'propuestas.json',JSON.stringify(S.prop,null,1))}
@@ -1209,6 +1217,7 @@ document.addEventListener('click',async e=>{
     }
     if(act==='fte'){S.frj=i;render();return setTimeout(()=>$('#frj')?.focus(),0)}
     if(act==='fcancela'){S.frj=null;return render()}
+    if(act==='fcopia'){const x=S.fte[i],txt='Para: '+x.correo+'\nAsunto: '+(x.asunto||'')+'\n\n'+(x.cuerpo||'');try{await navigator.clipboard.writeText(txt);toast('Copiado: pegadlo en un correo nuevo')}catch{toast('No he podido copiarlo; usa el botón de Gmail')}return}
     if(act==='fte2'){
       const e=($('#frj')?.value||'').trim();busy('Guardando…');
       try{const x=S.fte[i];x.estado='consultada';x.fecha=new Date().toISOString().slice(0,10);if(e){x.nota=e;x.revisada=false}S.frj=null;await saveFte();return render()}finally{busy(false)}
@@ -1255,6 +1264,16 @@ document.addEventListener('click',async e=>{
     if(act==='isrc'){const x=S.ind[i],k=S.D.findIndex(d=>d.name===x.fuente.split('/').pop());return k>=0?openDoc(k,{cita:x.cita}):toast('No encuentro ese documento')}
     if(act==='icom'){S.irj=i;render();return setTimeout(()=>$('#irj')?.focus(),0)}
     if(act==='icancela'){S.irj=null;return render()}
+    if(act==='npista'){S.npista={};render();return setTimeout(()=>$('#np_t')?.focus(),0)}
+    if(act==='ncancela'){S.npista=null;return render()}
+    if(act==='fpista'){const x=S.fte[i];S.npista={url:/^https?:\/\//.test(x.url||'')?x.url:'',persona:(x.personas||[])[0]};S.view='ind';return render()}
+    if(act==='npista2'){
+      const t=($('#np_t')?.value||'').trim(),n=($('#np_n')?.value||'').trim(),u=($('#np_u')?.value||'').trim(),pn=($('#np_p')?.value||'').trim().toLowerCase();
+      if(!t)return toast('Escribe qué habéis visto');
+      const id=Object.keys(S.indi).find(k=>nm(k).toLowerCase()===pn)||(!pn&&S.npista?.persona)||'';
+      busy('Guardando…');
+      try{(S.ind=S.ind||[]).push({id:'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,4),personas:id?[id]:[],titulo:t,motivo:n+(pn&&!id?(n?'\n':'')+'Persona mencionada: '+$('#np_p').value.trim():''),enlace:/^https?:\/\//.test(u)?u:'',tipo:'pista',origen:'familia',fecha:new Date().toISOString().slice(0,10),comentarios:[],estado:'abierto'});S.npista=null;await saveInd();toast('Pista guardada');return render()}finally{busy(false)}
+    }
     if(act==='icom2'){
       const e=($('#irj')?.value||'').trim();if(!e){S.irj=null;return render()}
       busy('Guardando…');
