@@ -30,6 +30,7 @@ button{font:inherit;color:inherit;cursor:pointer;background:none;border:0}
 #pop{position:fixed;background:#fff;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.25);max-height:320px;overflow:auto;z-index:100;display:none;color:var(--ink)}
 #pop div{padding:8px 14px;cursor:pointer}#pop div:hover{background:#f3f0e9}#pop small{color:var(--mute);display:block;font-size:13px}
 .bad circle{fill:#fff;stroke:#b9a578;stroke-width:1.2;cursor:pointer}.bad text{font:600 10px system-ui;fill:#6a5f48;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+#bpr.on{background:#2f2a1f;color:#fff}
 #stage.fan{padding:0;overflow:hidden;cursor:grab}
 #stage.map{padding:0;overflow:hidden;cursor:grab;background:#e4ecef}
 .land{fill:#f7f4ec;stroke:#cdc6b2;stroke-width:.8;vector-effect:non-scaling-stroke}
@@ -155,7 +156,7 @@ label{font-size:14px;color:var(--mute);display:block}
 <nav id="nav" class="pill">
   <button data-view="arbol">Árbol</button><button data-view="docs">Documentos <span id="nEnt"></span></button><button data-view="lugares">Lugares</button><button data-view="time">Cronología</button><button data-view="prog">Progreso</button><button id="nvRev" data-view="prop">Revisar <span id="nRev"></span></button>
 </nav>
-<div id="ctl" class="pill"><select id="gens"></select><button data-act="zout">−</button><span id="zp">100%</span><button data-act="zin">+</button></div>
+<div id="ctl" class="pill"><select id="gens"></select><button data-act="zout">−</button><span id="zp">100%</span><button data-act="zin">+</button><button data-act="pruebas" id="bpr" title="Aclara las casillas que aún no tienen documento vinculado">Pruebas</button></div>
 <div id="viewer"><div id="vm"></div><div id="vs"></div></div>
 <div id="toast"></div>
 <input id="fImp" type="file" accept=".ged,.gedcom" multiple hidden>
@@ -466,6 +467,14 @@ function avisos(){
         else if(min>(fem?55:80))add('mayor',[id,p],`${nm(p)} tendría al menos ${min} años al nacer ${nm(id)}.`)}
       if(b&&pd&&pd[1]+(fem?0:1)<b[0])add('postumo',[id,p],`${nm(id)} nació después de morir ${rel}, ${nm(p)}.`)}
   }
+  /* hermanos de la misma madre con menos de 9 meses entre sus nacimientos (solo con fecha completa; los mellizos comparten día) */
+  const full=d=>{const m=(d||'').match(/^(\d{1,2}) ([A-Z]{3}) (\d{4})$/);return m&&MK.includes(m[2])?Date.UTC(+m[3],MK.indexOf(m[2]),+m[1]):null};
+  for(const m in S.indi){if(get(S.indi[m],'SEX')!=='F')continue;
+    const hs=children(m).map(c=>[c,full(get(S.indi[c],'BIRT.DATE'))]).filter(x=>x[1]!==null).sort((x,y)=>x[1]-y[1]);
+    for(let i=1;i<hs.length;i++){const dias=(hs[i][1]-hs[i-1][1])/864e5;if(dias>=3&&dias<270)add('hermanos',[hs[i-1][0],hs[i][0]],`${nm(hs[i-1][0])} y ${nm(hs[i][0])}, hijos de ${nm(m)}, nacieron con solo ${Math.round(dias)} días de diferencia.`)}}
+  /* nuevo matrimonio antes de morir el cónyuge anterior */
+  for(const id in S.indi){const fs=fams(id).map(f=>({f,y:yrange(get(f,'MARR.DATE')||''),sp:ptr(get(f,'HUSB'))===id?ptr(get(f,'WIFE')):ptr(get(f,'HUSB'))})).filter(x=>x.y&&x.sp&&S.indi[x.sp]).sort((x,y)=>x.y[0]-y.y[0]);
+    for(let i=1;i<fs.length;i++){const prev=R(fs[i-1].sp,'DEAT.DATE');if(prev&&fs[i].y[1]<prev[0]&&fs[i].y[0]<fs[i].y[1]+1)add('remarriage',[id,fs[i-1].sp],`${nm(id)} se casa de nuevo (${fs[i].y[0]}) antes de morir su cónyuge anterior, ${nm(fs[i-1].sp)} (${prev[0]}).`)}}
   return out;
 }
 /* cuánto falta: por generación de antepasados de la persona raíz */
@@ -491,6 +500,8 @@ function loose(){
 const split=id=>{const v=get(S.indi[id],'NAME'),m=v.match(/^(.*?)\s*\/(.*?)\/\s*(.*)$/);return m?[m[1].trim(),m[2].trim()]:[v,'']};
 /* «sin confirmar»: lo que viene de un indicio y aún no tiene documento oficial. Se marca con * y se explica en la ficha */
 const scMarks=id=>(S.indi[id]?.kids||[]).filter(k=>k.tag==='_SINCONF'),tentP=id=>scMarks(id).some(k=>k.val==='PERSONA'),tentF=(id,c)=>scMarks(id).some(k=>k.val===c);
+/* nivel de prueba de una persona (se calcula, no se guarda): sin confirmar < solo testimonio de la familia < documentada */
+const nivel=id=>tentP(id)?0:(S.D||[]).some(d=>(d.ids||[]).includes(id))?2:1,NIVEL=['Sin confirmar (viene de un indicio)','Sin documento: solo consta por la familia','Con documento vinculado'];
 const nm=id=>{const[g,s]=split(id);return ([g,s].filter(Boolean).join(' ')||'(sin nombre)')+(tentP(id)?' *':'')};
 const short=id=>{const[g,s]=split(id);return ([g,s.split(' ')[0]].filter(Boolean).join(' ')||'¿?')+(tentP(id)?' *':'')};
 const ini=id=>{const[g,s]=split(id);return ((g[0]||'')+(s[0]||'')).toUpperCase()||'?'};
@@ -732,7 +743,7 @@ function fanSvg(){
     const n=1<<(g-1),a1=-SPAN/2+SPAN*k/n,a2=a1+SPAN/n,am=(a1+a2)/2;
     const r1=R0+(g-2)*RW,r2=r1+RW,rm=(r1+r2)/2,aw=(a2-a1)*Math.PI/180*rm;
     const q=Math.min(3,Math.floor((am+SPAN/2)/(SPAN/4))),col=g===2?'#ebe5d8':QC[q];
-    out+=`<g class="sec ${id===S.sel?'sel':''}" data-id="${id}"><title>${esc(nm(id))} ${life(id)}</title><path d="${sector(r1,r2,a1,a2)}" fill="${col}" fill-opacity="${Math.max(.45,.95-.08*g)}"/></g>`;
+    out+=`<g class="sec ${id===S.sel?'sel':''}" data-id="${id}"><title>${esc(nm(id))} ${life(id)} · ${NIVEL[nivel(id)]}</title><path d="${sector(r1,r2,a1,a2)}" fill="${col}" fill-opacity="${S.pruebas&&nivel(id)<2?.18:Math.max(.45,.95-.08*g)}"${S.pruebas&&nivel(id)<2?' stroke="#c2410c" stroke-dasharray="3 3" stroke-width="1"':''}/></g>`;
     /* el texto va aparte y encaja en la casilla: se prueba con 3 líneas, 2 líneas o 1 */
     const[gv,sv]=split(id),ws=gv.split(' ').filter(Boolean),w2=sv.split(' ')[0]||'',yl=life(id),w1=ws[0]||'';
     const fit=len=>Math.min(13,(RW-16)/(.56*Math.max(len,1)));
@@ -1092,7 +1103,7 @@ async function renderPanel(){
     <label>Añadir una nota</label><textarea id="e5" rows="3" style="width:100%;border:1px solid var(--line);border-radius:12px;padding:8px;font:inherit"></textarea>
     <button class="b" data-act="guardar">Guardar</button>
     <p style="margin-top:22px"><button class="b o" data-act="borrar" style="color:#a33">Borrar a ${esc(nm(id))}</button></p>`;
-  el.innerHTML=`<div class="ph"><div class="av">${ini(id)}</div><div><h2>${esc(nm(id))}</h2><small>${life(id)}</small>${(e=>[e.nac,e.def].filter(Boolean).map(t=>`<div class="est" title="Estimación orientativa, no consta en ningún documento ni se guarda en el árbol">≈ ${esc(t)}</div>`).join(''))(estimar(id))}</div><button class="x" data-act="cerrar">✕</button></div>
+  el.innerHTML=`<div class="ph"><div class="av">${ini(id)}</div><div><h2>${esc(nm(id))}</h2><small>${life(id)}</small><div class="est" style="font-style:normal" title="Cuántas pruebas respaldan a esta persona">${nivel(id)===2?'● ':nivel(id)===1?'○ ':'* '}${esc(NIVEL[nivel(id)])}</div>${(e=>[e.nac,e.def].filter(Boolean).map(t=>`<div class="est" title="Estimación orientativa, no consta en ningún documento ni se guarda en el árbol">≈ ${esc(t)}</div>`).join(''))(estimar(id))}</div><button class="x" data-act="cerrar">✕</button></div>
     ${scHtml(id)}<div class="tabs">${TABS.map(([k,t])=>`<button class="${k===S.tab?'on':''}" data-tab="${k}">${t}</button>`).join('')}</div><div class="pb">${body}</div>`;
   thumbs();
 }
@@ -1214,6 +1225,7 @@ document.addEventListener('click',async e=>{
     if(act==='drive'||act==='entrar')return openDrive().catch(e=>toast(e.message));
     if(act==='cerrar'){S.sel=null;S.place=null;return render()}
     if(act==='zin')return S.lmap&&S.view==='lugares'?S.lmap.zoomIn():zoomAt(1.25,innerWidth/2,innerHeight/2);
+    if(act==='pruebas'){S.pruebas=!S.pruebas;a.classList.toggle('on',S.pruebas);return render()}
     if(act==='zout')return S.lmap&&S.view==='lugares'?S.lmap.zoomOut():zoomAt(.8,innerWidth/2,innerHeight/2);
     if(act==='exportar'){const u=URL.createObjectURL(new Blob([exportText()],{type:'text/plain'})),l=document.createElement('a');l.href=u;l.download='arbol.ged';l.click();return}
     if(act==='raiz'){setRoot(S.sel);S.view='arbol';return render()}
