@@ -30,7 +30,7 @@ button{font:inherit;color:inherit;cursor:pointer;background:none;border:0}
 #pop{position:fixed;background:#fff;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.25);max-height:320px;overflow:auto;z-index:100;display:none;color:var(--ink)}
 #pop div{padding:8px 14px;cursor:pointer}#pop div:hover{background:#f3f0e9}#pop small{color:var(--mute);display:block;font-size:13px}
 .bad circle{fill:#fff;stroke:#b9a578;stroke-width:1.2;cursor:pointer}.bad text{font:600 10px system-ui;fill:#6a5f48;text-anchor:middle;dominant-baseline:central;pointer-events:none}
-#bpr{position:fixed;right:16px;bottom:72px;z-index:20;display:none;padding:7px 14px;font:inherit;font-size:13px;cursor:pointer}#bpr.on{background:#2f2a1f;color:#fff}
+#bpr{position:fixed;left:16px;bottom:72px;z-index:20;display:none;padding:7px 14px;font:inherit;font-size:13px;cursor:pointer}#bpr.on{background:#2f2a1f;color:#fff}
 #stage.fan{padding:0;overflow:hidden;cursor:grab}
 #stage.map{padding:0;overflow:hidden;cursor:grab;background:#e4ecef}
 .land{fill:#f7f4ec;stroke:#cdc6b2;stroke-width:.8;vector-effect:non-scaling-stroke}
@@ -95,7 +95,7 @@ label{font-size:14px;color:var(--mute);display:block}
 .sheet{background:rgba(255,255,255,.7);border:1px solid var(--line);border-radius:18px;padding:14px 18px;margin:10px 0}
 .big{max-width:520px;margin:12vh auto;text-align:center}
 .big .logo{display:inline-block;margin-bottom:12px}
-.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:18px;max-width:1200px;margin:0 auto}
+.gal{display:grid;grid-template-columns:repeat(5,1fr);gap:18px;max-width:1200px;margin:0 auto}@media(max-width:1000px){.gal{grid-template-columns:repeat(3,1fr)}}@media(max-width:560px){.gal{grid-template-columns:repeat(2,1fr);gap:12px}}
 .tile{cursor:pointer}.tile .th{height:200px;border-radius:12px;background:#fff;border:1px solid var(--line);display:grid;place-items:center;overflow:hidden;color:var(--mute);font-size:13px;padding:6px;text-align:center;word-break:break-all}
 .tile .th img{width:100%;height:100%;object-fit:contain}.th canvas{width:100%;height:100%;object-fit:contain}
 .pdfp{width:100%;max-height:calc(100vh - 170px);overflow:auto;display:flex;flex-direction:column;align-items:center;gap:10px;color:#8d887b}.pdfp canvas{max-width:100%;height:auto;background:#fff;box-shadow:0 8px 40px #000a}.tile small{color:var(--mute);display:block;margin-top:4px}
@@ -135,8 +135,12 @@ label{font-size:14px;color:var(--mute);display:block}
 .chg{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0;font-size:17px}
 .chg .old{color:var(--mute)}.chg .new{background:#e4f0e2;padding:2px 12px;border-radius:8px;font-weight:600}
 .why{color:#4a463c;font-size:15px;margin:6px 0}
-@media(max-width:700px){#top{top:10px;left:10px;right:10px;gap:6px}.logo{font-size:17px;padding:6px 12px}#banner,#rev,#top .sp{display:none}#qw{flex:1;min-width:0;padding:4px 10px}#q{width:100%;min-width:0}.round{width:36px;height:36px;flex:none}#trail{top:58px;left:10px;max-width:calc(100vw - 20px)}#nav{left:10px;bottom:10px;max-width:calc(100vw - 20px)}#nav button{padding:7px 10px;font-size:14px}#ctl{right:auto;left:10px;bottom:62px}#bpr{right:auto;left:10px;bottom:112px}#menu{position:fixed;top:56px;right:10px;left:10px;min-width:0}#pmenu{max-width:calc(100vw - 20px)}#panel{z-index:25;top:auto;left:10px;right:10px;bottom:62px;width:auto;max-height:62vh;max-width:none}#stage{padding:100px 12px 110px}#plist{top:auto;left:10px;right:10px;width:auto;bottom:108px;max-height:28vh;border-radius:18px}#plist h2{font-size:20px;margin:.2em 0}body:has(#panel.on) #plist{display:none}.gal{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}input,select,textarea{font-size:16px!important}#viewer{grid-template-rows:minmax(0,1fr) auto}#vm{padding:44px 8px 70px}#vm .ar{padding:8px}#vm .n{left:12px;top:14px}#vs{margin:6px;padding:14px;max-height:42vh}h1{font-size:28px!important}}
-@media(max-width:800px){#viewer{grid-template-columns:1fr}#vs{max-height:40vh}#vm{padding:44px 12px 84px}#vm .imgw img{max-height:calc(60vh - 128px)}.pdfp{max-height:calc(60vh - 128px)}#panel{width:calc(100vw - 32px)}}
+@media(max-width:1100px){#ctl{right:auto;left:16px;bottom:72px}#bpr{bottom:120px}}
+@media(max-width:700px){#top{top:10px;left:10px;right:10px;gap:6px}.logo{font-size:17px;padding:6px 12px}#banner,#rev,#top .sp{display:none}#qw{flex:1;min-width:0;padding:4px 10px}#q{width:100%;min-width:0}.round{width:36px;height:36px;flex:none}#trail{top:58px;left:10px;max-width:calc(100vw - 20px)}#nav{left:10px;bottom:10px;max-width:calc(100vw - 20px)}#nav button{padding:7px 10px;font-size:14px}#ctl{right:auto;left:10px;bottom:62px}#bpr{left:10px;bottom:112px}#menu{position:fixed;top:56px;right:10px;left:10px;min-width:0}#pmenu{max-width:calc(100vw - 20px)}#panel{z-index:25;top:auto;left:10px;right:10px;bottom:62px;width:auto;max-height:62vh;max-width:none}#stage{padding:100px 12px 110px}#plist{top:auto;left:10px;right:10px;width:auto;bottom:108px;max-height:28vh;border-radius:18px}#plist h2{font-size:20px;margin:.2em 0}body:has(#panel.on) #plist{display:none}.gal{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}input,select,textarea{font-size:16px!important}#viewer{grid-template-rows:minmax(0,1fr) auto}#vm{padding:44px 8px 70px}#vm .ar{padding:8px}#vm .n{left:12px;top:14px}#vs{margin:6px;padding:14px;max-height:42vh}h1{font-size:28px!important}}
+@media(max-width:800px){#viewer{grid-template-columns:1fr}#vs{max-height:40vh}#vm{padding:44px 12px 84px}#vm .imgw img{max-height:calc(60vh - 128px)}.pdfp{max-height:calc(60vh - 128px)}}
+@media(max-width:900px){#panel{top:90px}}
+@media(max-width:600px){#panel{width:calc(100vw - 32px)}}
+@media(max-width:700px){body:has(#panel.on) #ctl,body:has(#panel.on) #bpr{display:none!important}}
 </style>
 </head>
 <body>
@@ -820,7 +824,7 @@ function dGrid(){
   const items=S.D.map((d,i)=>({d,i})).filter(({d})=>
     (f==='todos'||(f==='vinc')===!!pids(d).length)&&(!S.dperson||d.ids.includes(S.dperson))&&
     (!q||norm(d.name+' '+d.title+' '+pids(d).map(nm).join(' ')).includes(q)));
-  const PS=24,np=Math.max(1,Math.ceil(items.length/PS));S.dpage=Math.min(S.dpage||0,np-1);
+  const PS=30,np=Math.max(1,Math.ceil(items.length/PS));S.dpage=Math.min(S.dpage||0,np-1);
   const pg=items.slice(S.dpage*PS,S.dpage*PS+PS),pager=np>1?`<div class="pager"><button class="b o" data-act="dpage" data-p="${S.dpage-1}" ${S.dpage?'':'disabled'}>‹ Anterior</button><span class="sub">Página ${S.dpage+1} de ${np} · ${items.length} documentos</span><button class="b o" data-act="dpage" data-p="${S.dpage+1}" ${S.dpage<np-1?'':'disabled'}>Siguiente ›</button></div>`:'';
   if(!items.length)return `<p class="sub">${!S.dir&&!S.sample?'Entra primero con Google para guardar documentos.':'No hay documentos con estos filtros.'}</p>`;
   if(f==='sinv')return pg.map(({d,i})=>`<div class="sheet" style="overflow:hidden"><div class="th" data-th="${esc(d.name)}" style="width:84px;height:100px;float:right;margin-left:10px"></div><b>${esc(d.title||d.name)}</b><small class="sub" style="display:block">${esc(d.name)}</small>${quien(d)?`<small class="sub" style="display:block">${esc(quien(d))}</small>`:''}<div style="margin-top:6px">${(S.stage[d.name]||[]).map(x=>`<span class="chip">${esc(nm(x))} <span data-act="unstage" data-i="${i}" data-p="${x}" title="Quitar">✕</span></span>`).join('')}</div><div style="display:flex;gap:8px;margin-top:8px;max-width:560px;flex-wrap:wrap"><input type="text" class="pp-input" placeholder="${(S.stage[d.name]||[]).length?'Añadir otra persona…':'¿A quién menciona? Puedes elegir varias'}" id="asg${i}" style="margin:0;flex:1;min-width:180px"><button class="b" data-act="archivar" data-i="${i}">Vincular${(S.stage[d.name]||[]).length?' ('+S.stage[d.name].length+')':''}</button><button class="b o" data-act="vopen" data-i="${i}">Abrir</button></div></div>`).join('')+pager;
