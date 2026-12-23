@@ -424,7 +424,7 @@ function dupCandidates(){
 function estimar(id){
   const y2=r=>r[0]===r[1]?r[0]:r[0]+'–'+r[1];
   const n=S.indi[id],R=(i,t)=>yrange(get(S.indi[i],t)||''),F=x=>Math.abs(x)<1e8,sex=get(n,'SEX'),out={};
-  const edad=f=>f?[15,50]:[16,65],hijo=c=>get(S.indi[c],'SEX')==='F'?'su hija':get(S.indi[c],'SEX')==='M'?'su hijo':'su hijo/a',hoy=new Date().getFullYear();
+  const edad=f=>f?[12,55]:[14,75],hijo=c=>get(S.indi[c],'SEX')==='F'?'su hija':get(S.indi[c],'SEX')==='M'?'su hijo':'su hijo/a',hoy=new Date().getFullYear();
   const rango=(lo,hi,pre)=>F(lo)&&F(hi)?`${pre} entre ${lo} y ${hi}`:F(lo)?`${pre} después de ${lo}`:F(hi)?`${pre} antes de ${hi}`:'';
   if(!get(n,'BIRT.DATE')){
     let lo=-1e9,hi=1e9,wl='',wh='';
@@ -434,7 +434,7 @@ function estimar(id){
       if(pb&&F(pb[1])&&pb[1]+b<hi){hi=pb[1]+b;wh=`${rel} (n. ${y2(pb)})`}
       if(pd&&F(pd[1])&&pd[1]+(f?0:1)<hi){hi=pd[1]+(f?0:1);wh=`${rel} (m. ${pd[1]})`}
     }
-    const[a,b]=sex==='F'?[15,50]:sex==='M'?[16,65]:[15,65];
+    const[a,b]=sex==='F'?[12,55]:sex==='M'?[14,75]:[12,75];
     for(const c of children(id)){const cb=R(c,'BIRT.DATE');if(!cb)continue;
       if(F(cb[1])&&cb[1]-b>lo){lo=cb[1]-b;wl=`${hijo(c)} ${nm(c)} (n. ${y2(cb)})`}
       if(F(cb[0])&&cb[0]-a<hi){hi=cb[0]-a;wh=`${hijo(c)} ${nm(c)} (n. ${y2(cb)})`}}
