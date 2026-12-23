@@ -30,7 +30,7 @@ button{font:inherit;color:inherit;cursor:pointer;background:none;border:0}
 #pop{position:fixed;background:#fff;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.25);max-height:320px;overflow:auto;z-index:100;display:none;color:var(--ink)}
 #pop div{padding:8px 14px;cursor:pointer}#pop div:hover{background:#f3f0e9}#pop small{color:var(--mute);display:block;font-size:13px}
 .bad circle{fill:#fff;stroke:#b9a578;stroke-width:1.2;cursor:pointer}.bad text{font:600 10px system-ui;fill:#6a5f48;text-anchor:middle;dominant-baseline:central;pointer-events:none}
-#bpr{position:fixed;left:16px;bottom:72px;z-index:20;display:none;padding:7px 14px;font:inherit;font-size:13px;cursor:pointer}#bpr.on{background:#2f2a1f;color:#fff}
+#mas{position:fixed;left:16px;bottom:64px;z-index:22;display:none;flex-direction:column;padding:6px;min-width:240px}#mas button{text-align:left;padding:9px 14px;border-radius:12px;font-size:15px;color:#4a463c}#mas button:hover{background:rgba(0,0,0,.05)}
 #stage.fan{padding:0;overflow:hidden;cursor:grab}
 #stage.map{padding:0;overflow:hidden;cursor:grab;background:#e4ecef}
 .land{fill:#f7f4ec;stroke:#cdc6b2;stroke-width:.8;vector-effect:non-scaling-stroke}
@@ -73,9 +73,8 @@ mark{background:#f2c14e;color:#111;border-radius:3px;padding:0 2px}
 .ph h2{font:500 24px var(--serif);margin:0;line-height:1.15}.ph small{color:var(--mute)}
 .est{font-size:12px;color:var(--mute);font-style:italic;margin-top:2px}
 .ph .x{margin-left:auto;font-size:20px;color:var(--mute);width:32px;height:32px;border-radius:50%}
-.tabs{display:flex;gap:2px;margin:6px 18px 8px;background:#f1eee6;border-radius:999px;padding:3px;position:sticky;top:76px;z-index:2}
-.tabs button{flex:1;padding:5px 4px;border-radius:999px;font-size:14px;color:var(--mute)}
-.tabs button.on{background:#fff;color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.ib{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0 10px}.ib th{text-align:left;font-weight:600;color:var(--mute);width:92px;vertical-align:top;padding:7px 8px 7px 0;border-top:1px solid #eee}.ib td{padding:7px 0;border-top:1px solid #eee}.fl{cursor:pointer;display:inline-block}.fl:hover{text-decoration:underline}.fl small{color:var(--mute)}
+.pb details{margin-top:16px;border-top:1px solid #eee;padding-top:8px}.pb summary{cursor:pointer;color:var(--mute);font-size:14px;padding:6px 0}
 .pb{padding:6px 20px 24px}
 .ev{display:flex;gap:10px;padding:14px 0;border-bottom:1px solid #eee}
 .ev small{color:var(--mute);display:block}.ev h4{font:600 17px var(--serif);margin:2px 0}.ev p{margin:2px 0;color:#4a463c;font-size:15px}
@@ -135,12 +134,12 @@ label{font-size:14px;color:var(--mute);display:block}
 .chg{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0;font-size:17px}
 .chg .old{color:var(--mute)}.chg .new{background:#e4f0e2;padding:2px 12px;border-radius:8px;font-weight:600}
 .why{color:#4a463c;font-size:15px;margin:6px 0}
-@media(max-width:1100px){#ctl{right:auto;left:16px;bottom:72px}#bpr{bottom:120px}}
-@media(max-width:700px){#top{top:10px;left:10px;right:10px;gap:6px}.logo{font-size:17px;padding:6px 12px}#banner,#rev,#top .sp{display:none}#qw{flex:1;min-width:0;padding:4px 10px}#q{width:100%;min-width:0}.round{width:36px;height:36px;flex:none}#trail{top:58px;left:10px;max-width:calc(100vw - 20px)}#nav{left:10px;bottom:10px;max-width:calc(100vw - 20px)}#nav button{padding:7px 10px;font-size:14px}#ctl{right:auto;left:10px;bottom:62px}#bpr{left:10px;bottom:112px}#menu{position:fixed;top:56px;right:10px;left:10px;min-width:0}#pmenu{max-width:calc(100vw - 20px)}#panel{z-index:25;top:auto;left:10px;right:10px;bottom:62px;width:auto;max-height:62vh;max-width:none}#stage{padding:100px 12px 110px}#plist{top:auto;left:10px;right:10px;width:auto;bottom:108px;max-height:28vh;border-radius:18px}#plist h2{font-size:20px;margin:.2em 0}body:has(#panel.on) #plist{display:none}.gal{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}input,select,textarea{font-size:16px!important}#viewer{grid-template-rows:minmax(0,1fr) auto}#vm{padding:44px 8px 70px}#vm .ar{padding:8px}#vm .n{left:12px;top:14px}#vs{margin:6px;padding:14px;max-height:42vh}h1{font-size:28px!important}}
+@media(max-width:1100px){#ctl{right:auto;left:16px;bottom:72px}}
+@media(max-width:700px){#top{top:10px;left:10px;right:10px;gap:6px}.logo{font-size:17px;padding:6px 12px}#banner,#rev,#top .sp{display:none}#qw{flex:1;min-width:0;padding:4px 10px}#q{width:100%;min-width:0}.round{width:36px;height:36px;flex:none}#trail{top:58px;left:10px;max-width:calc(100vw - 20px)}#nav{left:10px;bottom:10px;max-width:calc(100vw - 20px)}#nav button{padding:7px 10px;font-size:14px}#ctl{right:auto;left:10px;bottom:62px}#menu{position:fixed;top:56px;right:10px;left:10px;min-width:0}#pmenu{max-width:calc(100vw - 20px)}#panel{z-index:25;top:auto;left:10px;right:10px;bottom:62px;width:auto;max-height:62vh;max-width:none}#stage{padding:100px 12px 110px}#plist{top:auto;left:10px;right:10px;width:auto;bottom:108px;max-height:28vh;border-radius:18px}#plist h2{font-size:20px;margin:.2em 0}body:has(#panel.on) #plist{display:none}.gal{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}input,select,textarea{font-size:16px!important}#viewer{grid-template-rows:minmax(0,1fr) auto}#vm{padding:44px 8px 70px}#vm .ar{padding:8px}#vm .n{left:12px;top:14px}#vs{margin:6px;padding:14px;max-height:42vh}h1{font-size:28px!important}}
 @media(max-width:800px){#viewer{grid-template-columns:1fr}#vs{max-height:40vh}#vm{padding:44px 12px 84px}#vm .imgw img{max-height:calc(60vh - 128px)}.pdfp{max-height:calc(60vh - 128px)}}
 @media(max-width:900px){#panel{top:90px}}
 @media(max-width:600px){#panel{width:calc(100vw - 32px)}}
-@media(max-width:700px){body:has(#panel.on) #ctl,body:has(#panel.on) #bpr{display:none!important}}
+@media(max-width:700px){body:has(#panel.on) #ctl{display:none!important}}
 </style>
 </head>
 <body>
@@ -158,9 +157,10 @@ label{font-size:14px;color:var(--mute);display:block}
 <div id="pop"></div>
 <aside id="panel"></aside>
 <nav id="nav" class="pill">
-  <button data-view="arbol">Árbol</button><button data-view="docs">Documentos <span id="nEnt"></span></button><button data-view="lugares">Lugares</button><button data-view="time">Cronología</button><button data-view="prog">Progreso</button><button id="nvRev" data-view="prop">Revisar <span id="nRev"></span></button>
+  <button data-view="arbol">Árbol</button><button data-view="docs">Documentos <span id="nEnt"></span></button><button data-view="lugares">Lugares</button><button data-view="time">Cronología</button><button id="nvRev" data-view="prop">Revisar <span id="nRev"></span></button><button id="nvMas" data-act="mas" title="Más opciones">⋯</button>
 </nav>
-<div id="ctl" class="pill"><select id="gens"></select><button data-act="zout">−</button><span id="zp">100%</span><button data-act="zin">+</button></div><button id="bpr" class="pill" data-act="pruebas" title="Aclara las casillas que aún no tienen documento vinculado">◐ Pruebas</button>
+<div id="mas" class="pill"></div>
+<div id="ctl" class="pill"><select id="gens"></select><button data-act="zout">−</button><span id="zp">100%</span><button data-act="zin">+</button></div>
 <div id="viewer"><div id="vm"></div><div id="vs"></div></div>
 <div id="toast"></div>
 <input id="fImp" type="file" accept=".ged,.gedcom" multiple hidden>
@@ -456,6 +456,8 @@ function estimar(id){
   return out;
 }
 /* avisos de coherencia: fechas que no pueden ser a la vez */
+/* documentos con el mismo contenido y distinto nombre (los detecta el lanzador con un hash) */
+function dupDocs(){const ok=new Set(S.rv?.ok||[]);return(S.dupd||[]).filter(g=>g.filter(n=>S.D.some(d=>d.name===n)).length>1&&!ok.has('dupdoc|'+g.join('|')))}
 function avisos(){
   const out=[],ok=new Set(S.rv?.ok||[]),R=(id,t)=>yrange(get(S.indi[id],t)||'');
   const add=(tipo,ids,msg)=>{const k=tipo+'|'+ids.join(',');if(!ok.has(k))out.push({k,ids,msg})};
@@ -505,7 +507,7 @@ const split=id=>{const v=get(S.indi[id],'NAME'),m=v.match(/^(.*?)\s*\/(.*?)\/\s*
 /* «sin confirmar»: lo que viene de un indicio y aún no tiene documento oficial. Se marca con * y se explica en la ficha */
 const scMarks=id=>(S.indi[id]?.kids||[]).filter(k=>k.tag==='_SINCONF'),tentP=id=>scMarks(id).some(k=>k.val==='PERSONA'),tentF=(id,c)=>scMarks(id).some(k=>k.val===c);
 /* nivel de prueba de una persona (se calcula, no se guarda): sin confirmar < solo testimonio de la familia < documentada */
-const nivel=id=>tentP(id)?0:(S.D||[]).some(d=>(d.ids||[]).includes(id))?2:1,NIVEL=['Sin confirmar (viene de un indicio)','Sin documento: solo consta por la familia','Con documento vinculado'];
+const nivel=id=>tentP(id)?0:(S.D||[]).some(d=>(d.ids||[]).includes(id))?2:1,NIVEL=['Por demostrar: viene de un indicio','Por demostrar: aún sin documento','Demostrado: tiene un documento'];
 const nm=id=>{const[g,s]=split(id);return ([g,s].filter(Boolean).join(' ')||'(sin nombre)')+(tentP(id)?' *':'')};
 const short=id=>{const[g,s]=split(id);return ([g,s.split(' ')[0]].filter(Boolean).join(' ')||'¿?')+(tentP(id)?' *':'')};
 const ini=id=>{const[g,s]=split(id);return ((g[0]||'')+(s[0]||'')).toUpperCase()||'?'};
@@ -655,7 +657,7 @@ async function perfil(){
 }
 function salir(){
   try{google.accounts.oauth2.revoke(TOKEN)}catch{}
-  TOKEN='';delete localStorage.drive;delete localStorage.tok;S.dir=null;S.sample=false;S.demo=false;S.recs=[];S.indi={};S.fam={};S.D=[];S.dd={};S.prop=[];S.rech=[];S.rv={nodup:[],ok:[]};S.ind=[];S.fte=[];S.hist={};S.root=null;S.path=[];S.sel=null;
+  TOKEN='';delete localStorage.drive;delete localStorage.tok;S.dir=null;S.sample=false;S.demo=false;S.recs=[];S.indi={};S.fam={};S.D=[];S.dd={};S.prop=[];S.rech=[];S.rv={nodup:[],ok:[]};S.ind=[];S.fte=[];S.dupd=[];S.hist={};S.root=null;S.path=[];S.sel=null;
   $('#pw').style.display='none';$('#pmenu').style.display='none';render();
 }
 async function openDrive(){
@@ -688,7 +690,7 @@ async function scan(){
   }));
   await Promise.all(hn.map(async f=>{try{S.hist[f.replace(/\.json$/,'')]=JSON.parse(await(await readFile(H,f)).text())}catch{}}));
   const yaTiene=p=>p.campo==='PARIENTE'&&!p.existente&&/^(padre|madre)$/.test(p.relacion)&&S.indi[p.persona]&&famc(p.persona)&&ptr(get(famc(p.persona),p.relacion==='madre'?'WIFE':'HUSB'));
-  S.prop=prop.filter(p=>!yaTiene(p));S.rech=await readJson('rechazadas.json',[]);S.rv=await readJson('revisado.json',{nodup:[],ok:[]});S.ind=await readJson('indicios.json',[]);S.fte=await readJson('fuentes.json',[]);S.scanT=Date.now();
+  S.prop=prop.filter(p=>!yaTiene(p));S.rech=await readJson('rechazadas.json',[]);S.rv=await readJson('revisado.json',{nodup:[],ok:[]});S.ind=await readJson('indicios.json',[]);S.fte=await readJson('fuentes.json',[]);S.dupd=await readJson('duplicados.json',[]);S.scanT=Date.now();
 }
 async function loadFolder(h){
   S.dir=h;S.demo=false;S.sample=false;
@@ -725,12 +727,12 @@ async function render(){
   const tr=$('#trail');
   if(S.view==='arbol'&&S.path.length>1){tr.style.display='flex';tr.innerHTML=`<button data-act="goback" title="Atrás" ${S.pi?'':'disabled'}>←</button><button data-act="goforward" title="Adelante" ${S.pi<S.path.length-1?'':'disabled'}>→</button><i> </i>`+S.path.map((id,k)=>`${k?'<i>›</i>':''}<button data-act="goroot" data-i="${k}" title="${esc(nm(id))}" ${k===S.pi?'disabled':''} style="${k>S.pi?'opacity:.55':''}">${k?esc(short(id)):'⌂ '+esc(clabel(id))}</button>`).join('')}else tr.style.display='none';
   const nI=(S.ind||[]).filter(x=>!x.estado||x.estado==='abierto').length,nP=S.prop.length,
-    nA=Object.keys(S.indi).length?dupCandidates().length+loose().length+avisos().length:0,nF=(S.fte||[]).filter(x=>x.estado!=='consultada').length,rv=nP+nI+nA+nF,rb=$('#rev');
+    nA=Object.keys(S.indi).length?dupCandidates().length+loose().length+avisos().length+dupDocs().length:0,nF=(S.fte||[]).filter(x=>x.estado!=='consultada').length,rv=nP+nI+nA+nF,rb=$('#rev');
   S.cnt={prop:nP,ind:nI,fuentes:nF,avisos:nA};if(RTV.includes(S.view))S.rtab=S.view;
   const nb=$('#nvRev');nb.dataset.view=S.rtab||(nP?'prop':nI?'ind':nF?'fuentes':nA?'avisos':'prop');nb.classList.toggle('on',RTV.includes(S.view));$('#nRev').textContent=rv?`(${rv})`:'';
   rb.style.display=rv?'block':'none';rb.dataset.view=nP?'prop':nA?'avisos':nF?'fuentes':'ind';rb.textContent=`${rv} por revisar`;
   const bn=$('#banner');bn.style.display=S.demo?'block':'none';bn.textContent=S.sample?'Ejemplo con datos inventados':'Sin entrar: no se guarda nada';
-  $('#ctl').style.display=(S.view==='arbol'||S.view==='lugares')&&S.root?'flex':'none';$('#gens').style.display=S.view==='arbol'?'':'none';$('#bpr').style.display=S.view==='arbol'&&S.root?'block':'none';
+  $('#ctl').style.display=(S.view==='arbol'||S.view==='lugares')&&S.root?'flex':'none';$('#gens').style.display=S.view==='arbol'?'':'none';$('#nvMas').classList.toggle('on',S.view==='prog');
   const st=$('#stage');st.className=S.view==='arbol'?'fan tch':S.view==='lugares'?'map tch':'';
   if(!Object.keys(S.indi).length){welcome();return renderPanel()}
   await VIEWS[S.view]();renderPanel();
@@ -773,7 +775,7 @@ function fanSvg(){
   /* nombre bajo el centro: en dos líneas si hay varios hermanos, y con un borde claro para que se lea aunque toque el abanico */
   const lin=n0>3?[`${split(S.root)[0]} y ${n0-1} hermanos`]:[c0.map(i=>split(i)[0]).join(' y '),split(c0[0])[1]].filter(Boolean),
     etiqueta=lin.map((t,k)=>`<tspan x="0" dy="${k?16:0}">${esc(t)}</tspan>`).join('');
-  const era=eraSvg(pts,R0+(gmax-1)*RW);
+  const era=S.era?eraSvg(pts,R0+(gmax-1)*RW):'';
   return{html:centro+`<text text-anchor="middle" y="${R0+18}" font-size="13" style="fill:#4f4a40;pointer-events:none;paint-order:stroke;stroke:#f4f2ed;stroke-width:5px;stroke-linejoin:round">${etiqueta}</text>`+out+`<g class="lab">${txt}</g>${era}<g>${bad}</g>`,R};
 }
 /* Escala de años: marcas cada 50 años (…1900, 1950, 2000…) sobre los anillos, según el año de nacimiento de las personas que se ven.
@@ -982,14 +984,16 @@ function vHuecos(){
       ${x.chrome?`<div class="why"><b>Búsqueda con Chrome (${esc(x.chrome.fecha||'')}):</b> ${esc(x.chrome.resultado||'')}${(x.chrome.fichas||[]).map(f=>`<br>· ${esc(f.titulo||'')}${f.signatura?' ('+esc(f.signatura)+')':''}${f.nota?': '+esc(f.nota):''}${/^https?:\/\//.test(f.url||'')?` <a href="${esc(f.url)}" target="_blank" rel="noopener">abrir ↗</a>`:''}`).join('')}</div>`:''}
       ${S.frj===i?`<label style="display:block;margin-top:10px;font-size:14px">¿Qué habéis encontrado? <span class="sub">(opcional; si había un documento, subidlo en Documentos)</span></label><textarea id="frj" rows="3" placeholder="Ej.: No hay nada de esos años / Hay un libro de 1850 a 1870, folio 45…"></textarea>
         <button class="b" data-act="fte2" data-i="${i}">Marcar como consultada</button><button class="b o" data-act="fcancela">Cancelar</button>`
-      :`${/^https?:\/\//.test(x.url||'')?`<a class="b" href="${esc(x.url)}" target="_blank" rel="noopener" style="display:inline-block;text-decoration:none;color:#fff">Abrir ↗</a>`:''}${/^[^@\s]+@[^@\s]+$/.test(x.correo||'')?`<a class="b" href="https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(x.correo)}&su=${encodeURIComponent(x.asunto||'')}&body=${encodeURIComponent(x.cuerpo||'')}" target="_blank" rel="noopener" style="display:inline-block;text-decoration:none;color:#fff">Escribir con Gmail ✉</a><button class="b o" data-act="fcopia" data-i="${i}">Copiar el correo</button><a class="sub" href="mailto:${esc(x.correo)}?subject=${encodeURIComponent(x.asunto||'')}&body=${encodeURIComponent(x.cuerpo||'')}" style="font-size:13px;margin:0 8px">Abrir en mi programa de correo</a>`:''}<button class="b o" data-act="fpista" data-i="${i}">Guardar una pista</button><button class="b o" data-act="fte" data-i="${i}">Ya la he consultado</button>`}</div>`;
-  $('#stage').innerHTML=`<div class="col">${revHead()}<p class="sub">${S.view==='fuentes'?'Archivos y webs oficiales donde podéis buscar o pedir copia vosotros: la IA los ha localizado pero no puede abrirlos o pedirlos por sí sola.':'Lo que no cuadra en el árbol: fechas imposibles, personas que pueden estar repetidas y ramas sin conectar.'}</p>
-    ${S.view==='fuentes'&&ftp.length?`<h3>Posibles fuentes (${ftp.length})</h3><p class="sub">Abrid el enlace, buscad vosotros y, si encontráis algo, subidlo en Documentos.</p>${ftp.map(fcard).join('')}`:''}
-    ${S.view==='avisos'&&av.length?`<h3>Fechas que no cuadran (${av.length})</h3><p class="sub">Puede ser un error al copiar un dato, o que de verdad sea así. Si está bien, pulsa «Está bien así» y no volverá a avisar.</p>`+av.slice(0,40).map(a=>`<div class="sheet">${esc(a.msg)}<br>${a.ids.map(id=>`<span class="chip" data-act="tperson" data-id="${id}">${esc(nm(id))} ${life(id)}</span>`).join(' ')}${nameChips(docsDe(a.ids),'Documentos de estas personas')}<button class="b o" data-act="avok" data-k="${esc(a.k)}">Está bien así</button></div>`).join(''):''}
+      :`${/^https?:\/\//.test(x.url||'')?`<a class="b" href="${esc(x.url)}" target="_blank" rel="noopener" style="display:inline-block;text-decoration:none;color:#fff">Abrir ↗</a>`:''}${/^[^@\s]+@[^@\s]+$/.test(x.correo||'')?`<a class="b" href="https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(x.correo)}&su=${encodeURIComponent(x.asunto||'')}&body=${encodeURIComponent(x.cuerpo||'')}" target="_blank" rel="noopener" style="display:inline-block;text-decoration:none;color:#fff">Escribir al archivo ✉</a>`:''}<button class="b o" data-act="fte" data-i="${i}">Ya la he mirado</button>
+      <details><summary>Más opciones</summary>${/^[^@\s]+@[^@\s]+$/.test(x.correo||'')?`<button class="b o" data-act="fcopia" data-i="${i}">Copiar el correo</button><a class="sub" href="mailto:${esc(x.correo)}?subject=${encodeURIComponent(x.asunto||'')}&body=${encodeURIComponent(x.cuerpo||'')}" style="font-size:13px;margin:0 8px">Abrir en mi programa de correo</a>`:''}<button class="b o" data-act="fpista" data-i="${i}">Guardar una pista</button></details>`}</div>`;
+  $('#stage').innerHTML=`<div class="col">${revHead()}<p class="sub">${S.view==='fuentes'?'Archivos donde podéis buscar o pedir copia vosotros: la IA no puede abrirlos sola.':'Lo que no cuadra en el árbol.'}</p>
+    ${S.view==='fuentes'&&ftp.length?`<h3>Posibles fuentes (${ftp.length})</h3>${ftp.map(fcard).join('')}`:''}
+    ${S.view==='avisos'&&av.length?`<h3>Fechas que no cuadran (${av.length})</h3>`+av.slice(0,40).map(a=>`<div class="sheet">${esc(a.msg)}<br>${a.ids.map(id=>`<span class="chip" data-act="tperson" data-id="${id}">${esc(nm(id))} ${life(id)}</span>`).join(' ')}${nameChips(docsDe(a.ids),'Documentos de estas personas')}<button class="b o" data-act="avok" data-k="${esc(a.k)}">Está bien así</button></div>`).join(''):''}
+    ${S.view==='avisos'&&dupDocs().length?`<h3>Documentos repetidos (${dupDocs().length})</h3><p class="sub">Mismo contenido con distinto nombre: podéis borrar las copias en Drive.</p>`+dupDocs().map(g=>`<div class="sheet">${nameChips(g,'Mismo contenido')}<button class="b o" data-act="avok" data-k="${esc('dupdoc|'+g.join('|'))}">Está bien así</button></div>`).join(''):''}
     ${S.view==='avisos'&&d.length?`<h3>Posibles duplicados (${d.length})</h3>`+d.map(([a,b,sc,why])=>`<div class="sheet"><b>${esc(nm(a))}</b> ${life(a)} · <b>${esc(nm(b))}</b> ${life(b)}<div class="why">${esc(why.join(', '))}</div>${nameChips(docsDe([a,b]),'Documentos de estas personas')}${S.ndp===pairKey(a,b)?`<label style="display:block;margin-top:10px;font-size:14px">¿Por qué no son la misma? <span class="sub">(opcional; la IA lo leerá y lo tendrá en cuenta)</span></label><textarea id="ndc" rows="3" placeholder="Ej.: Son las dos abuelas de María Juliana: una por parte de padre y otra por parte de madre…"></textarea><button class="b" data-act="nodup2" data-a="${a}" data-b="${b}">Guardar</button><button class="b o" data-act="ndcancela">Cancelar</button>`:`<button class="b" data-act="unir2" data-a="${a}" data-b="${b}">Son la misma persona</button><button class="b o" data-act="nodup" data-a="${a}" data-b="${b}">No son la misma</button>`}</div>`).join('')+'':''}
     ${S.view==='avisos'&&(S.rv?.notas||[]).length?`<h3>Duplicados descartados con comentario (${S.rv.notas.length})</h3>`+S.rv.notas.map(n=>`<div class="sheet"><b>${esc((n.nombres||[]).join(' · '))}</b><div class="why"><b>Vuestro comentario:</b> ${esc(n.nota)}</div>${n.respuesta?`<div class="why"><b>La IA responde:</b> ${esc(n.respuesta)}</div>`:`<div class="why">La IA lo leerá en su próxima pasada.</div>`}</div>`).join(''):''}
     ${S.view==='avisos'&&l.length?`<h3>Ramas sin conectar con el árbol (${l.length})</h3><p class="sub">Abre una persona y usa «Añadir padre o madre existente» en la pestaña Familia para enlazarla.</p>`+l.slice(0,30).map(c=>`<div class="frow" data-id="${c[0]}"><div class="av">${ini(c[0])}</div><div>${esc(nm(c[0]))} <small class="sub">${life(c[0])}${c.length>1?' · '+c.length+' personas':''}</small>${nameChips(docsDe(c),'Documentos')}</div></div>`).join(''):''}
-    ${S.view==='fuentes'&&!ftp.length?'<p class="sub">No hay fuentes pendientes.</p>':''}${S.view==='avisos'&&!av.length&&!d.length&&!l.length?'<p class="sub">Nada que avisar: no hay fechas que no cuadren, ni personas repetidas, ni ramas sueltas.</p>':''}
+    ${S.view==='fuentes'&&!ftp.length?'<p class="sub">No hay fuentes pendientes.</p>':''}${S.view==='avisos'&&!av.length&&!d.length&&!l.length&&!dupDocs().length?'<p class="sub">Nada que avisar: no hay fechas que no cuadren, ni personas repetidas, ni ramas sueltas.</p>':''}
   </div>`;
 }
 const ETQ={'BIRT.DATE':'Fecha de nacimiento','BIRT.PLAC':'Lugar de nacimiento','DEAT.DATE':'Fecha de defunción','DEAT.PLAC':'Lugar de defunción',NOTE:'Nota'};
@@ -1021,12 +1025,12 @@ function vProp(){
       h=`${cur?'Cambiar':'Completar'} el ${et} de <b>${esc(who)}</b>`;
       b=`<div class="chg"><span class="old">${esc(cur||'(sin dato)')}</span> → <span class="new">${esc(fd(p.valor))}</span></div>`;
     }
-    return `<div class="sheet"><div style="font-size:18px">${h}</div>${b}${p.motivo?`<div class="why"><b>Por qué:</b> ${esc(p.motivo)}</div>`:''}${quote}${src}
-      ${S.rej===i?`<label style="display:block;margin-top:10px;font-size:14px">¿Por qué no es correcto? <span class="sub">(opcional; la IA lo tendrá en cuenta la próxima vez)</span></label><textarea id="rj" rows="3" placeholder="Ej.: Es otra persona con el mismo nombre; en la familia siempre se le llamó de otra forma…"></textarea>
+    return `<div class="sheet"><div style="font-size:18px">${h}</div>${b}${p.motivo?`<div class="why"><b>Por qué:</b> ${esc(fd(p.motivo))}</div>`:''}${quote}${src}
+      ${S.rej===i?`<label style="display:block;margin-top:10px;font-size:14px">Añadir contexto <span class="sub">(opcional: la IA lo leerá)</span></label><textarea id="rj" rows="3" placeholder="Ej.: Es otra persona con el mismo nombre; en la familia siempre se le llamó de otra forma…"></textarea>
       <button class="b" data-act="rechaza2" data-i="${i}">Rechazar</button><button class="b o" data-act="cancela">Cancelar</button>`
-      :`<button class="b" data-act="acepta" data-i="${i}">${p.campo==='DOCUMENTO'?(p.fuente?((p.indicios||[]).length?'Sí, es relevante: apuntar sus indicios':'Sí, es relevante'):p.descargable===false?'Sí, apuntarlo como indicio':'Sí, guardar el documento'):'Sí, aplicar'}</button><button class="b o" data-act="rechaza" data-i="${i}">No es correcto</button>`}</div>`;
+      :`<button class="b" data-act="acepta" data-i="${i}">Aceptar</button><button class="b o" data-act="rechaza" data-i="${i}">Rechazar</button>`}</div>`;
   };
-  $('#stage').innerHTML=`<div class="col">${revHead()}<p class="sub">La IA ha leído los documentos y sugiere estos cambios. No se cambia nada hasta que tú aceptes. Pulsa el documento para ver la parte exacta que lo justifica.</p>${S.prop.map(card).join('')||'<p class="sub">No hay propuestas pendientes.</p>'}</div>`;
+  $('#stage').innerHTML=`<div class="col">${revHead()}<p class="sub">Cambios que sugiere la IA. No se cambia nada hasta que aceptes.</p>${S.prop.map(card).join('')||'<p class="sub">No hay propuestas pendientes.</p>'}</div>`;
 }
 /* si el documento no se puede traer solo, queda como indicio con el enlace de origen */
 function aIndicio(p){
@@ -1057,20 +1061,21 @@ const nameChips=(names,label)=>{const l=[...new Set(names)];return l.length?`<di
 function vInd(){
   const all=(S.ind||[]).map((x,i)=>[x,i]),ab=all.filter(([x])=>!x.estado||x.estado==='abierto'),cl=all.length-ab.length;
   const card=([x,i])=>{
-    const ps=(x.personas||[]).filter(id=>S.indi[id]),cm=x.comentarios||[];
+    const ps=(x.personas||[]).filter(id=>S.indi[id]),cm=x.comentarios||[],h=x.hoja||[],
+      falta=x.falta||(h.find(q=>q.estado==='pendiente'||q.estado==='pedir')||{}).paso||'',nsr=h.filter(q=>q.estado==='sin_resultado').length,
+      mas=[x.grado&&`<b>Grado:</b> ${esc({probable:'Probable',posible:'Posible',sin_resolver:'Sin resolver',refutado:'Refutado'}[x.grado]||x.grado)}`,x.a_favor&&`<b>A favor:</b> ${esc(fd(x.a_favor))}`,x.en_contra&&`<b>En contra:</b> ${esc(fd(x.en_contra))}`,x.cambiaria&&`<b>Qué cambiaría el grado:</b> ${esc(fd(x.cambiaria))}`,
+        x.cita&&`<b>El documento dice:</b> <i>«${dud(esc(x.cita))}»</i>`,/^https?:\/\//.test(x.enlace||'')&&`<b>Enlace de origen:</b> <a href="${esc(x.enlace)}" target="_blank" rel="noopener">Abrir en su web ↗</a>`,x.valoracion&&`<b>Valoración de la IA:</b> ${esc(fd(x.valoracion))}`].filter(Boolean);
     return `<div class="sheet"><div style="font-size:18px">${esc(x.titulo)}${x.origen==='familia'?' <span class="chip" style="font-size:12px;cursor:default">pista de la familia</span>':''}</div>
       ${ps.length?`<div class="why">Personas: ${ps.map(id=>`<span class="chip" data-act="tperson" data-id="${id}">${esc(nm(id))}</span>`).join(' ')}</div>`:''}
-      ${x.motivo?`<div class="why"><b>${x.origen==='familia'?'Lo que habéis visto:':'Por qué es un indicio:'}</b> ${esc(x.motivo)}</div>`:''}
-      ${(x.hoja||[]).length?`<div class="why"><b>Hoja de ruta para demostrarlo:</b>${x.hoja.map(p=>{const e=p.estado||'pendiente',ic={pendiente:'○',sin_resultado:'✕',pedir:'✉',encontrado:'✓'}[e]||'○',tx={pendiente:'Por buscar',sin_resultado:'Sin resultado',pedir:'Hay que pedirlo al archivo',encontrado:'Encontrado'}[e]||'Por buscar';return `<div style="margin:6px 0 0 4px">${ic} ${esc(p.paso||'')}${p.donde?` <span class="sub">· ${esc(p.donde)}</span>`:''}<br><span class="sub">${tx}${p.ultima?' ('+esc(p.ultima)+')':''}${p.nota?': '+esc(p.nota):''}</span></div>`}).join('')}</div>`:x.falta?`<div class="why"><b>Qué lo demostraría:</b> ${esc(x.falta)}</div>`:''}
-      ${x.cita?`<div class="why"><b>El documento dice:</b> <i>«${dud(esc(x.cita))}»</i></div>`:''}
-      ${/^https?:\/\//.test(x.enlace||'')?`<div class="why"><b>Enlace de origen:</b> <a href="${esc(x.enlace)}" target="_blank" rel="noopener">Abrir en su web ↗</a></div>`:''}
+      ${x.motivo?`<div class="why">${esc(fd(x.motivo))}</div>`:''}
+      <div class="why"><b>Por demostrar.</b>${falta?` Falta: ${esc(fd(falta))}`:''}${nsr?` La IA ya probó ${nsr} vía${nsr>1?'s':''} sin resultado.`:''}</div>
       ${docChips(x.fuente,'isrc',i)}
-      ${x.anadir?(x.puesto?`<div class="why">* Ya está en el árbol como <b>sin confirmar</b>. Se confirma al aceptar una propuesta con documento, o se quita desde su ficha.</div>`:`<button class="b o" data-act="iponer" data-i="${i}">Añadir al árbol como sin confirmar</button>`):''}
-      ${x.valoracion?`<div class="why"><b>Valoración de la IA:</b> ${esc(x.valoracion)}</div>`:''}
-      ${cm.map(c=>`<div class="why" style="border-left:3px solid var(--line);padding-left:10px"><b>Comentario${c.fecha?' ('+esc(c.fecha)+')':''}:</b> ${esc(c.texto)}${c.revisado?`${c.respuesta?`<br><i>IA: ${esc(c.respuesta)}</i>`:''}`:' <span class="sub">(la IA lo revisará en su próxima pasada)</span>'}</div>`).join('')}
-      ${S.irj===i?`<label style="display:block;margin-top:10px;font-size:14px">Tu comentario <span class="sub">(lo que sepáis o recordéis; la IA lo tomará como una pista, no como una prueba)</span></label><textarea id="irj" rows="3"></textarea>
-        <button class="b" data-act="icom2" data-i="${i}">Guardar comentario</button><button class="b o" data-act="icancela">Cancelar</button>`
-      :`<button class="b o" data-act="icom" data-i="${i}">Añadir un comentario</button>`}</div>`};
+      ${mas.length?`<details><summary>Ver más</summary>${mas.map(t=>`<div class="why">${t}</div>`).join('')}</details>`:''}
+      ${x.anadir?(x.puesto?`<div class="why">* Ya está en el árbol como <b>por demostrar</b>. Se confirma al aceptar una propuesta con documento, o se quita desde su ficha.</div>`:`<button class="b o" data-act="iponer" data-i="${i}">Añadir al árbol (por demostrar)</button>`):''}
+      ${cm.map(c=>`<div class="why" style="border-left:3px solid var(--line);padding-left:10px"><b>Contexto${c.fecha?' ('+esc(c.fecha)+')':''}:</b> ${esc(c.texto)}${c.revisado?`${c.respuesta?`<br><i>IA: ${esc(c.respuesta)}</i>`:''}`:' <span class="sub">(la IA lo revisará en su próxima pasada)</span>'}</div>`).join('')}
+      ${S.irj===i?`<label style="display:block;margin-top:10px;font-size:14px">Añadir contexto <span class="sub">(lo que sepáis o recordéis: la IA lo usará para buscar)</span></label><textarea id="irj" rows="3"></textarea>
+        <button class="b" data-act="icom2" data-i="${i}">Guardar</button><button class="b o" data-act="icancela">Cancelar</button>`
+      :`<button class="b o" data-act="icom" data-i="${i}">Añadir contexto</button>`}</div>`};
   const np=S.npista,form=np?`<div class="sheet"><div style="font-size:18px">Nueva pista</div>
       <p class="sub" style="margin:4px 0 8px">Algo que habéis visto en una página (aunque sea un árbol de otra web, o una que la IA no puede abrir) y que puede ayudar a encontrar documentos oficiales. La IA no entrará en esa web: usará lo que escribáis como punto de partida. Si allí hay documentos, descargadlos y subidlos en Documentos.</p>
       <label style="display:block;font-size:14px">¿Qué habéis visto?</label><input id="np_t" value="${esc(np.titulo||'')}" placeholder="Ej.: Aparece un «Mario Vega» nacido en 1830 que podría ser el padre de Antonio" style="width:100%">
@@ -1079,7 +1084,7 @@ function vInd(){
       <label style="display:block;font-size:14px;margin-top:8px">Persona del árbol relacionada <span class="sub">(opcional)</span></label><input id="np_p" list="np_l" placeholder="Empieza a escribir un nombre" style="width:100%"><datalist id="np_l">${Object.keys(S.indi).map(id=>`<option value="${esc(nm(id))}">`).join('')}</datalist>
       <div style="margin-top:10px"><button class="b" data-act="npista2">Guardar pista</button><button class="b o" data-act="ncancela">Cancelar</button></div></div>`
     :`<button class="b" data-act="npista" style="margin:4px 0 6px">＋ Añadir una pista</button>`;
-  $('#stage').innerHTML=`<div class="col">${revHead()}${form}<p class="sub">Cosas que parecen posibles pero que ningún documento demuestra todavía. No se pueden aceptar ni rechazar: aquí solo se pueden añadir comentarios (algo que sepáis, recordéis o hayáis visto). La IA los tendrá en cuenta y, solo si encuentra una prueba en un documento, lo convertirá en una propuesta que podréis revisar.</p>${ab.map(card).join('')||'<p class="sub">No hay indicios abiertos.</p>'}${cl?`<p class="sub">${cl} indicio(s) ya resuelto(s): llegó el documento, pasaron a propuestas o los desmintió un documento.</p>`:''}</div>`;
+  $('#stage').innerHTML=`<div class="col">${revHead()}${form}<p class="sub">Cosas que parecen posibles pero aún no demuestra ningún documento. Podéis añadir contexto para que la IA lo busque.</p>${ab.map(card).join('')||'<p class="sub">No hay indicios abiertos.</p>'}${all.filter(([x])=>x.estado==='descartado').length?`<details style="margin:8px 0"><summary class="sub" style="cursor:pointer">Refutados (${all.filter(([x])=>x.estado==='descartado').length})</summary>${all.filter(([x])=>x.estado==='descartado').map(([x])=>`<div class="sheet"><div style="font-size:16px">${esc(x.titulo)}</div>${x.valoracion?`<div class="why">${esc(x.valoracion)}</div>`:''}</div>`).join('')}</details>`:''}</div>`;
 }
 async function saveRech(){if(S.dir)await writeFile(S.dir,'rechazadas.json',JSON.stringify(S.rech||[],null,1))}
 async function savePropuestas(){if(S.dir)await writeFile(S.dir,'propuestas.json',JSON.stringify(S.prop,null,1))}
@@ -1099,25 +1104,24 @@ async function renderPanel(){
   if(!id||!S.indi[id]){el.classList.remove('on');return}
   const n=S.indi[id],g=p=>get(n,p),docs=await docsOf(id);
   el.classList.add('on');
-  const TABS=[['hist','Historia'],['fam','Familia'],['docs',`Documentos (${docs.length})`],['edit','Editar']];
-  let body='';
-  if(S.tab==='hist'){
-    const fact=(t,d,p,tt)=>(g(d)||g(p))?`<div class="ev"><div><small>${esc([fd(g(d)),g(p)].filter(Boolean).join(' · '))}</small><h4>${tt}</h4></div></div>`:'';
-    body=fact('Nacimiento','BIRT.DATE','BIRT.PLAC','Nacimiento')+histDe(id).map(h=>`<div class="ev"><div><small>${esc([h.fecha,h.lugar].filter(Boolean).join(' · '))}</small><h4>${esc(h.titulo)}</h4><p>${esc(h.texto||'')}</p>${(h.fuentes||[]).map(f=>`<span class="chip" data-act="vname" data-n="${esc(f)}">📄 ${esc(f)}</span>`).join('')}</div></div>`).join('')+
-      fact('Defunción','DEAT.DATE','DEAT.PLAC','Defunción')+kids(n,'NOTE').map(k=>`<div class="ev"><div><small>Nota</small><p>${esc(k.val).replace(/\n/g,'<br>')}</p></div></div>`).join('')+
-      `<p style="margin-top:14px"><button class="b o" data-act="raiz">Ver árbol desde aquí</button></p>`;
-  }else if(S.tab==='fam')body=`<h4>Padres</h4>${frow(par(id))}<h4>Hermanos (${sibsAll(id).length})</h4>${frow(sibsAll(id))}<h4>Parejas</h4>${frow(spouses(id))}<h4>Hijos</h4>${frow(children(id))}
-    <h4>Añadir familiar</h4><p>${[['padre','Padre'],['madre','Madre'],['pareja','Pareja'],['hijo','Hijo/a'],['hermano','Hermano/a']].map(([k,t])=>`<button class="b ${S.add===k?'':'o'}" data-act="add" data-rel="${k}">+ ${t}</button>`).join('')}</p>
+  const lk=l=>l.map(i=>`<span class="fl" data-id="${i}">${esc(nm(i))} <small>${life(i)}</small></span>`).join('<br>'),
+    row=(k,v)=>v?`<tr><th>${k}</th><td>${v}</td></tr>`:'',
+    fact=(d,pl)=>(g(d)||g(pl))?esc([fd(g(d)),g(pl)].filter(Boolean).join(' · ')):'',
+    ps=par(id),sp=spouses(id),hj=children(id),hm=sibsAll(id);
+  const info=`<table class="ib">${row('Nacimiento',fact('BIRT.DATE','BIRT.PLAC'))}${row('Defunción',fact('DEAT.DATE','DEAT.PLAC'))}${row('Estado',(nivel(id)===2?'● ':'○ ')+esc(NIVEL[nivel(id)]))}${row('Padres',ps.length?lk(ps):'')}${row('Pareja',sp.length?lk(sp):'')}${row('Hijos',hj.length?lk(hj):'')}${row('Hermanos',hm.length?lk(hm):'')}</table>`;
+  const hist=histDe(id).map(h=>`<div class="ev"><div><small>${esc([h.fecha,h.lugar].filter(Boolean).join(' · '))}</small><h4>${esc(h.titulo)}</h4><p>${esc(h.texto||'')}</p>${(h.fuentes||[]).map(f=>`<span class="chip" data-act="vname" data-n="${esc(f)}">📄 ${esc(f)}</span>`).join('')}</div></div>`).join('')+
+    kids(n,'NOTE').map(k=>`<div class="ev"><div><small>Nota</small><p>${esc(k.val).replace(/\n/g,'<br>')}</p></div></div>`).join('');
+  const docsH=(docs.map(d=>`<div class="frow" data-act="vname" data-n="${esc(d.name)}"><div class="th" data-th="${esc(d.name)}" style="width:46px;height:58px;flex:none"></div><div><b style="font-weight:600">${esc(d.title||d.name)}</b><small class="sub" style="display:block">${pids(d).filter(x=>x!==id).length?'También: '+esc(pids(d).filter(x=>x!==id).map(short).join(', ')):esc(d.name)}</small></div></div>`).join('')||'<p class="sub">Todavía no hay documentos de esta persona.</p>')+
+    `<div class="drop" data-drop="${id}">Arrastra documentos aquí o <label class="b" style="color:#fff">elegir archivos<input type="file" multiple hidden data-up="${id}"></label></div>`;
+  const edit=`<h4>Añadir familiar</h4><p>${[['padre','Padre'],['madre','Madre'],['pareja','Pareja'],['hijo','Hijo/a'],['hermano','Hermano/a']].map(([k,t])=>`<button class="b ${S.add===k?'':'o'}" data-act="add" data-rel="${k}">+ ${t}</button>`).join('')}</p>
     ${S.add?`<div class="addf"><label>Nombre</label><input type="text" id="a1" placeholder="Nombre">
     <label>Apellidos</label><input type="text" id="a2" placeholder="Apellidos">
     ${S.add==='padre'||S.add==='madre'?'':`<label>Sexo</label><select id="a3"><option value="">Sin indicar</option><option value="M">Hombre</option><option value="F">Mujer</option></select>`}
     <label>Nacimiento (ej. 12/03/1921, 1921 o h. 1921)</label><input type="text" id="a4"><label>Lugar de nacimiento</label><input type="text" id="a5">
     <button class="b" data-act="addok">Añadir</button><button class="b o" data-act="addno">Cancelar</button></div>`:''}
     <p><button class="b o" data-act="lk" data-m="padre">Añadir padre o madre existente</button><button class="b o" data-act="lk" data-m="unir">Unir con otra ficha (duplicado)</button></p>
-    ${S.link?`<label>${S.link==='unir'?'¿Con qué ficha se une?':'¿Quién es su padre o madre?'}</label><input type="text" class="pp-input" id="lkin" placeholder="Busca a la persona…"><button class="b" data-act="dolink">Aceptar</button>`:''}`;
-  else if(S.tab==='docs')body=(docs.map(d=>`<div class="frow" data-act="vname" data-n="${esc(d.name)}"><div class="th" data-th="${esc(d.name)}" style="width:46px;height:58px;flex:none"></div><div><b style="font-weight:600">${esc(d.title||d.name)}</b><small class="sub" style="display:block">${pids(d).filter(x=>x!==id).length?'También: '+esc(pids(d).filter(x=>x!==id).map(short).join(', ')):esc(d.name)}</small></div></div>`).join('')||'<p class="sub">Todavía no hay documentos de esta persona.</p>')+
-    `<div class="drop" data-drop="${id}">Arrastra documentos aquí o <label class="b" style="color:#fff">elegir archivos<input type="file" multiple hidden data-up="${id}"></label></div>`;
-  else body=`<label>Nombre</label><input type="text" id="e6" value="${esc(split(id)[0])}">
+    ${S.link?`<label>${S.link==='unir'?'¿Con qué ficha se une?':'¿Quién es su padre o madre?'}</label><input type="text" class="pp-input" id="lkin" placeholder="Busca a la persona…"><button class="b" data-act="dolink">Aceptar</button>`:''}
+    <h4>Datos de la ficha</h4><label>Nombre</label><input type="text" id="e6" value="${esc(split(id)[0])}">
     <label>Apellidos</label><input type="text" id="e7" value="${esc(split(id)[1])}">
     <label>Sexo</label><select id="e8"><option value="" ${g('SEX')?'':'selected'}>Sin indicar</option><option value="M" ${g('SEX')==='M'?'selected':''}>Hombre</option><option value="F" ${g('SEX')==='F'?'selected':''}>Mujer</option></select>
     <label>Nacimiento (ej. 12/03/1921, 1921 o h. 1921)</label><input type="text" id="e1" value="${esc(fromGed(g('BIRT.DATE')))}">
@@ -1127,8 +1131,13 @@ async function renderPanel(){
     <label>Añadir una nota</label><textarea id="e5" rows="3" style="width:100%;border:1px solid var(--line);border-radius:12px;padding:8px;font:inherit"></textarea>
     <button class="b" data-act="guardar">Guardar</button>
     <p style="margin-top:22px"><button class="b o" data-act="borrar" style="color:#a33">Borrar a ${esc(nm(id))}</button></p>`;
-  el.innerHTML=`<div class="ph"><div class="av">${ini(id)}</div><div><h2>${esc(nm(id))}</h2><small>${life(id)}</small><div class="est" style="font-style:normal" title="Cuántas pruebas respaldan a esta persona">${nivel(id)===2?'● ':nivel(id)===1?'○ ':'* '}${esc(NIVEL[nivel(id)])}</div>${(e=>[e.nac,e.def].filter(Boolean).map(t=>`<div class="est" title="Estimación orientativa, no consta en ningún documento ni se guarda en el árbol">≈ ${esc(t)}</div>`).join(''))(estimar(id))}</div><button class="x" data-act="cerrar">✕</button></div>
-    ${scHtml(id)}<div class="tabs">${TABS.map(([k,t])=>`<button class="${k===S.tab?'on':''}" data-tab="${k}">${t}</button>`).join('')}</div><div class="pb">${body}</div>`;
+  const keep=el.dataset.id===id?el.scrollTop:0;el.dataset.id=id;
+  el.innerHTML=`<div class="ph"><div class="av">${ini(id)}</div><div><h2>${esc(nm(id))}</h2><small>${life(id)}</small>${(e=>[e.nac,e.def].filter(Boolean).map(t=>`<div class="est" title="Estimación orientativa, no consta en ningún documento ni se guarda en el árbol">≈ ${esc(t)}</div>`).join(''))(estimar(id))}</div><button class="x" data-act="cerrar">✕</button></div>
+    ${scHtml(id)}<div class="pb">${info}<p><button class="b o" data-act="raiz">Ver árbol desde aquí</button></p>
+    <h4>Historia</h4>${hist||'<p class="sub">Todavía no hay historias de esta persona.</p>'}
+    <h4>Documentos (${docs.length})</h4>${docsH}
+    <details ${S.add||S.link?'open':''}><summary>Editar ficha y añadir familiares</summary>${edit}</details></div>`;
+  if(keep)el.scrollTop=keep;
   thumbs();
 }
 async function addFiles(target,files){
@@ -1233,6 +1242,7 @@ const vclose=()=>{$('#viewer').classList.remove('on');if(S.vurl)URL.revokeObject
 /* ---------- eventos ---------- */
 document.addEventListener('click',async e=>{
   const t=e.target;
+  if(!t.closest('#nvMas'))$('#mas').style.display='none';
   if(!t.closest('#menuw'))$('#menu').style.display='none';if(!t.closest('#pw'))$('#pmenu').style.display='none';
   const vb=t.closest('[data-view]');
   if(vb){S.view=vb.dataset.view;S.place=null;S.sel=null;if(S.dir&&S.dir.id){if(Date.now()-(S.scanT||0)>30000){busy('Cargando…');try{await scan()}finally{busy(false)}}}else if(S.dir)await scan();return render()}
@@ -1249,7 +1259,9 @@ document.addEventListener('click',async e=>{
     if(act==='drive'||act==='entrar')return openDrive().catch(e=>toast(e.message));
     if(act==='cerrar'){S.sel=null;S.place=null;return render()}
     if(act==='zin')return S.lmap&&S.view==='lugares'?S.lmap.zoomIn():zoomAt(1.25,innerWidth/2,innerHeight/2);
-    if(act==='pruebas'){S.pruebas=!S.pruebas;a.classList.toggle('on',S.pruebas);return render()}
+    if(act==='pruebas'){S.pruebas=!S.pruebas;return render()}
+    if(act==='era'){S.era=!S.era;return render()}
+    if(act==='mas'){const m=$('#mas'),ar=S.view==='arbol'&&S.root;m.innerHTML=`<button data-view="prog">Progreso</button>${ar?`<button data-act="pruebas">${S.pruebas?'✓ ':''}Resaltar lo que falta por demostrar</button><button data-act="era">${S.era?'✓ ':''}Escala de años en el árbol</button>`:''}`;m.style.display=m.style.display==='flex'?'none':'flex';return}
     if(act==='zout')return S.lmap&&S.view==='lugares'?S.lmap.zoomOut():zoomAt(.8,innerWidth/2,innerHeight/2);
     if(act==='exportar'){const u=URL.createObjectURL(new Blob([exportText()],{type:'text/plain'})),l=document.createElement('a');l.href=u;l.download='arbol.ged';l.click();return}
     if(act==='raiz'){setRoot(S.sel);S.view='arbol';return render()}
