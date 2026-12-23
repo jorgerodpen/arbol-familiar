@@ -44,6 +44,7 @@ mark{background:#f2c14e;color:#111;border-radius:3px;padding:0 2px}
 #svg{width:100%;height:100%;display:block;user-select:none}
 .seg{display:flex;gap:2px;padding:4px;margin:8px 0 14px;background:rgba(0,0,0,.05);border-radius:999px;width:max-content;max-width:100%;overflow-x:auto}
 .seg button{padding:7px 16px;border-radius:999px;font-size:15px;color:#4a463c;white-space:nowrap}
+@media(max-width:480px){.seg{width:100%;justify-content:space-between}.seg button{padding:7px 5px;font-size:14px}.seg{padding:3px}.seg .n{min-width:18px;padding:0 5px;margin-left:3px;font-size:11px}}
 .seg button.on{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 4px rgba(0,0,0,.12)}
 .seg .n{display:inline-block;min-width:20px;padding:0 6px;margin-left:4px;border-radius:10px;background:#c0392b;color:#fff;font-size:12px;line-height:20px;text-align:center}
 .seg button:not(.on) .n{background:rgba(0,0,0,.18)}
@@ -685,7 +686,7 @@ function showPerson(id){const g=genMap();if(!g[id]||g[id]>S.gens)setRoot(id);S.s
 const clabel=id=>{const l=sibs(id);return l.length>3?`${split(id)[0]} y ${l.length-1} hnos.`:l.map(x=>split(x)[0]).join(' y ')};
 
 /* ---------- render general ---------- */
-const VIEWS={arbol:vArbol,docs:vDocs,lugares:vLugares,time:vTime,prog:vProg,huecos:vHuecos,prop:vProp,ind:vInd};
+const VIEWS={arbol:vArbol,docs:vDocs,lugares:vLugares,time:vTime,prog:vProg,fuentes:vHuecos,avisos:vHuecos,prop:vProp,ind:vInd};
 async function render(){
   document.querySelectorAll('#nav [data-view]:not(#nvRev)').forEach(b=>b.classList.toggle('on',b.dataset.view===S.view));
   document.querySelector('#nav .on')?.scrollIntoView({inline:'center',block:'nearest'});
@@ -695,10 +696,10 @@ async function render(){
   const tr=$('#trail');
   if(S.view==='arbol'&&S.path.length>1){tr.style.display='flex';tr.innerHTML=`<button data-act="goback" title="Atrás" ${S.pi?'':'disabled'}>←</button><button data-act="goforward" title="Adelante" ${S.pi<S.path.length-1?'':'disabled'}>→</button><i> </i>`+S.path.map((id,k)=>`${k?'<i>›</i>':''}<button data-act="goroot" data-i="${k}" title="${esc(nm(id))}" ${k===S.pi?'disabled':''} style="${k>S.pi?'opacity:.55':''}">${k?esc(short(id)):'⌂ '+esc(clabel(id))}</button>`).join('')}else tr.style.display='none';
   const nI=(S.ind||[]).filter(x=>!x.estado||x.estado==='abierto').length,nP=S.prop.length,
-    nH=Object.keys(S.indi).length?dupCandidates().length+loose().length+avisos().length+(S.fte||[]).filter(x=>x.estado!=='consultada').length:0,rv=nP+nI+nH,rb=$('#rev');
-  S.cnt={prop:nP,ind:nI,huecos:nH};if(RTV.includes(S.view))S.rtab=S.view;
-  const nb=$('#nvRev');nb.dataset.view=S.rtab||(nP?'prop':nI?'ind':nH?'huecos':'prop');nb.classList.toggle('on',RTV.includes(S.view));$('#nRev').textContent=rv?`(${rv})`:'';
-  rb.style.display=rv?'block':'none';rb.dataset.view=nP?'prop':nH?'huecos':'ind';rb.textContent=`${rv} por revisar`;
+    nA=Object.keys(S.indi).length?dupCandidates().length+loose().length+avisos().length:0,nF=(S.fte||[]).filter(x=>x.estado!=='consultada').length,rv=nP+nI+nA+nF,rb=$('#rev');
+  S.cnt={prop:nP,ind:nI,fuentes:nF,avisos:nA};if(RTV.includes(S.view))S.rtab=S.view;
+  const nb=$('#nvRev');nb.dataset.view=S.rtab||(nP?'prop':nI?'ind':nF?'fuentes':nA?'avisos':'prop');nb.classList.toggle('on',RTV.includes(S.view));$('#nRev').textContent=rv?`(${rv})`:'';
+  rb.style.display=rv?'block':'none';rb.dataset.view=nP?'prop':nA?'avisos':nF?'fuentes':'ind';rb.textContent=`${rv} por revisar`;
   const bn=$('#banner');bn.style.display=S.demo?'block':'none';bn.textContent=S.sample?'Ejemplo con datos inventados':'Sin entrar: no se guarda nada';
   $('#ctl').style.display=(S.view==='arbol'||S.view==='lugares')&&S.root?'flex':'none';$('#gens').style.display=S.view==='arbol'?'':'none';
   const st=$('#stage');st.className=S.view==='arbol'?'fan tch':S.view==='lugares'?'map tch':'';
@@ -924,22 +925,24 @@ function vHuecos(){
     fcard=([x,i])=>`<div class="sheet"><div style="font-size:18px">${esc(x.titulo)}</div>
       ${x.institucion?`<div class="why">${esc(x.institucion)}</div>`:''}
       ${(x.personas||[]).filter(id=>S.indi[id]).length?`<div class="why">Para: ${x.personas.filter(id=>S.indi[id]).map(id=>`<span class="chip" data-act="tperson" data-id="${id}">${esc(nm(id))}</span>`).join(' ')}</div>`:''}
-      ${x.buscar?(x.buscar.length>260?`<details class="why"><summary><b>Qué buscar</b> (ver)</summary>${esc(x.buscar)}</details>`:`<div class="why"><b>Qué buscar:</b> ${esc(x.buscar)}</div>`):''}
+      ${x.buscar?`<div class="why"><b>Qué buscar:</b> ${esc(x.buscar)}</div>`:''}
       ${x.comentario?`<div class="why"><b>Comentario de la IA:</b> ${esc(x.comentario)}</div>`:''}
       ${x.chrome?`<div class="why"><b>Búsqueda con Chrome (${esc(x.chrome.fecha||'')}):</b> ${esc(x.chrome.resultado||'')}${(x.chrome.fichas||[]).map(f=>`<br>· ${esc(f.titulo||'')}${f.signatura?' ('+esc(f.signatura)+')':''}${f.nota?': '+esc(f.nota):''}${/^https?:\/\//.test(f.url||'')?` <a href="${esc(f.url)}" target="_blank" rel="noopener">abrir ↗</a>`:''}`).join('')}</div>`:''}
       ${S.frj===i?`<label style="display:block;margin-top:10px;font-size:14px">¿Qué habéis encontrado? <span class="sub">(opcional; si había un documento, subidlo en Documentos)</span></label><textarea id="frj" rows="3" placeholder="Ej.: No hay nada de esos años / Hay un libro de 1850 a 1870, folio 45…"></textarea>
         <button class="b" data-act="fte2" data-i="${i}">Marcar como consultada</button><button class="b o" data-act="fcancela">Cancelar</button>`
       :`${/^https?:\/\//.test(x.url||'')?`<a class="b" href="${esc(x.url)}" target="_blank" rel="noopener" style="display:inline-block;text-decoration:none;color:#fff">Abrir ↗</a>`:''}${/^[^@\s]+@[^@\s]+$/.test(x.correo||'')?`<a class="b" href="https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(x.correo)}&su=${encodeURIComponent(x.asunto||'')}&body=${encodeURIComponent(x.cuerpo||'')}" target="_blank" rel="noopener" style="display:inline-block;text-decoration:none;color:#fff">Escribir con Gmail ✉</a><button class="b o" data-act="fcopia" data-i="${i}">Copiar el correo</button><a class="sub" href="mailto:${esc(x.correo)}?subject=${encodeURIComponent(x.asunto||'')}&body=${encodeURIComponent(x.cuerpo||'')}" style="font-size:13px;margin:0 8px">Abrir en mi programa de correo</a>`:''}<button class="b o" data-act="fpista" data-i="${i}">Guardar una pista</button><button class="b o" data-act="fte" data-i="${i}">Ya la he consultado</button>`}</div>`;
-  $('#stage').innerHTML=`<div class="col">${revHead()}<p class="sub">Lo que conviene mirar: qué falta, qué no cuadra, qué puede estar repetido y qué fuentes podéis consultar vosotros.</p>
-    ${ftp.length?`<h3>Fuentes por consultar (${ftp.length})</h3><p class="sub">Webs de archivos oficiales que la IA no pudo abrir o consultar por sí sola. Abrid el enlace, buscad vosotros y, si encontráis algo, subidlo en Documentos.</p>${ftp.map(fcard).join('')}`:''}
-    ${av.length?`<h3>Fechas que no cuadran (${av.length})</h3><p class="sub">Puede ser un error al copiar un dato, o que de verdad sea así. Si está bien, pulsa «Está bien así» y no volverá a avisar.</p>`+av.slice(0,40).map(a=>`<div class="sheet">${esc(a.msg)}<br>${a.ids.map(id=>`<span class="chip" data-act="tperson" data-id="${id}">${esc(nm(id))} ${life(id)}</span>`).join(' ')}<br><button class="b o" data-act="avok" data-k="${esc(a.k)}">Está bien así</button></div>`).join(''):''}
-    ${d.length?`<h3>Posibles duplicados (${d.length})</h3>`+d.map(([a,b,sc,why])=>`<div class="sheet"><b>${esc(nm(a))}</b> ${life(a)} · <b>${esc(nm(b))}</b> ${life(b)}<div class="why">${esc(why.join(', '))}</div><button class="b" data-act="unir2" data-a="${a}" data-b="${b}">Son la misma persona</button><button class="b o" data-act="nodup" data-a="${a}" data-b="${b}">No son la misma</button></div>`).join(''):''}
-    ${l.length?`<h3>Ramas sin conectar con el árbol (${l.length})</h3><p class="sub">Abre una persona y usa «Añadir padre o madre existente» en la pestaña Familia para enlazarla.</p>`+l.slice(0,30).map(c=>`<div class="frow" data-id="${c[0]}"><div class="av">${ini(c[0])}</div><div>${esc(nm(c[0]))} <small class="sub">${life(c[0])}${c.length>1?' · '+c.length+' personas':''}</small></div></div>`).join(''):''}
+  $('#stage').innerHTML=`<div class="col">${revHead()}<p class="sub">${S.view==='fuentes'?'Archivos y webs oficiales donde podéis buscar o pedir copia vosotros: la IA los ha localizado pero no puede abrirlos o pedirlos por sí sola.':'Lo que no cuadra en el árbol: fechas imposibles, personas que pueden estar repetidas y ramas sin conectar.'}</p>
+    ${S.view==='fuentes'&&ftp.length?`<h3>Posibles fuentes (${ftp.length})</h3><p class="sub">Abrid el enlace, buscad vosotros y, si encontráis algo, subidlo en Documentos.</p>${ftp.map(fcard).join('')}`:''}
+    ${S.view==='avisos'&&av.length?`<h3>Fechas que no cuadran (${av.length})</h3><p class="sub">Puede ser un error al copiar un dato, o que de verdad sea así. Si está bien, pulsa «Está bien así» y no volverá a avisar.</p>`+av.slice(0,40).map(a=>`<div class="sheet">${esc(a.msg)}<br>${a.ids.map(id=>`<span class="chip" data-act="tperson" data-id="${id}">${esc(nm(id))} ${life(id)}</span>`).join(' ')}<br><button class="b o" data-act="avok" data-k="${esc(a.k)}">Está bien así</button></div>`).join(''):''}
+    ${S.view==='avisos'&&d.length?`<h3>Posibles duplicados (${d.length})</h3>`+d.map(([a,b,sc,why])=>`<div class="sheet"><b>${esc(nm(a))}</b> ${life(a)} · <b>${esc(nm(b))}</b> ${life(b)}<div class="why">${esc(why.join(', '))}</div>${S.ndp===pairKey(a,b)?`<label style="display:block;margin-top:10px;font-size:14px">¿Por qué no son la misma? <span class="sub">(opcional; la IA lo leerá y lo tendrá en cuenta)</span></label><textarea id="ndc" rows="3" placeholder="Ej.: Son las dos abuelas de María Juliana: una por parte de padre y otra por parte de madre…"></textarea><button class="b" data-act="nodup2" data-a="${a}" data-b="${b}">Guardar</button><button class="b o" data-act="ndcancela">Cancelar</button>`:`<button class="b" data-act="unir2" data-a="${a}" data-b="${b}">Son la misma persona</button><button class="b o" data-act="nodup" data-a="${a}" data-b="${b}">No son la misma</button>`}</div>`).join('')+'':''}
+    ${S.view==='avisos'&&(S.rv?.notas||[]).length?`<h3>Duplicados descartados con comentario (${S.rv.notas.length})</h3>`+S.rv.notas.map(n=>`<div class="sheet"><b>${esc((n.nombres||[]).join(' · '))}</b><div class="why"><b>Vuestro comentario:</b> ${esc(n.nota)}</div>${n.respuesta?`<div class="why"><b>La IA responde:</b> ${esc(n.respuesta)}</div>`:`<div class="why">La IA lo leerá en su próxima pasada.</div>`}</div>`).join(''):''}
+    ${S.view==='avisos'&&l.length?`<h3>Ramas sin conectar con el árbol (${l.length})</h3><p class="sub">Abre una persona y usa «Añadir padre o madre existente» en la pestaña Familia para enlazarla.</p>`+l.slice(0,30).map(c=>`<div class="frow" data-id="${c[0]}"><div class="av">${ini(c[0])}</div><div>${esc(nm(c[0]))} <small class="sub">${life(c[0])}${c.length>1?' · '+c.length+' personas':''}</small></div></div>`).join(''):''}
+    ${S.view==='fuentes'&&!ftp.length?'<p class="sub">No hay fuentes pendientes.</p>':''}${S.view==='avisos'&&!av.length&&!d.length&&!l.length?'<p class="sub">Nada que avisar: no hay fechas que no cuadren, ni personas repetidas, ni ramas sueltas.</p>':''}
   </div>`;
 }
 const ETQ={'BIRT.DATE':'Fecha de nacimiento','BIRT.PLAC':'Lugar de nacimiento','DEAT.DATE':'Fecha de defunción','DEAT.PLAC':'Lugar de defunción',NOTE:'Nota'};
-const RTV=['prop','ind','huecos'];
-const revHead=()=>{const c=S.cnt||{},T=[['prop','Propuestas'],['ind','Indicios'],['huecos','Huecos y avisos']];
+const RTV=['prop','ind','fuentes','avisos'];
+const revHead=()=>{const c=S.cnt||{},T=[['prop','Propuestas'],['ind','Indicios'],['fuentes','Fuentes'],['avisos','Avisos']];
   return `<h1>Revisar</h1><div class="seg" role="tablist">${T.map(([v,n])=>`<button role="tab" data-view="${v}" class="${S.view===v?'on':''}">${n}${c[v]?` <span class="n">${c[v]}</span>`:''}</button>`).join('')}</div>`};
 function vProp(){
   const link=p=>p.campo==='VINCULAR'||p.campo==='ARCHIVAR';
@@ -1224,7 +1227,9 @@ document.addEventListener('click',async e=>{
       const e=($('#frj')?.value||'').trim();busy('Guardando…');
       try{const x=S.fte[i];x.estado='consultada';x.fecha=new Date().toISOString().slice(0,10);if(e){x.nota=e;x.revisada=false}S.frj=null;await saveFte();return render()}finally{busy(false)}
     }
-    if(act==='nodup'){S.rv=S.rv||{};(S.rv.nodup=S.rv.nodup||[]).push(pairKey(a.dataset.a,a.dataset.b));await saveRv();return render()}
+    if(act==='nodup'){S.ndp=pairKey(a.dataset.a,a.dataset.b);render();return setTimeout(()=>$('#ndc')?.focus(),0)}
+    if(act==='ndcancela'){S.ndp=null;return render()}
+    if(act==='nodup2'){const e=($('#ndc')?.value||'').trim(),x=a.dataset.a,y=a.dataset.b;S.rv=S.rv||{};(S.rv.nodup=S.rv.nodup||[]).push(pairKey(x,y));if(e)(S.rv.notas=S.rv.notas||[]).push({par:[x,y],nombres:[nm(x),nm(y)],nota:e,fecha:new Date().toISOString().slice(0,10),revisada:false});S.ndp=null;await saveRv();return render()}
     if(act==='avok'){S.rv=S.rv||{};(S.rv.ok=S.rv.ok||[]).push(a.dataset.k);await saveRv();return render()}
     if(act==='unir2'){mergePersons(a.dataset.a,a.dataset.b);S.vz=null;await save();toast('Fichas unidas');return render()}
     if(act==='dpage'){S.dpage=+a.dataset.p;$('#dgrid').innerHTML=dGrid();thumbs();$('#dgrid').scrollIntoView({block:'start'});return}
