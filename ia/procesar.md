@@ -64,7 +64,7 @@ Pasos del caso A:
    - Fechas en formato GEDCOM en inglés (`12 MAR 1921`, `MAR 1921`, `1921`, `ABT 1921`).
    - `motivo`: una frase sencilla que cite lo que dice el documento.
    - **Justificación visible.** Siempre que puedas, añade `cita` (el fragmento literal que justifica la propuesta, igual que en la transcripción), `region` (el recuadro aproximado de ese fragmento sobre la imagen, en fracciones de 0 a 1 del ancho y alto: `x`,`y` esquina superior izquierda, `w`,`h` tamaño) y `pagina` (si el documento tiene varias). La región puede ser aproximada; si no estás seguro de dónde está, omítela y deja solo `cita`.
-5. **Historias.** Para cada persona con documentos, mantén `Historias/<ID>.json`: lista de
+5. **Historias.** Para cada persona con documentos, mantén `Historias/<ID>.json`: lista de **Un hecho, una sola historia.** Si el mismo hecho (una boda, un nacimiento, un entierro) afecta a varias personas, escríbelo UNA vez, en el fichero de la persona principal, y pon en `personas` la lista de los IDs de las demás (por ejemplo `"personas":["I12"]`): la web la muestra en la ficha de todas y una sola vez en la cronología. No escribas la misma historia en dos ficheros. Antes de añadir una, mira las de las personas implicadas para no duplicarla.
 ```
 {"fecha":"1659","lugar":"Montreal","titulo":"Título breve","texto":"Dos o tres frases contando lo que revela el documento.","fuentes":["acta.pdf"]}
 ```
