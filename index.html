@@ -610,7 +610,7 @@ class DFile{
 }
 class DDir{
   constructor(id,name){this.kind='directory';this.id=id;this.name=name;this._dc=new Map();this._fc=new Map()}
-  async kids(extra=''){const o=[];let t='';do{const r=await(await g(`${API}?${ALL}&pageSize=1000&fields=nextPageToken,files(id,name,mimeType)&q=${encodeURIComponent(`'${this.id}' in parents and trashed=false${extra}`)}${t?'&pageToken='+t:''}`)).json();if(r.error)throw new Error(r.error.message||'Error de Drive');o.push(...r.files);t=r.nextPageToken}while(t);return o}
+  async kids(extra=''){const o=[];let t='';do{const r=await(await g(`${API}?${ALL}&pageSize=1000&fields=nextPageToken,files(id,name,mimeType,createdTime,owners(displayName),lastModifyingUser(displayName))&q=${encodeURIComponent(`'${this.id}' in parents and trashed=false${extra}`)}${t?'&pageToken='+t:''}`)).json();if(r.error)throw new Error(r.error.message||'Error de Drive');o.push(...r.files);t=r.nextPageToken}while(t);return o}
   async getFileHandle(n,{create}={}){const c=this._fc.get(n);if(c)return new DFile(this,n,c);const f=(await this.kids(` and name='${q1(n)}' and mimeType!='application/vnd.google-apps.folder'`))[0];
     if(f){this._fc.set(n,f.id);return new DFile(this,n,f.id)}if(create)return new DFile(this,n,null);throw new DOMException('no existe','NotFoundError')}
   async getDirectoryHandle(n,{create}={}){if(this._dc.has(n))return this._dc.get(n);const h=await this._gdh(n,{create});this._dc.set(n,h);return h}
@@ -620,12 +620,12 @@ class DDir{
     const f=L[0];
     if(f)return new DDir(f.id,n);if(!create)throw new DOMException('no existe','NotFoundError');
     const r=await g(API+'?fields=id',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:n,mimeType:'application/vnd.google-apps.folder',parents:[this.id]})});return new DDir((await r.json()).id,n)}
-  async *entries(){for(const f of await this.kids()){if(f.mimeType!=='application/vnd.google-apps.folder')this._fc.set(f.name,f.id);yield[f.name,f.mimeType==='application/vnd.google-apps.folder'?new DDir(f.id,f.name):new DFile(this,f.name,f.id)]}}
+  async *entries(){for(const f of await this.kids()){(this._m=this._m||new Map()).set(f.name,{who:f.owners?.[0]?.displayName||f.lastModifyingUser?.displayName||'',fecha:f.createdTime||''});if(f.mimeType!=='application/vnd.google-apps.folder')this._fc.set(f.name,f.id);yield[f.name,f.mimeType==='application/vnd.google-apps.folder'?new DDir(f.id,f.name):new DFile(this,f.name,f.id)]}}
 }
 const busy=t=>{$('#busy').style.display=t?'flex':'none';if(t)$('#busyt').textContent=t};
 async function perfil(){
   try{const u=(await(await g('https://www.googleapis.com/drive/v3/about?fields=user(displayName,emailAddress)')).json()).user;
-    $('#prof').textContent=(u.displayName||u.emailAddress||'?')[0].toUpperCase();
+    S.me=u.displayName||'';$('#prof').textContent=(u.displayName||u.emailAddress||'?')[0].toUpperCase();
     $('#pmenu').innerHTML=`<div>${esc(u.displayName||'')}<br>${esc(u.emailAddress||'')}</div><button data-act="salir">Cerrar sesión</button>`;$('#pw').style.display='block'}catch{}
 }
 function salir(){
@@ -659,7 +659,7 @@ async function scan(){
   const has=new Set(names);
   S.D=await Promise.all(names.filter(n=>!n.endsWith('.md')).map(async n=>{
     const sc=has.has(n+'.md')?await readFile(D,n+'.md'):null,t=sc?(await sc.text()).match(/^# (.+)/):null;
-    return{name:n,ids:V[n]||[],title:t?t[1]:''};
+    const mm=D._m?.get(n)||{};return{name:n,ids:V[n]||[],title:t?t[1]:'',who:mm.who||'',fecha:mm.fecha||''};
   }));
   await Promise.all(hn.map(async f=>{try{S.hist[f.replace(/\.json$/,'')]=JSON.parse(await(await readFile(H,f)).text())}catch{}}));
   const yaTiene=p=>p.campo==='PARIENTE'&&!p.existente&&/^(padre|madre)$/.test(p.relacion)&&S.indi[p.persona]&&famc(p.persona)&&ptr(get(famc(p.persona),p.relacion==='madre'?'WIFE':'HUSB'));
@@ -792,6 +792,7 @@ async function thumbs(){
 }
 const pids=d=>d.ids.filter(i=>S.indi[i]);
 const dlabel=d=>{const l=pids(d);return l.length?esc(l.slice(0,2).map(short).join(', '))+(l.length>2?` +${l.length-2}`:''):'<b>Sin vincular</b>'};
+const quien=d=>d.who?`Subido por ${d.who}${d.fecha&&!isNaN(new Date(d.fecha))?' · '+new Date(d.fecha).toLocaleDateString('es-ES',{day:'numeric',month:'short',year:'numeric'}):''}`:'';
 function dGrid(){
   const f=S.dfilter||'todos',q=norm(S.dq||'');
   const items=S.D.map((d,i)=>({d,i})).filter(({d})=>
@@ -800,8 +801,8 @@ function dGrid(){
   const PS=24,np=Math.max(1,Math.ceil(items.length/PS));S.dpage=Math.min(S.dpage||0,np-1);
   const pg=items.slice(S.dpage*PS,S.dpage*PS+PS),pager=np>1?`<div class="pager"><button class="b o" data-act="dpage" data-p="${S.dpage-1}" ${S.dpage?'':'disabled'}>‹ Anterior</button><span class="sub">Página ${S.dpage+1} de ${np} · ${items.length} documentos</span><button class="b o" data-act="dpage" data-p="${S.dpage+1}" ${S.dpage<np-1?'':'disabled'}>Siguiente ›</button></div>`:'';
   if(!items.length)return `<p class="sub">${!S.dir&&!S.sample?'Entra primero con Google para guardar documentos.':'No hay documentos con estos filtros.'}</p>`;
-  if(f==='sinv')return pg.map(({d,i})=>`<div class="sheet" style="overflow:hidden"><div class="th" data-th="${esc(d.name)}" style="width:84px;height:100px;float:right;margin-left:10px"></div><b>${esc(d.title||d.name)}</b><small class="sub" style="display:block">${esc(d.name)}</small><div style="margin-top:6px">${(S.stage[d.name]||[]).map(x=>`<span class="chip">${esc(nm(x))} <span data-act="unstage" data-i="${i}" data-p="${x}" title="Quitar">✕</span></span>`).join('')}</div><div style="display:flex;gap:8px;margin-top:8px;max-width:560px;flex-wrap:wrap"><input type="text" class="pp-input" placeholder="${(S.stage[d.name]||[]).length?'Añadir otra persona…':'¿A quién menciona? Puedes elegir varias'}" id="asg${i}" style="margin:0;flex:1;min-width:180px"><button class="b" data-act="archivar" data-i="${i}">Vincular${(S.stage[d.name]||[]).length?' ('+S.stage[d.name].length+')':''}</button><button class="b o" data-act="vopen" data-i="${i}">Abrir</button></div></div>`).join('')+pager;
-  return `<div class="gal">${pg.map(({d,i})=>`<div class="tile" data-act="vopen" data-i="${i}"><div class="th" data-th="${esc(d.name)}" style="height:200px;padding:6px">${esc(d.name)}</div><div style="margin-top:6px;line-height:1.25">${esc(d.title||d.name)}</div><small>${dlabel(d)}</small>${d.title?'':'<small class="sub" style="display:block">⏳ La IA aún no lo ha leído</small>'}</div>`).join('')}</div>`+pager;
+  if(f==='sinv')return pg.map(({d,i})=>`<div class="sheet" style="overflow:hidden"><div class="th" data-th="${esc(d.name)}" style="width:84px;height:100px;float:right;margin-left:10px"></div><b>${esc(d.title||d.name)}</b><small class="sub" style="display:block">${esc(d.name)}</small>${quien(d)?`<small class="sub" style="display:block">${esc(quien(d))}</small>`:''}<div style="margin-top:6px">${(S.stage[d.name]||[]).map(x=>`<span class="chip">${esc(nm(x))} <span data-act="unstage" data-i="${i}" data-p="${x}" title="Quitar">✕</span></span>`).join('')}</div><div style="display:flex;gap:8px;margin-top:8px;max-width:560px;flex-wrap:wrap"><input type="text" class="pp-input" placeholder="${(S.stage[d.name]||[]).length?'Añadir otra persona…':'¿A quién menciona? Puedes elegir varias'}" id="asg${i}" style="margin:0;flex:1;min-width:180px"><button class="b" data-act="archivar" data-i="${i}">Vincular${(S.stage[d.name]||[]).length?' ('+S.stage[d.name].length+')':''}</button><button class="b o" data-act="vopen" data-i="${i}">Abrir</button></div></div>`).join('')+pager;
+  return `<div class="gal">${pg.map(({d,i})=>`<div class="tile" data-act="vopen" data-i="${i}"><div class="th" data-th="${esc(d.name)}" style="height:200px;padding:6px">${esc(d.name)}</div><div style="margin-top:6px;line-height:1.25">${esc(d.title||d.name)}</div><small>${dlabel(d)}</small>${quien(d)?`<small class="sub" style="display:block">${esc(quien(d))}</small>`:''}${d.title?'':'<small class="sub" style="display:block">⏳ La IA aún no lo ha leído</small>'}</div>`).join('')}</div>`+pager;
 }
 function vDocs(){
   const f=S.dfilter||'todos',lab={todos:'Todos',vinc:'Vinculados',sinv:'Sin vincular'},nsv=S.D.filter(d=>!pids(d).length).length;
@@ -1087,7 +1088,7 @@ async function addFiles(target,files){
   if(!S.dir)return toast('Para guardar documentos entra primero con Google');
   const d=await dirOf(['Documentos'],true);
   busy('Subiendo documentos…');
-  try{for(const f of files){const n=await uniq(d,f.name);await writeFile(d,n,f);S.D.push({name:n,ids:target?[target]:[],title:''})}
+  try{for(const f of files){const n=await uniq(d,f.name);await writeFile(d,n,f);S.D.push({name:n,ids:target?[target]:[],title:'',who:S.me||'',fecha:new Date().toISOString()})}
   S.D.sort(byName);await saveVinc()}finally{busy(false)}toast(`${files.length} documento(s) guardado(s)`);render();
 }
 async function linkDoc(name,id,on=true){
@@ -1136,7 +1137,7 @@ async function openDoc0(i,hl={}){
     ${f?(f.type.startsWith('image/')?`<div class="imgw"><img src="${S.vurl}">${box}</div>`:f.type==='application/pdf'?(navigator.pdfViewerEnabled===false?'<div class="pdfp"></div>':`<iframe src="${S.vurl}${hl.pagina?'#page='+hl.pagina:''}"></iframe>`):`<a class="b" href="${S.vurl}" download="${esc(d.name)}">Descargar ${esc(d.name)}</a>`):''}
     ${f&&(f.type.startsWith('image/')||f.type==='application/pdf'&&navigator.pdfViewerEnabled===false)?'<div class="zc"><button data-act="vz" data-d="1.4" title="Acercar">＋</button><button data-act="vz" data-d="0.7" title="Alejar">−</button><button data-act="vz" data-d="0" title="Tamaño original">⟲</button></div>':''}
     <button class="ar" style="left:10px" data-act="vprev">‹</button><button class="ar" style="right:10px" data-act="vnext">›</button>
-    <div class="cap">${esc(title)}<small>${esc(d.name)}</small></div>`;
+    <div class="cap">${esc(title)}<small>${esc(d.name)}${quien(d)?' · '+esc(quien(d)):''}</small></div>`;
   if(f?.type==='application/pdf'&&$('#vm .pdfp'))pdfPages(f,$('#vm .pdfp'),hl.pagina);
   const mark=t=>{let h=esc(t);if(hl.cita){const c=esc(hl.cita);h=h.includes(c)?h.replace(c,`<mark>${c}</mark>`):h}return dud(h)},nd=nDud(body);
   $('#vs').innerHTML=`<button class="vt" data-act="vclose">✕</button>
