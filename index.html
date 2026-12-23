@@ -30,7 +30,7 @@ button{font:inherit;color:inherit;cursor:pointer;background:none;border:0}
 #pop{position:fixed;background:#fff;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.25);max-height:320px;overflow:auto;z-index:100;display:none;color:var(--ink)}
 #pop div{padding:8px 14px;cursor:pointer}#pop div:hover{background:#f3f0e9}#pop small{color:var(--mute);display:block;font-size:13px}
 .bad circle{fill:#fff;stroke:#b9a578;stroke-width:1.2;cursor:pointer}.bad text{font:600 10px system-ui;fill:#6a5f48;text-anchor:middle;dominant-baseline:central;pointer-events:none}
-#mas{position:fixed;left:16px;bottom:64px;z-index:22;display:none;flex-direction:column;padding:6px;min-width:240px}#mas button{text-align:left;padding:9px 14px;border-radius:12px;font-size:15px;color:#4a463c}#mas button:hover{background:rgba(0,0,0,.05)}
+#mas{position:fixed;left:16px;bottom:64px;z-index:22;display:none;flex-direction:column;padding:6px;min-width:240px;border-radius:18px}#mas button{text-align:left;padding:9px 14px;border-radius:12px;font-size:15px;color:#4a463c}#mas button:hover{background:rgba(0,0,0,.05)}
 #stage.fan{padding:0;overflow:hidden;cursor:grab}
 #stage.map{padding:0;overflow:hidden;cursor:grab;background:#e4ecef}
 .land{fill:#f7f4ec;stroke:#cdc6b2;stroke-width:.8;vector-effect:non-scaling-stroke}
@@ -157,7 +157,7 @@ label{font-size:14px;color:var(--mute);display:block}
 <div id="pop"></div>
 <aside id="panel"></aside>
 <nav id="nav" class="pill">
-  <button data-view="arbol">Árbol</button><button data-view="docs">Documentos <span id="nEnt"></span></button><button data-view="lugares">Lugares</button><button data-view="time">Cronología</button><button id="nvRev" data-view="prop">Revisar <span id="nRev"></span></button><button id="nvMas" data-act="mas" title="Más opciones">⋯</button>
+  <button data-view="arbol">Árbol</button><button data-view="docs">Documentos <span id="nEnt"></span></button><button data-view="lugares">Lugares</button><button data-view="time">Cronología</button><button id="nvRev" data-view="prop">Revisar <span id="nRev"></span></button><button id="nvMas" data-act="mas" title="Más opciones">Más</button>
 </nav>
 <div id="mas" class="pill"></div>
 <div id="ctl" class="pill"><select id="gens"></select><button data-act="zout">−</button><span id="zp">100%</span><button data-act="zin">+</button></div>
@@ -657,7 +657,7 @@ async function perfil(){
 }
 function salir(){
   try{google.accounts.oauth2.revoke(TOKEN)}catch{}
-  TOKEN='';delete localStorage.drive;delete localStorage.tok;S.dir=null;S.sample=false;S.demo=false;S.recs=[];S.indi={};S.fam={};S.D=[];S.dd={};S.prop=[];S.rech=[];S.rv={nodup:[],ok:[]};S.ind=[];S.fte=[];S.dupd=[];S.hist={};S.root=null;S.path=[];S.sel=null;
+  TOKEN='';delete localStorage.drive;delete localStorage.tok;S.dir=null;S.sample=false;S.demo=false;S.recs=[];S.indi={};S.fam={};S.D=[];S.dd={};S.prop=[];S.rech=[];S.rv={nodup:[],ok:[]};S.ind=[];S.fte=[];S.dupd=[];S.acep=[];S.hist={};S.root=null;S.path=[];S.sel=null;
   $('#pw').style.display='none';$('#pmenu').style.display='none';render();
 }
 async function openDrive(){
@@ -690,7 +690,7 @@ async function scan(){
   }));
   await Promise.all(hn.map(async f=>{try{S.hist[f.replace(/\.json$/,'')]=JSON.parse(await(await readFile(H,f)).text())}catch{}}));
   const yaTiene=p=>p.campo==='PARIENTE'&&!p.existente&&/^(padre|madre)$/.test(p.relacion)&&S.indi[p.persona]&&famc(p.persona)&&ptr(get(famc(p.persona),p.relacion==='madre'?'WIFE':'HUSB'));
-  S.prop=prop.filter(p=>!yaTiene(p));S.rech=await readJson('rechazadas.json',[]);S.rv=await readJson('revisado.json',{nodup:[],ok:[]});S.ind=await readJson('indicios.json',[]);S.fte=await readJson('fuentes.json',[]);S.dupd=await readJson('duplicados.json',[]);S.scanT=Date.now();
+  S.prop=prop.filter(p=>!yaTiene(p));S.rech=await readJson('rechazadas.json',[]);S.rv=await readJson('revisado.json',{nodup:[],ok:[]});S.ind=await readJson('indicios.json',[]);S.fte=await readJson('fuentes.json',[]);S.dupd=await readJson('duplicados.json',[]);S.acep=await readJson('aceptadas.json',[]);S.scanT=Date.now();
 }
 async function loadFolder(h){
   S.dir=h;S.demo=false;S.sample=false;
@@ -721,7 +721,7 @@ const VIEWS={arbol:vArbol,docs:vDocs,lugares:vLugares,time:vTime,prog:vProg,fuen
 async function render(){
   document.querySelectorAll('#nav [data-view]:not(#nvRev)').forEach(b=>b.classList.toggle('on',b.dataset.view===S.view));
   document.querySelector('#nav .on')?.scrollIntoView({inline:'center',block:'nearest'});
-  const nsv=S.D.filter(d=>!d.ids.length).length;$('#nEnt').textContent=nsv?`(${nsv} sin vincular)`:'';
+  
   if(S.vv!==S.view){S.vz=null;S.vv=S.view}
   if(S.view!=='lugares'&&S.lmap){S.lmap.remove();S.lmap=null}
   const tr=$('#trail');
@@ -1000,6 +1000,15 @@ const ETQ={'BIRT.DATE':'Fecha de nacimiento','BIRT.PLAC':'Lugar de nacimiento','
 const RTV=['prop','ind','fuentes','avisos'];
 const revHead=()=>{const c=S.cnt||{},T=[['prop','Propuestas'],['ind','Indicios'],['fuentes','Fuentes'],['avisos','Avisos']];
   return `<h1>Revisar</h1><div class="seg" role="tablist">${T.map(([v,n])=>`<button role="tab" data-view="${v}" class="${S.view===v?'on':''}">${n}${c[v]?` <span class="n">${c[v]}</span>`:''}</button>`).join('')}</div>`};
+/* una línea por propuesta ya decidida */
+function resumenProp(p){
+  const who=S.indi[p.persona]?nm(p.persona):'',dn=(p.fuente||'').split('/').pop(),doc=S.D.find(d=>d.name===dn),ids=String(p.valor||'').split(',').map(x=>x.trim()).filter(x=>S.indi[x]).map(nm).join(', ');
+  if(p.campo==='VINCULAR'||p.campo==='ARCHIVAR')return `Vincular «${doc?.title||dn}» con ${ids||'una persona'}`;
+  if(p.campo==='PARIENTE'){const n=p.nuevo||{};return `Añadir a ${p.existente?nm(p.existente):`${n.nombre||''} ${n.apellidos||''}`.trim()} como ${{padre:'padre',madre:'madre',pareja:'pareja',hijo:'hijo/a'}[p.relacion]||p.relacion} de ${who}`}
+  if(p.campo==='DOCUMENTO')return `Documento «${p.titulo||dn||'sin título'}»${p.menciona?' (menciona a '+p.menciona+')':''}`;
+  if(p.campo==='NOTE')return `Nota en la ficha de ${who}: ${p.valor}`;
+  return `${ETQ[p.campo]||p.campo} de ${who}: ${fd(p.valor||'')}`}
+const decididas=()=>[...(S.acep||[]).map(p=>({p,ok:1,f:p.aceptada})),...(S.rech||[]).map(p=>({p,ok:0,f:p.rechazada}))].sort((a,b)=>String(b.f||'').localeCompare(String(a.f||'')));
 function vProp(){
   const link=p=>p.campo==='VINCULAR'||p.campo==='ARCHIVAR';
   const card=(p,i)=>{
@@ -1030,7 +1039,7 @@ function vProp(){
       <button class="b" data-act="rechaza2" data-i="${i}">Rechazar</button><button class="b o" data-act="cancela">Cancelar</button>`
       :`<button class="b" data-act="acepta" data-i="${i}">${p.campo==='DOCUMENTO'&&p.fuente?'Sí, analizarlo':'Aceptar'}</button><button class="b o" data-act="rechaza" data-i="${i}">${p.campo==='DOCUMENTO'&&p.fuente?'No':'Rechazar'}</button>`}</div>`;
   };
-  $('#stage').innerHTML=`<div class="col">${revHead()}<p class="sub">Cambios que sugiere la IA. No se cambia nada hasta que aceptes.</p>${S.prop.map(card).join('')||'<p class="sub">No hay propuestas pendientes.</p>'}</div>`;
+  $('#stage').innerHTML=`<div class="col">${revHead()}<p class="sub">Cambios que sugiere la IA. No se cambia nada hasta que aceptes.</p>${S.prop.map(card).join('')||'<p class="sub">No hay propuestas pendientes.</p>'}${decididas().length?`<details style="margin-top:18px"><summary class="sub" style="cursor:pointer">Ya decididas (${decididas().length})</summary>${decididas().slice(0,60).map(({p,ok,f})=>`<div class="sheet" style="padding:10px 14px"><span class="chip" style="cursor:default;background:${ok?'#e4f1e4':'#f6e4e4'}">${ok?'✓ Aceptada':'✕ Rechazada'}${f?' · '+esc(f):''}</span> ${esc(resumenProp(p))}${p.explicacion?`<div class="why"><b>Contexto:</b> ${esc(p.explicacion)}</div>`:''}</div>`).join('')}<p class="sub">Las propuestas aceptadas se apuntan aquí desde hoy.</p></details>`:''}</div>`;
 }
 /* si el documento no se puede traer solo, queda como indicio con el enlace de origen */
 function aIndicio(p){
@@ -1052,6 +1061,7 @@ async function guardaOnline(p){
 }
 /* un documento que la IA descargó espera la decisión de la familia: la IA no lo analiza hasta que se acepte */
 async function marcaDescarga(p,estado){if(!S.dir)return;const n=(p.fuente||'').split('/').pop(),L=await readJson('descargas.json',[]),e=L.find(x=>x.archivo===n);if(e){e.estado=estado;await writeFile(S.dir,'descargas.json',JSON.stringify(L,null,1))}}
+async function saveAcep(){if(S.dir)await writeFile(S.dir,'aceptadas.json',JSON.stringify(S.acep||[],null,1))}
 async function saveRv(){if(S.dir)await writeFile(S.dir,'revisado.json',JSON.stringify(S.rv||{},null,1))}
 async function saveFte(){if(S.dir)await writeFile(S.dir,'fuentes.json',JSON.stringify(S.fte||[],null,1))}
 async function saveInd(){if(S.dir)await writeFile(S.dir,'indicios.json',JSON.stringify(S.ind||[],null,1))}
@@ -1401,6 +1411,7 @@ document.addEventListener('click',async e=>{
           }
           else{if(!S.indi[p.persona])return toast('Esa persona ya no existe');applyField(p.persona,p.campo,p.valor,p.fuente);await save()}
           if(await scConfirma(p))await save();
+          (S.acep=S.acep||[]).push({...p,aceptada:new Date().toISOString().slice(0,10)});await saveAcep();
         }
         if(act==='rechaza2'&&p.campo==='DOCUMENTO'&&p.fuente)await marcaDescarga(p,'rechazado');
         if(act==='rechaza2'){const e=($('#rj')?.value||'').trim();(S.rech=S.rech||[]).push({...p,rechazada:new Date().toISOString().slice(0,10),...(e?{explicacion:e,revisada:false}:{})});await saveRech()}
