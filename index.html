@@ -42,6 +42,11 @@ button{font:inherit;color:inherit;cursor:pointer;background:none;border:0}
 mark{background:#f2c14e;color:#111;border-radius:3px;padding:0 2px}
 .quote{border-left:3px solid #f2c14e;padding:4px 12px;margin:10px 0;color:#e9e6df;font-style:italic}
 #svg{width:100%;height:100%;display:block;user-select:none}
+.seg{display:flex;gap:2px;padding:4px;margin:8px 0 14px;background:rgba(0,0,0,.05);border-radius:999px;width:max-content;max-width:100%;overflow-x:auto}
+.seg button{padding:7px 16px;border-radius:999px;font-size:15px;color:#4a463c;white-space:nowrap}
+.seg button.on{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.seg .n{display:inline-block;min-width:20px;padding:0 6px;margin-left:4px;border-radius:10px;background:#c0392b;color:#fff;font-size:12px;line-height:20px;text-align:center}
+.seg button:not(.on) .n{background:rgba(0,0,0,.18)}
 #map{position:absolute;inset:0;z-index:0;background:#ece6d8;font-family:var(--serif)}
 .lmk{background:none;border:0}.mk2{position:absolute;left:0;top:0;transform:translate(-50%,-34px);display:flex;flex-direction:column;align-items:center;cursor:pointer}
 .mk2 b{position:relative;min-width:28px;height:28px;padding:0 4px;box-sizing:border-box;border-radius:14px;background:#c0392b;color:#fff;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3);display:flex;align-items:center;justify-content:center;font:600 13px var(--serif)}
@@ -134,7 +139,7 @@ label{font-size:14px;color:var(--mute);display:block}
 </head>
 <body>
 <div id="top">
-  <div class="pill logo">Nuestro árbol</div><div id="banner"></div><button id="rev" class="pill" data-view="huecos"></button><span class="sp"></span>
+  <div class="pill logo">Nuestro árbol</div><div id="banner"></div><button id="rev" class="pill" data-view="prop"></button><span class="sp"></span>
   <div class="pill" id="qw">🔍 <input id="q" type="search" placeholder="Buscar" autocomplete="off"></div>
   <div id="pw"><button class="pill round" id="prof" data-act="pmenu" title="Cuenta"></button><div id="pmenu"></div></div>
   <div id="menuw"><button class="pill round" data-act="menu">+</button>
@@ -147,7 +152,7 @@ label{font-size:14px;color:var(--mute);display:block}
 <div id="pop"></div>
 <aside id="panel"></aside>
 <nav id="nav" class="pill">
-  <button data-view="arbol">Árbol</button><button data-view="docs">Documentos <span id="nEnt"></span></button><button data-view="lugares">Lugares</button><button data-view="time">Cronología</button><button data-view="ind">Indicios <span id="nInd"></span></button><button data-view="prop">Propuestas <span id="nPro"></span></button><button data-view="huecos">Revisión <span id="nRev"></span></button>
+  <button data-view="arbol">Árbol</button><button data-view="docs">Documentos <span id="nEnt"></span></button><button data-view="lugares">Lugares</button><button data-view="time">Cronología</button><button data-view="prog">Progreso</button><button id="nvRev" data-view="prop">Revisar <span id="nRev"></span></button>
 </nav>
 <div id="ctl" class="pill"><select id="gens"></select><button data-act="zout">−</button><span id="zp">100%</span><button data-act="zin">+</button></div>
 <div id="viewer"><div id="vm"></div><div id="vs"></div></div>
@@ -205,8 +210,8 @@ function ayuda(){
   <p style="margin-top:0">Es como una ayudante que trabaja una vez al día, <b>solo si hay algo nuevo</b> (un documento o una persona añadida). Esto es lo que hace:</p>
   <ul><li><b>Lee y transcribe</b> cada documento nuevo, aunque sea una letra antigua, y escribe un resumen sencillo de lo que cuenta.</li>
   <li><b>Apunta los nombres</b> que aparecen y mira si pueden ser alguien de nuestro árbol. Te dice si <i>coincide</i>, si es <i>posible</i> o si esa persona <i>no está en el árbol</i>.</li>
-  <li><b>Propone</b>, no cambia nada: «este documento es de tal persona», «nació el…», con la frase del documento que lo demuestra. Tú lo ves en <b>Propuestas</b> y lo aceptas o lo rechazas.</li>
-  <li><b>Indicios</b> son cosas que parecen ciertas pero que ningún documento demuestra todavía (por ejemplo, un posible hermano por coincidir los apellidos). No se aceptan ni se rechazan: podéis añadir comentarios con lo que sepáis y la IA los valora; solo si encuentra una prueba en un documento pasa a ser una propuesta.</li>
+  <li><b>Propone</b>, no cambia nada: «este documento es de tal persona», «nació el…», con la frase del documento que lo demuestra. Tú lo ves en <b>Revisar → Propuestas</b> y lo aceptas o lo rechazas.</li>
+  <li><b>Revisar → Indicios</b> son cosas que parecen ciertas pero que ningún documento demuestra todavía (por ejemplo, un posible hermano por coincidir los apellidos). No se aceptan ni se rechazan: podéis añadir comentarios con lo que sepáis y la IA los valora; solo si encuentra una prueba en un documento pasa a ser una propuesta.</li>
   <li><b>Comprueba</b> que los datos nuevos cuadran con los que ya hay y avisa si algo se contradice.</li>
   <li><b>Busca pistas</b> de lo que falta (de personas ya fallecidas) en archivos oficiales de internet y te dice qué documento convendría pedir y dónde, en un fichero llamado <b>Pistas</b> de la carpeta de Drive.</li></ul>
   <p><b>Lo que nunca hace:</b> cambiar el árbol por su cuenta, usar webs de árboles de otras familias (Geneanet, Ancestry…), ni buscar datos de personas vivas. Si no está segura, lo dice en vez de inventar.</p>
@@ -679,17 +684,20 @@ function showPerson(id){const g=genMap();if(!g[id]||g[id]>S.gens)setRoot(id);S.s
 const clabel=id=>{const l=sibs(id);return l.length>3?`${split(id)[0]} y ${l.length-1} hnos.`:l.map(x=>split(x)[0]).join(' y ')};
 
 /* ---------- render general ---------- */
-const VIEWS={arbol:vArbol,docs:vDocs,lugares:vLugares,time:vTime,huecos:vHuecos,prop:vProp,ind:vInd};
+const VIEWS={arbol:vArbol,docs:vDocs,lugares:vLugares,time:vTime,prog:vProg,huecos:vHuecos,prop:vProp,ind:vInd};
 async function render(){
-  document.querySelectorAll('#nav [data-view]').forEach(b=>b.classList.toggle('on',b.dataset.view===S.view));
+  document.querySelectorAll('#nav [data-view]:not(#nvRev)').forEach(b=>b.classList.toggle('on',b.dataset.view===S.view));
   document.querySelector('#nav .on')?.scrollIntoView({inline:'center',block:'nearest'});
   const nsv=S.D.filter(d=>!d.ids.length).length;$('#nEnt').textContent=nsv?`(${nsv} sin vincular)`:'';
   if(S.vv!==S.view){S.vz=null;S.vv=S.view}
   if(S.view!=='lugares'&&S.lmap){S.lmap.remove();S.lmap=null}
   const tr=$('#trail');
   if(S.view==='arbol'&&S.path.length>1){tr.style.display='flex';tr.innerHTML=`<button data-act="goback" title="Atrás" ${S.pi?'':'disabled'}>←</button><button data-act="goforward" title="Adelante" ${S.pi<S.path.length-1?'':'disabled'}>→</button><i> </i>`+S.path.map((id,k)=>`${k?'<i>›</i>':''}<button data-act="goroot" data-i="${k}" title="${esc(nm(id))}" ${k===S.pi?'disabled':''} style="${k>S.pi?'opacity:.55':''}">${k?esc(short(id)):'⌂ '+esc(clabel(id))}</button>`).join('')}else tr.style.display='none';
-  $('#nPro').textContent=S.prop.length?`(${S.prop.length})`:'';const nI=(S.ind||[]).filter(x=>!x.estado||x.estado==='abierto').length;$('#nInd').textContent=nI?`(${nI})`:'';
-  const rv=Object.keys(S.indi).length?dupCandidates().length+loose().length+avisos().length+(S.fte||[]).filter(x=>x.estado!=='consultada').length:0,rb=$('#rev');$('#nRev').textContent=rv?`(${rv})`:'';rb.style.display=rv?'block':'none';rb.textContent=`${rv} por revisar`;
+  const nI=(S.ind||[]).filter(x=>!x.estado||x.estado==='abierto').length,nP=S.prop.length,
+    nH=Object.keys(S.indi).length?dupCandidates().length+loose().length+avisos().length+(S.fte||[]).filter(x=>x.estado!=='consultada').length:0,rv=nP+nI+nH,rb=$('#rev');
+  S.cnt={prop:nP,ind:nI,huecos:nH};if(RTV.includes(S.view))S.rtab=S.view;
+  const nb=$('#nvRev');nb.dataset.view=S.rtab||(nP?'prop':nI?'ind':nH?'huecos':'prop');nb.classList.toggle('on',RTV.includes(S.view));$('#nRev').textContent=rv?`(${rv})`:'';
+  rb.style.display=rv?'block':'none';rb.dataset.view=nP?'prop':nH?'huecos':'ind';rb.textContent=`${rv} por revisar`;
   const bn=$('#banner');bn.style.display=S.demo?'block':'none';bn.textContent=S.sample?'Ejemplo con datos inventados':'Sin entrar: no se guarda nada';
   $('#ctl').style.display=(S.view==='arbol'||S.view==='lugares')&&S.root?'flex':'none';$('#gens').style.display=S.view==='arbol'?'':'none';
   const st=$('#stage');st.className=S.view==='arbol'?'fan tch':S.view==='lugares'?'map tch':'';
@@ -899,14 +907,18 @@ function placeSel(i){
   if(c&&S.lmap){const mb=$('#stage').clientWidth<=700;S.lmap.flyTo(c,Math.max(S.lmap.getZoom(),13),{duration:.6});if(!mb)S.lmap.once('moveend',()=>S.lmap.panBy([-(400-330)/2,0],{animate:false}))}
   return renderPanel();
 }
-function vHuecos(){
-  const d=dupCandidates().slice(0,30),l=loose(),av=avisos(),pg=progreso();
+const chips=L=>L.slice(0,8).map(id=>`<span class="chip" data-act="tperson" data-id="${id}">${esc(nm(id))}</span>`).join(' ');
+function tablaProg(){
+  const pg=progreso();
   const GN=[pg&&pg[0]&&pg[0].n>1?'Hermanos':'Tú','Padres','Abuelos','Bisabuelos','Tatarabuelos','Trastatarabuelos'],full=(a,b)=>a>=b?'<span style="color:#2e7d32">✓ '+a+'/'+b+'</span>':a+'/'+b;
-  const chips=L=>L.slice(0,8).map(id=>`<span class="chip" data-act="tperson" data-id="${id}">${esc(nm(id))}</span>`).join(' ');
   const tabla=pg?`<h3>Cuánto falta</h3><p class="sub">Antepasados de ${esc(clabel(S.root))}, generación a generación. Una celda completa lleva ✓.</p>
     <div style="overflow:auto"><table class="pg"><tr><th>Generación</th><th>En el árbol</th><th>Nacimiento</th><th>Lugar</th><th>Defunción</th><th>Con documento</th></tr>
     ${pg.map(r=>`<tr><td>${r.g}. ${GN[r.g-1]||'Generación '+r.g}</td><td>${full(r.n,r.pos)}</td><td>${full(r.nac,r.n)}</td><td>${full(r.lug,r.n)}</td><td>${r.fall?full(r.fdat,r.fall):'–'}</td><td>${full(r.doc,r.n)}</td></tr>`).join('')}</table></div>
     ${(()=>{const sd=pg.flatMap(r=>r.sinDoc).slice(0,8),sp=pg.flatMap(r=>r.sinPadres).slice(0,8);return `${sd.length?`<p class="why"><b>Antepasados más cercanos sin ningún documento:</b> ${chips(sd)}</p>`:''}${sp.length?`<p class="why"><b>Antepasados cuyos padres aún no constan:</b> ${chips(sp)}</p>`:''}`})()}`:'';
+  return tabla}
+function vProg(){$('#stage').innerHTML=`<div class="col"><h1>Progreso</h1>${tablaProg().replace('<h3>Cuánto falta</h3>','')||'<p class="sub">Todavía no hay árbol.</p>'}</div>`}
+function vHuecos(){
+  const d=dupCandidates().slice(0,30),l=loose(),av=avisos();
   const ft=(S.fte||[]).map((x,i)=>[x,i]),ftp=ft.filter(([x])=>x.estado!=='consultada'),
     fcard=([x,i])=>`<div class="sheet"><div style="font-size:18px">${esc(x.titulo)}</div>
       ${x.institucion?`<div class="why">${esc(x.institucion)}</div>`:''}
@@ -915,16 +927,18 @@ function vHuecos(){
       ${x.motivo?`<div class="why"><b>Por qué la IA no pudo:</b> ${esc(x.motivo)}</div>`:''}
       ${S.frj===i?`<label style="display:block;margin-top:10px;font-size:14px">¿Qué habéis encontrado? <span class="sub">(opcional; si había un documento, subidlo en Documentos)</span></label><textarea id="frj" rows="3" placeholder="Ej.: No hay nada de esos años / Hay un libro de 1850 a 1870, folio 45…"></textarea>
         <button class="b" data-act="fte2" data-i="${i}">Marcar como consultada</button><button class="b o" data-act="fcancela">Cancelar</button>`
-      :`${/^https?:\/\//.test(x.url||'')?`<a class="b" href="${esc(x.url)}" target="_blank" rel="noopener" style="display:inline-block;text-decoration:none;color:#fff">Abrir ↗</a>`:''}<button class="b o" data-act="fte" data-i="${i}">Ya la he consultado</button>`}</div>`;
-  $('#stage').innerHTML=`<div class="col"><h1>Revisión</h1><p class="sub">Lo que conviene mirar: qué falta, qué no cuadra y qué puede estar repetido.</p>
+      :`${/^https?:\/\//.test(x.url||'')?`<a class="b" href="${esc(x.url)}" target="_blank" rel="noopener" style="display:inline-block;text-decoration:none;color:#fff">Abrir ↗</a>`:''}${/^[^@\s]+@[^@\s]+$/.test(x.correo||'')?`<a class="b" href="mailto:${esc(x.correo)}?subject=${encodeURIComponent(x.asunto||'')}&body=${encodeURIComponent(x.cuerpo||'')}" style="display:inline-block;text-decoration:none;color:#fff">Escribir al archivo ✉</a>`:''}<button class="b o" data-act="fte" data-i="${i}">Ya la he consultado</button>`}</div>`;
+  $('#stage').innerHTML=`<div class="col">${revHead()}<p class="sub">Lo que conviene mirar: qué falta, qué no cuadra, qué puede estar repetido y qué fuentes podéis consultar vosotros.</p>
     ${ftp.length?`<h3>Fuentes por consultar (${ftp.length})</h3><p class="sub">Webs de archivos oficiales que la IA no pudo abrir o consultar por sí sola. Abrid el enlace, buscad vosotros y, si encontráis algo, subidlo en Documentos.</p>${ftp.map(fcard).join('')}`:''}
-    ${tabla}
     ${av.length?`<h3>Fechas que no cuadran (${av.length})</h3><p class="sub">Puede ser un error al copiar un dato, o que de verdad sea así. Si está bien, pulsa «Está bien así» y no volverá a avisar.</p>`+av.slice(0,40).map(a=>`<div class="sheet">${esc(a.msg)}<br>${a.ids.map(id=>`<span class="chip" data-act="tperson" data-id="${id}">${esc(nm(id))} ${life(id)}</span>`).join(' ')}<br><button class="b o" data-act="avok" data-k="${esc(a.k)}">Está bien así</button></div>`).join(''):''}
     ${d.length?`<h3>Posibles duplicados (${d.length})</h3>`+d.map(([a,b,sc,why])=>`<div class="sheet"><b>${esc(nm(a))}</b> ${life(a)} · <b>${esc(nm(b))}</b> ${life(b)}<div class="why">${esc(why.join(', '))}</div><button class="b" data-act="unir2" data-a="${a}" data-b="${b}">Son la misma persona</button><button class="b o" data-act="nodup" data-a="${a}" data-b="${b}">No son la misma</button></div>`).join(''):''}
     ${l.length?`<h3>Ramas sin conectar con el árbol (${l.length})</h3><p class="sub">Abre una persona y usa «Añadir padre o madre existente» en la pestaña Familia para enlazarla.</p>`+l.slice(0,30).map(c=>`<div class="frow" data-id="${c[0]}"><div class="av">${ini(c[0])}</div><div>${esc(nm(c[0]))} <small class="sub">${life(c[0])}${c.length>1?' · '+c.length+' personas':''}</small></div></div>`).join(''):''}
   </div>`;
 }
 const ETQ={'BIRT.DATE':'Fecha de nacimiento','BIRT.PLAC':'Lugar de nacimiento','DEAT.DATE':'Fecha de defunción','DEAT.PLAC':'Lugar de defunción',NOTE:'Nota'};
+const RTV=['prop','ind','huecos'];
+const revHead=()=>{const c=S.cnt||{},T=[['prop','Propuestas'],['ind','Indicios'],['huecos','Huecos y avisos']];
+  return `<h1>Revisar</h1><div class="seg" role="tablist">${T.map(([v,n])=>`<button role="tab" data-view="${v}" class="${S.view===v?'on':''}">${n}${c[v]?` <span class="n">${c[v]}</span>`:''}</button>`).join('')}</div>`};
 function vProp(){
   const link=p=>p.campo==='VINCULAR'||p.campo==='ARCHIVAR';
   const card=(p,i)=>{
@@ -955,7 +969,7 @@ function vProp(){
       <button class="b" data-act="rechaza2" data-i="${i}">Rechazar</button><button class="b o" data-act="cancela">Cancelar</button>`
       :`<button class="b" data-act="acepta" data-i="${i}">${p.campo==='DOCUMENTO'?(p.fuente?((p.indicios||[]).length?'Sí, es relevante: apuntar sus indicios':'Sí, es relevante'):p.descargable===false?'Sí, apuntarlo como indicio':'Sí, guardar el documento'):'Sí, aplicar'}</button><button class="b o" data-act="rechaza" data-i="${i}">No es correcto</button>`}</div>`;
   };
-  $('#stage').innerHTML=`<div class="col"><h1>Propuestas</h1><p class="sub">La IA ha leído los documentos y sugiere estos cambios. No se cambia nada hasta que tú aceptes. Pulsa el documento para ver la parte exacta que lo justifica.</p>${S.prop.map(card).join('')||'<p class="sub">No hay propuestas pendientes.</p>'}</div>`;
+  $('#stage').innerHTML=`<div class="col">${revHead()}<p class="sub">La IA ha leído los documentos y sugiere estos cambios. No se cambia nada hasta que tú aceptes. Pulsa el documento para ver la parte exacta que lo justifica.</p>${S.prop.map(card).join('')||'<p class="sub">No hay propuestas pendientes.</p>'}</div>`;
 }
 /* si el documento no se puede traer solo, queda como indicio con el enlace de origen */
 function aIndicio(p){
@@ -995,7 +1009,7 @@ function vInd(){
       ${S.irj===i?`<label style="display:block;margin-top:10px;font-size:14px">Tu comentario <span class="sub">(lo que sepáis o recordéis; la IA lo tomará como una pista, no como una prueba)</span></label><textarea id="irj" rows="3"></textarea>
         <button class="b" data-act="icom2" data-i="${i}">Guardar comentario</button><button class="b o" data-act="icancela">Cancelar</button>`
       :`<button class="b o" data-act="icom" data-i="${i}">Añadir un comentario</button>`}</div>`};
-  $('#stage').innerHTML=`<div class="col"><h1>Indicios</h1><p class="sub">Cosas que parecen posibles pero que ningún documento demuestra todavía. No se pueden aceptar ni rechazar: aquí solo se pueden añadir comentarios (algo que sepáis, recordéis o hayáis visto). La IA los tendrá en cuenta y, solo si encuentra una prueba en un documento, lo convertirá en una propuesta que podréis revisar.</p>${ab.map(card).join('')||'<p class="sub">No hay indicios abiertos.</p>'}${cl?`<p class="sub">${cl} indicio(s) ya resuelto(s): llegó el documento, pasaron a propuestas o los desmintió un documento.</p>`:''}</div>`;
+  $('#stage').innerHTML=`<div class="col">${revHead()}<p class="sub">Cosas que parecen posibles pero que ningún documento demuestra todavía. No se pueden aceptar ni rechazar: aquí solo se pueden añadir comentarios (algo que sepáis, recordéis o hayáis visto). La IA los tendrá en cuenta y, solo si encuentra una prueba en un documento, lo convertirá en una propuesta que podréis revisar.</p>${ab.map(card).join('')||'<p class="sub">No hay indicios abiertos.</p>'}${cl?`<p class="sub">${cl} indicio(s) ya resuelto(s): llegó el documento, pasaron a propuestas o los desmintió un documento.</p>`:''}</div>`;
 }
 async function saveRech(){if(S.dir)await writeFile(S.dir,'rechazadas.json',JSON.stringify(S.rech||[],null,1))}
 async function savePropuestas(){if(S.dir)await writeFile(S.dir,'propuestas.json',JSON.stringify(S.prop,null,1))}
