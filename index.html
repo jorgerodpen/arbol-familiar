@@ -261,6 +261,7 @@ function get(n,p){let x=n;for(const t of p.split('.'))x=x&&kid(x,t);return x?.va
 function lugarFull(p){p=(p||'').trim();if(!p||typeof S==='undefined'||!S.indi)return p;const sg=x=>x.split(',').map(s=>norm(s.replace(/\(.*?\)/g,'').trim())).filter(Boolean),a=sg(p);let best=p;
   for(const id in S.indi)for(const t of['BIRT','DEAT']){const v=get(S.indi[id],t+'.PLAC');if(!v)continue;const b=sg(v);if(b[0]===a[0]&&b.length>sg(best).length&&a.every(s=>b.includes(s)))best=v}
   return best}
+const histDe=id=>{const o=[...(S.hist[id]||[])];for(const k in S.hist)if(k!==id)for(const h of S.hist[k])if((h.personas||[]).includes(id))o.push(h);return o};
 function set(n,p,v){if(/PLAC$/.test(p))v=lugarFull(v);let x=n;for(const t of p.split('.')){let k=kid(x,t);if(!k)x.kids.push(k={tag:t,val:'',kids:[]});x=k}x.val=v}
 function index(){S.indi={};S.fam={};for(const r of S.recs){if(r.tag==='INDI')S.indi[r.xref]=r;if(r.tag==='FAM')S.fam[r.xref]=r}}
 
@@ -549,7 +550,12 @@ function events(){
     const d=get(f,'MARR.DATE'),p=get(f,'MARR.PLAC'),a=ptr(get(f,'HUSB')),b=ptr(get(f,'WIFE'));
     if((d||p)&&S.indi[a]&&S.indi[b])o.push({id:a,y:+yr(d)||0,date:d,place:p,title:`Se casan ${short(a)} y ${short(b)}`,kind:'MARR'});
   }
-  for(const id in S.hist)for(const h of S.hist[id])o.push({id,y:+yr(h.fecha||'')||0,date:h.fecha||'',place:h.lugar||'',title:h.titulo,text:h.texto,fuentes:h.fuentes,kind:'HIST'});
+  /* un mismo hecho contado en la ficha de dos personas (misma fecha, mismo lugar y algún documento en común) es una sola historia */
+  const hs=[];for(const id in S.hist)for(const h of S.hist[id]){const ids=[id,...(h.personas||[])].filter(x=>S.indi[x]),f=h.fuentes||[],
+    m=hs.find(e=>e.date===(h.fecha||'')&&norm(e.place)===norm(h.lugar||'')&&(e.fuentes||[]).some(x=>f.includes(x)));
+    if(m){m.ids=[...new Set([...m.ids,...ids])];if((h.texto||'').length>(m.text||'').length){m.text=h.texto;m.title=h.titulo}m.fuentes=[...new Set([...(m.fuentes||[]),...f])]}
+    else hs.push({id,ids:[...new Set(ids)],y:+yr(h.fecha||'')||0,date:h.fecha||'',place:h.lugar||'',title:h.titulo,text:h.texto,fuentes:f,kind:'HIST'})}
+  o.push(...hs);
   for(const d of S.D){const x=S.dd[d.name];if(x&&x.lugar)for(const id of pids(d))o.push({id,y:+yr(x.fecha||'')||0,date:x.fecha||'',place:x.lugar,title:d.title||d.name,kind:'DOC',doc:d.name})}
   return o;
 }
@@ -843,7 +849,7 @@ function vTime(){
   const items=[];
   for(const e of events()){if(e.kind==='DOC'||!dkey(e.date))continue;
     const docs=(e.fuentes||[]).map(n=>S.D.findIndex(d=>d.name===n)).filter(i=>i>=0);
-    items.push({k:dkey(e.date),date:e.date,title:e.title,place:e.place,text:e.text,ids:[e.id],docs,kind:e.kind})}
+    items.push({k:dkey(e.date),date:e.date,title:e.title,place:e.place,text:e.text,ids:e.ids||[e.id],docs,kind:e.kind})}
   S.D.forEach((d,i)=>{const x=S.dd[d.name];if(x&&dkey(x.fecha))items.push({k:dkey(x.fecha),date:x.fecha,title:d.title||d.name,place:x.lugar||'',text:x.comentario||'',ids:pids(d),docs:[i],kind:'DOC'})});
   items.sort((a,b)=>a.k-b.k);
   const icon={BIRT:'🌱',DEAT:'🕯️',MARR:'💍',HIST:'📜',DOC:'📷'};let last='';
@@ -1056,7 +1062,7 @@ async function renderPanel(){
   let body='';
   if(S.tab==='hist'){
     const fact=(t,d,p,tt)=>(g(d)||g(p))?`<div class="ev"><div><small>${esc([fd(g(d)),g(p)].filter(Boolean).join(' · '))}</small><h4>${tt}</h4></div></div>`:'';
-    body=fact('Nacimiento','BIRT.DATE','BIRT.PLAC','Nacimiento')+(S.hist[id]||[]).map(h=>`<div class="ev"><div><small>${esc([h.fecha,h.lugar].filter(Boolean).join(' · '))}</small><h4>${esc(h.titulo)}</h4><p>${esc(h.texto||'')}</p>${(h.fuentes||[]).map(f=>`<span class="chip" data-act="vname" data-n="${esc(f)}">📄 ${esc(f)}</span>`).join('')}</div></div>`).join('')+
+    body=fact('Nacimiento','BIRT.DATE','BIRT.PLAC','Nacimiento')+histDe(id).map(h=>`<div class="ev"><div><small>${esc([h.fecha,h.lugar].filter(Boolean).join(' · '))}</small><h4>${esc(h.titulo)}</h4><p>${esc(h.texto||'')}</p>${(h.fuentes||[]).map(f=>`<span class="chip" data-act="vname" data-n="${esc(f)}">📄 ${esc(f)}</span>`).join('')}</div></div>`).join('')+
       fact('Defunción','DEAT.DATE','DEAT.PLAC','Defunción')+kids(n,'NOTE').map(k=>`<div class="ev"><div><small>Nota</small><p>${esc(k.val).replace(/\n/g,'<br>')}</p></div></div>`).join('')+
       `<p style="margin-top:14px"><button class="b o" data-act="raiz">Ver árbol desde aquí</button></p>`;
   }else if(S.tab==='fam')body=`<h4>Padres</h4>${frow(par(id))}<h4>Hermanos (${sibsAll(id).length})</h4>${frow(sibsAll(id))}<h4>Parejas</h4>${frow(spouses(id))}<h4>Hijos</h4>${frow(children(id))}
