@@ -261,7 +261,9 @@ function get(n,p){let x=n;for(const t of p.split('.'))x=x&&kid(x,t);return x?.va
 function lugarFull(p){p=(p||'').trim();if(!p||typeof S==='undefined'||!S.indi)return p;const sg=x=>x.split(',').map(s=>norm(s.replace(/\(.*?\)/g,'').trim())).filter(Boolean),a=sg(p);let best=p;
   for(const id in S.indi)for(const t of['BIRT','DEAT']){const v=get(S.indi[id],t+'.PLAC');if(!v)continue;const b=sg(v);if(b[0]===a[0]&&b.length>sg(best).length&&a.every(s=>b.includes(s)))best=v}
   return best}
-const histDe=id=>{const o=[...(S.hist[id]||[])];for(const k in S.hist)if(k!==id)for(const h of S.hist[k])if((h.personas||[]).includes(id))o.push(h);return o};
+/* una historia solo cuenta cuando al menos uno de sus documentos ya está vinculado a alguna de sus personas (hasta entonces es solo una sospecha) */
+const histOk=(h,ids)=>S.demo||(h.fuentes||[]).some(n=>{const d=S.D.find(x=>x.name===n);return d&&(d.ids||[]).some(i=>ids.includes(i))});
+const histDe=id=>{const o=(S.hist[id]||[]).filter(h=>histOk(h,[id,...(h.personas||[])]));for(const k in S.hist)if(k!==id)for(const h of S.hist[k])if((h.personas||[]).includes(id)&&histOk(h,[k,...h.personas]))o.push(h);return o};
 function set(n,p,v){if(/PLAC$/.test(p))v=lugarFull(v);let x=n;for(const t of p.split('.')){let k=kid(x,t);if(!k)x.kids.push(k={tag:t,val:'',kids:[]});x=k}x.val=v}
 function index(){S.indi={};S.fam={};for(const r of S.recs){if(r.tag==='INDI')S.indi[r.xref]=r;if(r.tag==='FAM')S.fam[r.xref]=r}}
 
@@ -470,7 +472,7 @@ function avisos(){
 function progreso(){
   if(!S.indi[S.root])return null;
   const base=sibs(S.root),gens=[],seen=new Set(base);let cur=base;
-  for(let g=1;g<=10&&cur.length;g++){gens.push(cur);const nx=[];for(const id of cur)for(const p of par(id))if(!seen.has(p)){seen.add(p);nx.push(p)}cur=nx}
+  for(let g=1;g<=10&&cur.length;g++){gens.push(cur);const nx=[];for(const id of cur)for(const p of par(id))if(!seen.has(p)&&!tentP(p)){seen.add(p);nx.push(p)}cur=nx}
   const doc=id=>S.D.some(d=>d.ids.includes(id)),dead=id=>S.indi[id].kids.some(k=>k.tag==='DEAT')||(+yr(get(S.indi[id],'BIRT.DATE'))||9999)<1925;
   return gens.map((L,k)=>({g:k+1,pos:k?2**k:L.length,n:L.length,nac:L.filter(i=>get(S.indi[i],'BIRT.DATE')).length,lug:L.filter(i=>get(S.indi[i],'BIRT.PLAC')).length,
     fall:L.filter(dead).length,fdat:L.filter(i=>dead(i)&&get(S.indi[i],'DEAT.DATE')).length,doc:L.filter(doc).length,
@@ -487,8 +489,10 @@ function loose(){
 
 /* ---------- modelo ---------- */
 const split=id=>{const v=get(S.indi[id],'NAME'),m=v.match(/^(.*?)\s*\/(.*?)\/\s*(.*)$/);return m?[m[1].trim(),m[2].trim()]:[v,'']};
-const nm=id=>{const[g,s]=split(id);return [g,s].filter(Boolean).join(' ')||'(sin nombre)'};
-const short=id=>{const[g,s]=split(id);return [g,s.split(' ')[0]].filter(Boolean).join(' ')||'¿?'};
+/* «sin confirmar»: lo que viene de un indicio y aún no tiene documento oficial. Se marca con * y se explica en la ficha */
+const scMarks=id=>(S.indi[id]?.kids||[]).filter(k=>k.tag==='_SINCONF'),tentP=id=>scMarks(id).some(k=>k.val==='PERSONA'),tentF=(id,c)=>scMarks(id).some(k=>k.val===c);
+const nm=id=>{const[g,s]=split(id);return ([g,s].filter(Boolean).join(' ')||'(sin nombre)')+(tentP(id)?' *':'')};
+const short=id=>{const[g,s]=split(id);return ([g,s.split(' ')[0]].filter(Boolean).join(' ')||'¿?')+(tentP(id)?' *':'')};
 const ini=id=>{const[g,s]=split(id);return ((g[0]||'')+(s[0]||'')).toUpperCase()||'?'};
 const famc=id=>S.fam[ptr(get(S.indi[id],'FAMC'))];
 const parents=id=>{const f=famc(id);return f?[ptr(get(f,'HUSB')),ptr(get(f,'WIFE'))].map(x=>S.indi[x]?x:''):['','']};
@@ -540,18 +544,18 @@ function genMap(){
 function events(){
   const o=[];
   for(const id in S.indi){
-    const n=S.indi[id];
+    const n=S.indi[id];if(tentP(id))continue;
     for(const[t,v]of[['BIRT','Nace'],['DEAT','Fallece']]){
-      const d=get(n,t+'.DATE'),p=get(n,t+'.PLAC');
+      const d=tentF(id,t+'.DATE')?'':get(n,t+'.DATE'),p=tentF(id,t+'.PLAC')?'':get(n,t+'.PLAC');
       if(d||p)o.push({id,y:+yr(d)||0,date:d,place:p,title:`${v} ${short(id)}`,kind:t});
     }
   }
   for(const f of Object.values(S.fam)){
     const d=get(f,'MARR.DATE'),p=get(f,'MARR.PLAC'),a=ptr(get(f,'HUSB')),b=ptr(get(f,'WIFE'));
-    if((d||p)&&S.indi[a]&&S.indi[b])o.push({id:a,y:+yr(d)||0,date:d,place:p,title:`Se casan ${short(a)} y ${short(b)}`,kind:'MARR'});
+    if((d||p)&&S.indi[a]&&S.indi[b]&&!tentP(a)&&!tentP(b))o.push({id:a,y:+yr(d)||0,date:d,place:p,title:`Se casan ${short(a)} y ${short(b)}`,kind:'MARR'});
   }
   /* un mismo hecho contado en la ficha de dos personas (misma fecha, mismo lugar y algún documento en común) es una sola historia */
-  const hs=[];for(const id in S.hist)for(const h of S.hist[id]){const ids=[id,...(h.personas||[])].filter(x=>S.indi[x]),f=h.fuentes||[],
+  const hs=[];for(const id in S.hist)for(const h of S.hist[id]){if(!histOk(h,[id,...(h.personas||[])]))continue;const ids=[id,...(h.personas||[])].filter(x=>S.indi[x]),f=h.fuentes||[],
     m=hs.find(e=>e.date===(h.fecha||'')&&norm(e.place)===norm(h.lugar||'')&&(e.fuentes||[]).some(x=>f.includes(x)));
     if(m){m.ids=[...new Set([...m.ids,...ids])];if((h.texto||'').length>(m.text||'').length){m.text=h.texto;m.title=h.titulo}m.fuentes=[...new Set([...(m.fuentes||[]),...f])]}
     else hs.push({id,ids:[...new Set(ids)],y:+yr(h.fecha||'')||0,date:h.fecha||'',place:h.lugar||'',title:h.titulo,text:h.texto,fuentes:f,kind:'HIST'})}
@@ -739,6 +743,7 @@ function fanSvg(){
       const[ls,fs]=o,rot=am-90+(am<0?180:0);
       txt+=`<text transform="translate(${P(rm,am)}) rotate(${rot})" text-anchor="middle" font-size="${fs.toFixed(1)}">${ls.map((t,i)=>`<tspan x="0" dy="${i?'1.2em':(.35-(ls.length-1)*.6).toFixed(2)+'em'}"${yl&&t===yl&&i===ls.length-1&&ls.length>1?' class="y"':''}>${esc(t)}</tspan>`).join('')}</text>`;
     }
+    if(tentP(id)){const[tx,ty]=P(r1+9,am);bad+=`<g style="pointer-events:none"><title>Sin confirmar: viene de un indicio</title><circle cx="${tx}" cy="${ty}" r="8" fill="#c2410c"/><text x="${tx}" y="${ty+4}" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">!</text></g>`}
     const nb=sibsAll(id).length;
     if(nb&&Math.max(aw,(r2-r1))>=18&&aw>=18){const[bx,by]=P(r2-1,am);bad+=`<g class="bad" data-act="sibs" data-id2="${id}"><title>${nb} hermano${nb>1?'s':''}: pulsa para verlos</title><circle cx="${bx}" cy="${by}" r="9"/><text x="${bx}" y="${by}">+${nb}</text></g>`}
     const[f,m]=parents(id);walk(f,g+1,2*k);walk(m,g+1,2*k+1);
@@ -1025,6 +1030,7 @@ function vInd(){
       ${x.cita?`<div class="why"><b>El documento dice:</b> <i>«${dud(esc(x.cita))}»</i></div>`:''}
       ${/^https?:\/\//.test(x.enlace||'')?`<div class="why"><b>Enlace de origen:</b> <a href="${esc(x.enlace)}" target="_blank" rel="noopener">Abrir en su web ↗</a></div>`:''}
       ${docChips(x.fuente,'isrc',i)}
+      ${x.anadir?(x.puesto?`<div class="why">* Ya está en el árbol como <b>sin confirmar</b>. Se confirma al aceptar una propuesta con documento, o se quita desde su ficha.</div>`:`<button class="b o" data-act="iponer" data-i="${i}">Añadir al árbol como sin confirmar</button>`):''}
       ${x.valoracion?`<div class="why"><b>Valoración de la IA:</b> ${esc(x.valoracion)}</div>`:''}
       ${cm.map(c=>`<div class="why" style="border-left:3px solid var(--line);padding-left:10px"><b>Comentario${c.fecha?' ('+esc(c.fecha)+')':''}:</b> ${esc(c.texto)}${c.revisado?`${c.respuesta?`<br><i>IA: ${esc(c.respuesta)}</i>`:''}`:' <span class="sub">(la IA lo revisará en su próxima pasada)</span>'}</div>`).join('')}
       ${S.irj===i?`<label style="display:block;margin-top:10px;font-size:14px">Tu comentario <span class="sub">(lo que sepáis o recordéis; la IA lo tomará como una pista, no como una prueba)</span></label><textarea id="irj" rows="3"></textarea>
@@ -1087,7 +1093,7 @@ async function renderPanel(){
     <button class="b" data-act="guardar">Guardar</button>
     <p style="margin-top:22px"><button class="b o" data-act="borrar" style="color:#a33">Borrar a ${esc(nm(id))}</button></p>`;
   el.innerHTML=`<div class="ph"><div class="av">${ini(id)}</div><div><h2>${esc(nm(id))}</h2><small>${life(id)}</small>${(e=>[e.nac,e.def].filter(Boolean).map(t=>`<div class="est" title="Estimación orientativa, no consta en ningún documento ni se guarda en el árbol">≈ ${esc(t)}</div>`).join(''))(estimar(id))}</div><button class="x" data-act="cerrar">✕</button></div>
-    <div class="tabs">${TABS.map(([k,t])=>`<button class="${k===S.tab?'on':''}" data-tab="${k}">${t}</button>`).join('')}</div><div class="pb">${body}</div>`;
+    ${scHtml(id)}<div class="tabs">${TABS.map(([k,t])=>`<button class="${k===S.tab?'on':''}" data-tab="${k}">${t}</button>`).join('')}</div><div class="pb">${body}</div>`;
   thumbs();
 }
 async function addFiles(target,files){
@@ -1103,6 +1109,16 @@ async function linkDoc(name,id,on=true){
   await saveVinc();return true;
 }
 /* parentesco propuesto: persona nueva (p.nuevo) o ya existente (p.existente); false si no se pudo */
+/* aviso en la ficha de lo que está «sin confirmar» (viene de un indicio, falta documento oficial) */
+/* al aceptar una propuesta con documento, lo que estaba «sin confirmar» y ella respalda pasa a confirmado */
+async function scConfirma(p){let hit=false;
+  const quita=(id,f)=>{const n=S.indi[id];if(!n)return;for(const k of scMarks(id).filter(f)){n.kids=n.kids.filter(q=>q!==k);const ind=(S.ind||[]).find(z=>z.id===k.kids?.[0]?.val);if(ind){ind.puesto=false;ind.estado='confirmado'}hit=true}};
+  if(p.campo==='VINCULAR'||p.campo==='ARCHIVAR')for(const id of String(p.valor||'').split(',').map(x=>x.trim()))quita(id,k=>k.val==='PERSONA');
+  else if(p.campo==='DOCUMENTO'){}
+  else if(p.persona){quita(p.persona,k=>k.val===p.campo||(k.val==='PERSONA'&&p.fuente))}
+  if(hit)await saveInd();return hit}
+const scHtml=id=>{const L=scMarks(id);if(!L.length)return'';const E={...ETQ,PERSONA:'Esta persona'};
+  return `<div class="why" style="margin:8px 14px;border-left:4px solid #c2410c;background:#fff4ec"><b style="color:#c2410c">* Sin confirmar</b><br>${L.map((k,i)=>`<div style="margin-top:6px">${esc(k.val==='PERSONA'?'Esta persona se ha añadido a partir de un indicio':E[k.val]+': '+fd(get(S.indi[id],k.val))+' viene de un indicio')}; falta un documento oficial. Se confirma al aceptar una propuesta que lo respalde.<br><button class="b o" data-act="scno" data-id="${id}" data-i="${i}">Quitar del árbol</button></div>`).join('')}</div>`};
 function applyPariente(p){
   const id=p.persona,rel=p.relacion,n=p.nuevo||{};
   if(!S.indi[id])return toast('Esa persona ya no existe'),false;
@@ -1116,7 +1132,7 @@ function applyPariente(p){
     if(!x)return false;
     if(p.fuente)S.indi[x].kids.push({tag:'NOTE',val:`Añadido según ${FL(p.fuente).map(f=>f.split('/').pop()).join(', ')}${p.cita?': «'+p.cita+'»':''}`,kids:[]});
   }
-  return true;
+  return x;
 }
 function applyField(id,campo,valor,fuente){
   const n=S.indi[id];
@@ -1284,6 +1300,19 @@ document.addEventListener('click',async e=>{
       for(const x of ids)await linkDoc(n,x);
       delete S.stage[n];toast(`Vinculado a ${ids.map(x=>short(x)).join(', ')}`);return render();
     }
+    if(act==='iponer'){const x=S.ind[i],a=x?.anadir;if(!a||x.puesto)return;
+      if(!S.indi[a.persona])return toast('Esa persona ya no existe');
+      let pid=a.persona,mark='PERSONA';
+      if(a.relacion){if(a.existente)return toast('Este indicio no se puede añadir solo');pid=applyPariente({persona:a.persona,relacion:a.relacion,nuevo:a.nuevo||{}});if(!pid||pid===true)return}
+      else if(a.campo){applyField(a.persona,a.campo,a.valor,'');mark=a.campo}
+      else return;
+      S.indi[pid].kids.push({tag:'_SINCONF',val:mark,kids:[{tag:'_INDICIO',val:x.id,kids:[]}]});
+      x.puesto=true;x.puestoId=pid;await save();await saveInd();toast('Añadido al árbol como sin confirmar (*)');return render()}
+    if(act==='scno'){const id=a.dataset.id,k=scMarks(id)[+a.dataset.i];if(!k)return;const ind=S.ind.find(z=>z.id===k.kids?.[0]?.val);
+      const resetInd=()=>{if(ind)ind.puesto=false};
+      if(k.val==='PERSONA'){const n=nm(id);deletePerson(id);resetInd();S.sel=null;toast('Quitado: '+n)}
+      else{const[a1,a2]=k.val.split('.'),pa=kid(S.indi[id],a1);if(pa)pa.kids=pa.kids.filter(q=>q.tag!==a2);S.indi[id].kids=S.indi[id].kids.filter(q=>q!==k);resetInd()}
+      await save();await saveInd();return render()}
     if(act==='odoc'){const k=S.D.findIndex(d=>d.name===a.dataset.n);return k>=0?openDoc(k,{}):toast('No encuentro ese documento')}
     if(act==='isrc'){const x=S.ind[i],j=+(a.dataset.j||0),k=S.D.findIndex(d=>d.name===(FL(x.fuente)[j]||'').split('/').pop());return k>=0?openDoc(k,j?{}:{cita:x.cita}):toast('No encuentro ese documento')}
     if(act==='icom'){S.irj=i;render();return setTimeout(()=>$('#irj')?.focus(),0)}
@@ -1320,6 +1349,7 @@ document.addEventListener('click',async e=>{
             await saveInd();
           }
           else{if(!S.indi[p.persona])return toast('Esa persona ya no existe');applyField(p.persona,p.campo,p.valor,p.fuente);await save()}
+          if(await scConfirma(p))await save();
         }
         if(act==='rechaza2'){const e=($('#rj')?.value||'').trim();(S.rech=S.rech||[]).push({...p,rechazada:new Date().toISOString().slice(0,10),...(e?{explicacion:e,revisada:false}:{})});await saveRech()}
         S.rej=null;S.prop.splice(i,1);await savePropuestas();return render();
