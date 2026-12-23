@@ -14,6 +14,7 @@ Hoy el administrador te ha dado permiso para usar su Chrome. Tu trabajo es mirar
 - Busca solo personas ya fallecidas del árbol (misma regla de privacidad que `procesar.md`).
 
 ## Qué hacer
+0. Si te han llamado, haz la pasada aunque ya conste una de hoy en `Pistas.md`: el administrador lo ha pedido. No repitas las búsquedas ya anotadas en `Pistas.md` y en `chrome` de `fuentes.json`: haz otras (apellidos de antepasados fallecidos del árbol todavía no buscados en estos sitios, otra ortografía del mismo apellido, o las páginas siguientes de resultados). Si de verdad todo está buscado, di cuáles son las búsquedas nuevas que propones y no escribas nada.
 1. Lee `arbol.ged`, `fuentes.json` (las de `estado` `pendiente`), `indicios.json` (las pistas con `origen` `familia`), `Pistas.md`, `propuestas.json` y `rechazadas.json`, para no repetir lo ya hecho.
 2. Para cada fuente pendiente con `url`: usa la búsqueda del propio sitio (si admite parámetros en la dirección, úsalos; si no, léela tal como carga) con los apellidos y personas de `personas` y de `buscar`. Lee los resultados con el texto de la página.
 3. (Guardar resultados: usa SOLO la herramienta Write con el fichero completo; no tienes permiso para ejecutar scripts ni comandos, y no los pidas.) Anota en la entrada de esa fuente en `fuentes.json` un campo `chrome`: `{"fecha":"AAAA-MM-DD","resultado":"qué has visto, en una frase","fichas":[{"titulo":"...","url":"...","signatura":"...","nota":"..."}]}`. Reescribe el fichero completo con Write sin perder nada ni cambiar el `estado` (lo cambia la familia).
