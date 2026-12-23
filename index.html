@@ -414,6 +414,7 @@ function dupCandidates(){
 }
 /* estimación orientativa de nacimiento y defunción según la edad de padres e hijos (no se guarda en el árbol) */
 function estimar(id){
+  const y2=r=>r[0]===r[1]?r[0]:r[0]+'–'+r[1];
   const n=S.indi[id],R=(i,t)=>yrange(get(S.indi[i],t)||''),F=x=>Math.abs(x)<1e8,sex=get(n,'SEX'),out={};
   const edad=f=>f?[15,50]:[16,65],hijo=c=>get(S.indi[c],'SEX')==='F'?'su hija':get(S.indi[c],'SEX')==='M'?'su hijo':'su hijo/a',hoy=new Date().getFullYear();
   const rango=(lo,hi,pre)=>F(lo)&&F(hi)?`${pre} entre ${lo} y ${hi}`:F(lo)?`${pre} después de ${lo}`:F(hi)?`${pre} antes de ${hi}`:'';
@@ -421,21 +422,21 @@ function estimar(id){
     let lo=-1e9,hi=1e9,wl='',wh='';
     for(const p of par(id)){
       const pb=R(p,'BIRT.DATE'),pd=R(p,'DEAT.DATE'),f=get(S.indi[p],'SEX')==='F',[a,b]=edad(f),rel=(f?'su madre ':'su padre ')+nm(p);
-      if(pb&&F(pb[0])&&pb[0]+a>lo){lo=pb[0]+a;wl=`${rel} (n. ${pb[0]})`}
-      if(pb&&F(pb[1])&&pb[1]+b<hi){hi=pb[1]+b;wh=`${rel} (n. ${pb[1]})`}
+      if(pb&&F(pb[0])&&pb[0]+a>lo){lo=pb[0]+a;wl=`${rel} (n. ${y2(pb)})`}
+      if(pb&&F(pb[1])&&pb[1]+b<hi){hi=pb[1]+b;wh=`${rel} (n. ${y2(pb)})`}
       if(pd&&F(pd[1])&&pd[1]+(f?0:1)<hi){hi=pd[1]+(f?0:1);wh=`${rel} (m. ${pd[1]})`}
     }
     const[a,b]=sex==='F'?[15,50]:sex==='M'?[16,65]:[15,65];
     for(const c of children(id)){const cb=R(c,'BIRT.DATE');if(!cb)continue;
-      if(F(cb[1])&&cb[1]-b>lo){lo=cb[1]-b;wl=`${hijo(c)} ${nm(c)} (n. ${cb[1]})`}
-      if(F(cb[0])&&cb[0]-a<hi){hi=cb[0]-a;wh=`${hijo(c)} ${nm(c)} (n. ${cb[0]})`}}
+      if(F(cb[1])&&cb[1]-b>lo){lo=cb[1]-b;wl=`${hijo(c)} ${nm(c)} (n. ${y2(cb)})`}
+      if(F(cb[0])&&cb[0]-a<hi){hi=cb[0]-a;wh=`${hijo(c)} ${nm(c)} (n. ${y2(cb)})`}}
     if(lo<=hi&&(F(lo)||F(hi))&&!(F(lo)&&F(hi)&&hi-lo>70))out.nac=`${rango(lo,hi,'Nació')}, según ${[...new Set([wl,wh].filter(Boolean))].join(' y ')}`;
   }
   const dead=n.kids.some(k=>k.tag==='DEAT')||(+yr(get(n,'BIRT.DATE'))||9999)<1925;
   if(dead&&!get(n,'DEAT.DATE')){
     const b=R(id,'BIRT.DATE');let lo=-1e9,hi=1e9,wl='';
     if(b&&F(b[0])&&b[0]>lo)lo=b[0];
-    for(const c of children(id)){const cb=R(c,'BIRT.DATE');if(cb&&F(cb[0])&&cb[0]-(sex==='F'?0:1)>lo){lo=cb[0]-(sex==='F'?0:1);wl=`${hijo(c)} ${nm(c)} (n. ${cb[0]})`}}
+    for(const c of children(id)){const cb=R(c,'BIRT.DATE');if(cb&&F(cb[0])&&cb[0]-(sex==='F'?0:1)>lo){lo=cb[0]-(sex==='F'?0:1);wl=`${hijo(c)} ${nm(c)} (n. ${y2(cb)})`}}
     if(b&&F(b[1]))hi=Math.min(b[1]+105,hoy);
     if(lo<=hi&&(wl||hi<hoy))out.def=`${rango(wl?lo:-1e9,hi>=hoy?1e9:hi,'Murió')}${wl?`, según ${wl}`:' (105 años tras nacer, como máximo)'}`;
   }
