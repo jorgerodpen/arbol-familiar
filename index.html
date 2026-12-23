@@ -30,7 +30,7 @@ button{font:inherit;color:inherit;cursor:pointer;background:none;border:0}
 #pop{position:fixed;background:#fff;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.25);max-height:320px;overflow:auto;z-index:100;display:none;color:var(--ink)}
 #pop div{padding:8px 14px;cursor:pointer}#pop div:hover{background:#f3f0e9}#pop small{color:var(--mute);display:block;font-size:13px}
 .bad circle{fill:#fff;stroke:#b9a578;stroke-width:1.2;cursor:pointer}.bad text{font:600 10px system-ui;fill:#6a5f48;text-anchor:middle;dominant-baseline:central;pointer-events:none}
-#bpr.on{background:#2f2a1f;color:#fff}
+#bpr{position:fixed;right:16px;bottom:72px;z-index:20;display:none;padding:7px 14px;font:inherit;font-size:13px;cursor:pointer}#bpr.on{background:#2f2a1f;color:#fff}
 #stage.fan{padding:0;overflow:hidden;cursor:grab}
 #stage.map{padding:0;overflow:hidden;cursor:grab;background:#e4ecef}
 .land{fill:#f7f4ec;stroke:#cdc6b2;stroke-width:.8;vector-effect:non-scaling-stroke}
@@ -135,7 +135,7 @@ label{font-size:14px;color:var(--mute);display:block}
 .chg{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0;font-size:17px}
 .chg .old{color:var(--mute)}.chg .new{background:#e4f0e2;padding:2px 12px;border-radius:8px;font-weight:600}
 .why{color:#4a463c;font-size:15px;margin:6px 0}
-@media(max-width:700px){#top{top:10px;left:10px;right:10px;gap:6px}.logo{font-size:17px;padding:6px 12px}#banner,#rev,#top .sp{display:none}#qw{flex:1;min-width:0;padding:4px 10px}#q{width:100%;min-width:0}.round{width:36px;height:36px;flex:none}#trail{top:58px;left:10px;max-width:calc(100vw - 20px)}#nav{left:10px;bottom:10px;max-width:calc(100vw - 20px)}#nav button{padding:7px 10px;font-size:14px}#ctl{right:auto;left:10px;bottom:62px}#menu{position:fixed;top:56px;right:10px;left:10px;min-width:0}#pmenu{max-width:calc(100vw - 20px)}#panel{z-index:25;top:auto;left:10px;right:10px;bottom:62px;width:auto;max-height:62vh;max-width:none}#stage{padding:100px 12px 110px}#plist{top:auto;left:10px;right:10px;width:auto;bottom:108px;max-height:28vh;border-radius:18px}#plist h2{font-size:20px;margin:.2em 0}body:has(#panel.on) #plist{display:none}.gal{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}input,select,textarea{font-size:16px!important}#viewer{grid-template-rows:minmax(0,1fr) auto}#vm{padding:44px 8px 70px}#vm .ar{padding:8px}#vm .n{left:12px;top:14px}#vs{margin:6px;padding:14px;max-height:42vh}h1{font-size:28px!important}}
+@media(max-width:700px){#top{top:10px;left:10px;right:10px;gap:6px}.logo{font-size:17px;padding:6px 12px}#banner,#rev,#top .sp{display:none}#qw{flex:1;min-width:0;padding:4px 10px}#q{width:100%;min-width:0}.round{width:36px;height:36px;flex:none}#trail{top:58px;left:10px;max-width:calc(100vw - 20px)}#nav{left:10px;bottom:10px;max-width:calc(100vw - 20px)}#nav button{padding:7px 10px;font-size:14px}#ctl{right:auto;left:10px;bottom:62px}#bpr{right:auto;left:10px;bottom:112px}#menu{position:fixed;top:56px;right:10px;left:10px;min-width:0}#pmenu{max-width:calc(100vw - 20px)}#panel{z-index:25;top:auto;left:10px;right:10px;bottom:62px;width:auto;max-height:62vh;max-width:none}#stage{padding:100px 12px 110px}#plist{top:auto;left:10px;right:10px;width:auto;bottom:108px;max-height:28vh;border-radius:18px}#plist h2{font-size:20px;margin:.2em 0}body:has(#panel.on) #plist{display:none}.gal{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}input,select,textarea{font-size:16px!important}#viewer{grid-template-rows:minmax(0,1fr) auto}#vm{padding:44px 8px 70px}#vm .ar{padding:8px}#vm .n{left:12px;top:14px}#vs{margin:6px;padding:14px;max-height:42vh}h1{font-size:28px!important}}
 @media(max-width:800px){#viewer{grid-template-columns:1fr}#vs{max-height:40vh}#vm{padding:44px 12px 84px}#vm .imgw img{max-height:calc(60vh - 128px)}.pdfp{max-height:calc(60vh - 128px)}#panel{width:calc(100vw - 32px)}}
 </style>
 </head>
@@ -156,7 +156,7 @@ label{font-size:14px;color:var(--mute);display:block}
 <nav id="nav" class="pill">
   <button data-view="arbol">Árbol</button><button data-view="docs">Documentos <span id="nEnt"></span></button><button data-view="lugares">Lugares</button><button data-view="time">Cronología</button><button data-view="prog">Progreso</button><button id="nvRev" data-view="prop">Revisar <span id="nRev"></span></button>
 </nav>
-<div id="ctl" class="pill"><select id="gens"></select><button data-act="zout">−</button><span id="zp">100%</span><button data-act="zin">+</button><button data-act="pruebas" id="bpr" title="Aclara las casillas que aún no tienen documento vinculado">Pruebas</button></div>
+<div id="ctl" class="pill"><select id="gens"></select><button data-act="zout">−</button><span id="zp">100%</span><button data-act="zin">+</button></div><button id="bpr" class="pill" data-act="pruebas" title="Aclara las casillas que aún no tienen documento vinculado">◐ Pruebas</button>
 <div id="viewer"><div id="vm"></div><div id="vs"></div></div>
 <div id="toast"></div>
 <input id="fImp" type="file" accept=".ged,.gedcom" multiple hidden>
@@ -726,7 +726,7 @@ async function render(){
   const nb=$('#nvRev');nb.dataset.view=S.rtab||(nP?'prop':nI?'ind':nF?'fuentes':nA?'avisos':'prop');nb.classList.toggle('on',RTV.includes(S.view));$('#nRev').textContent=rv?`(${rv})`:'';
   rb.style.display=rv?'block':'none';rb.dataset.view=nP?'prop':nA?'avisos':nF?'fuentes':'ind';rb.textContent=`${rv} por revisar`;
   const bn=$('#banner');bn.style.display=S.demo?'block':'none';bn.textContent=S.sample?'Ejemplo con datos inventados':'Sin entrar: no se guarda nada';
-  $('#ctl').style.display=(S.view==='arbol'||S.view==='lugares')&&S.root?'flex':'none';$('#gens').style.display=S.view==='arbol'?'':'none';
+  $('#ctl').style.display=(S.view==='arbol'||S.view==='lugares')&&S.root?'flex':'none';$('#gens').style.display=S.view==='arbol'?'':'none';$('#bpr').style.display=S.view==='arbol'&&S.root?'block':'none';
   const st=$('#stage');st.className=S.view==='arbol'?'fan tch':S.view==='lugares'?'map tch':'';
   if(!Object.keys(S.indi).length){welcome();return renderPanel()}
   await VIEWS[S.view]();renderPanel();
