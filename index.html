@@ -111,7 +111,7 @@ label{font-size:14px;color:var(--mute);display:block}
 #vm img,#vm iframe{max-width:100%;max-height:100%;border-radius:4px;box-shadow:0 8px 40px #000a}#vm iframe{width:100%;height:100%;border:0;background:#fff}
 #vm{overflow:hidden}#vm .imgw{touch-action:none;cursor:zoom-in;transform-origin:50% 50%}#vm .imgw.z{cursor:grab}
 .zc{position:absolute;top:16px;right:16px;display:flex;gap:6px;z-index:2}.zc button{width:38px;height:38px;border-radius:50%;border:0;background:#2a2a2a;color:#e9e6df;font-size:18px;cursor:pointer}.zc button:hover{background:#3a3a3a}
-.pdfp{align-items:flex-start!important}.pdfp canvas{max-width:none!important;width:calc(100% * var(--z,1));margin:0 auto}
+.pw{position:relative;flex:none;line-height:0;width:calc(100% * var(--z,1));margin:0 auto}.pw canvas{width:100%!important;max-width:none!important;display:block}.pwh{position:absolute;background:rgba(242,193,78,.4);outline:2px solid #f2c14e;border-radius:2px;pointer-events:none}.pdfp{align-items:flex-start!important}.pdfp canvas{max-width:none!important;width:calc(100% * var(--z,1));margin:0 auto}
 #vm .cap{position:absolute;bottom:22px;left:0;right:0;text-align:center;font:italic 20px var(--serif)}#vm .cap small{display:block;font:13px system-ui;color:#8d887b}
 #vm .n{position:absolute;top:20px;left:24px;color:#8d887b;font-size:13px}
 #vm .ar{position:absolute;top:50%;font-size:26px;color:#8d887b;padding:12px}
@@ -827,7 +827,15 @@ const pdfjs=()=>PJ||(PJ=import(abs('pdfjs/pdf.min.mjs')).then(m=>(m.GlobalWorker
 const pdfOpen=async f=>(await pdfjs()).getDocument({data:await f.arrayBuffer(),wasmUrl:abs('pdfjs/wasm/')}).promise;
 async function pdfCanvas(d,n,w){const p=await d.getPage(n),v=p.getViewport({scale:w/p.getViewport({scale:1}).width}),c=document.createElement('canvas');c.width=v.width;c.height=v.height;await p.render({canvas:c,viewport:v}).promise;return c}
 const pdfThumb=f=>PQ=PQ.then(async()=>{const d=await pdfOpen(f);try{return await pdfCanvas(d,1,360)}finally{d.destroy()}}).catch(()=>null); /* de una en una */
-async function pdfPages(f,el,pg){el.textContent='Cargando páginas…';try{const d=await pdfOpen(f),w=Math.min(el.clientWidth||800,900)*(devicePixelRatio>1?1.5:1);el.textContent='';for(let n=1;n<=Math.min(d.numPages,40);n++)el.append(await pdfCanvas(d,n,w));el.children[(pg||1)-1]?.scrollIntoView()}catch{el.textContent='No se pudo mostrar el PDF.'}}
+const tx=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+/* busca la cita en la capa de texto del PDF y devuelve [índice de página, rectángulos en %] (null si no hay texto o no coincide) */
+async function pdfFind(d,cita,pg){const q=tx(cita).split(' '),ord=[...Array(Math.min(d.numPages,40)).keys()].sort((a,b)=>(a===(pg||1)-1?-1:0)-(b===(pg||1)-1?-1:0)||a-b);
+  for(const k of ord){const p=await d.getPage(k+1),v=p.getViewport({scale:1}),it=(await p.getTextContent()).items.map(x=>({x,t:tx(x.str)})).filter(o=>o.t);let all='';it.forEach(o=>{o.s=all.length;all+=(all?' ':'')+o.t;o.s=all.length-o.t.length});
+    for(const n of [14,8,5]){const w=q.slice(0,n).join(' ');if(w.length<12)continue;const at=all.indexOf(w);if(at<0)continue;const end=at+Math.min(tx(cita).length,160);
+      return [k,it.filter(o=>o.s<end&&o.s+o.t.length>at).map(({x})=>{const m=x.transform,h=Math.abs(x.height||m[3]);return{l:m[4]/v.width*100,t:(v.height-m[5]-h)/v.height*100,w:x.width/v.width*100,h:h*1.25/v.height*100}})]}}
+  return null}
+async function pdfPages(f,el,pg,cita){el.textContent='Cargando páginas…';try{const d=await pdfOpen(f),w=Math.min(el.clientWidth||800,900)*(devicePixelRatio>1?1.5:1),hit=cita?await pdfFind(d,cita,pg).catch(()=>null):null;el.textContent='';for(let n=1;n<=Math.min(d.numPages,40);n++){const b=document.createElement('div');b.className='pw';b.append(await pdfCanvas(d,n,w));if(hit&&hit[0]===n-1)hit[1].forEach(r=>{const m=document.createElement('i');m.className='pwh';m.style.cssText=`left:${r.l}%;top:${r.t}%;width:${r.w}%;height:${r.h}%`;b.append(m)});el.append(b)}
+  const tgt=hit?el.querySelector('.pwh')||el.children[hit[0]]:el.children[(pg||1)-1];tgt?.scrollIntoView({block:'center'})}catch{el.textContent='No se pudo mostrar el PDF.'}}
 async function thumbs(){
   await Promise.all([...document.querySelectorAll('[data-th]:not([data-ok])')].map(async im=>{
     im.dataset.ok=1;const name=im.dataset.th,d=S.D.find(x=>x.name===name);
@@ -1212,11 +1220,11 @@ async function openDoc0(i,hl={}){
   const txt=d.demo?d.demo.md:sc?await sc.text():'',m=txt.match(/^# (.+)\n?([\s\S]*)$/),title=m?m[1]:d.name,body=m?m[2]:txt,l=pids(d);
   const R=hl.region,box=R?`<div class="hl" style="left:${R.x*100}%;top:${R.y*100}%;width:${R.w*100}%;height:${R.h*100}%"></div>`:'';
   $('#vm').innerHTML=`<div class="n">${String(i+1).padStart(4,'0')} / ${String(S.D.length).padStart(4,'0')}</div>
-    ${f?(f.type.startsWith('image/')?`<div class="imgw"><img src="${S.vurl}">${box}</div>`:f.type==='application/pdf'?(navigator.pdfViewerEnabled===false?'<div class="pdfp"></div>':`<iframe src="${S.vurl}${hl.pagina?'#page='+hl.pagina:''}"></iframe>`):`<a class="b" href="${S.vurl}" download="${esc(d.name)}">Descargar ${esc(d.name)}</a>`):''}
-    ${f&&(f.type.startsWith('image/')||f.type==='application/pdf'&&navigator.pdfViewerEnabled===false)?'<div class="zc"><button data-act="vz" data-d="1.4" title="Acercar">＋</button><button data-act="vz" data-d="0.7" title="Alejar">−</button><button data-act="vz" data-d="0" title="Tamaño original">⟲</button></div>':''}
+    ${f?(f.type.startsWith('image/')?`<div class="imgw"><img src="${S.vurl}">${box}</div>`:f.type==='application/pdf'?(navigator.pdfViewerEnabled===false||hl.cita?'<div class="pdfp"></div>':`<iframe src="${S.vurl}${hl.pagina?'#page='+hl.pagina:''}"></iframe>`):`<a class="b" href="${S.vurl}" download="${esc(d.name)}">Descargar ${esc(d.name)}</a>`):''}
+    ${f&&(f.type.startsWith('image/')||f.type==='application/pdf'&&(navigator.pdfViewerEnabled===false||hl.cita))?'<div class="zc"><button data-act="vz" data-d="1.4" title="Acercar">＋</button><button data-act="vz" data-d="0.7" title="Alejar">−</button><button data-act="vz" data-d="0" title="Tamaño original">⟲</button></div>':''}
     <button class="ar" style="left:10px" data-act="vprev">‹</button><button class="ar" style="right:10px" data-act="vnext">›</button>
     <div class="cap">${esc(title)}<small>${esc(d.name)}${quien(d)?' · '+esc(quien(d)):''}</small></div>`;
-  if(f?.type==='application/pdf'&&$('#vm .pdfp'))pdfPages(f,$('#vm .pdfp'),hl.pagina);
+  if(f?.type==='application/pdf'&&$('#vm .pdfp'))pdfPages(f,$('#vm .pdfp'),hl.pagina,hl.cita);
   const mark=t=>{let h=esc(t);if(hl.cita){const c=esc(hl.cita);h=h.includes(c)?h.replace(c,`<mark>${c}</mark>`):h}return dud(h)},nd=nDud(body);
   $('#vs').innerHTML=`<button class="vt" data-act="vclose">✕</button>
     ${hl.cita||R?`<div class="quote"><small>Parte que justifica la propuesta${hl.pagina?' · página '+hl.pagina:''}</small><br>${hl.cita?'«'+dud(esc(hl.cita))+'»':'(señalada en el documento)'}${hl.cita&&nDud(hl.cita)?'<br><span class="dudn" style="margin-top:6px">⚠ lectura dudosa en esta frase</span>':''}</div>`:''}
