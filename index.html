@@ -42,6 +42,11 @@ button{font:inherit;color:inherit;cursor:pointer;background:none;border:0}
 mark{background:#f2c14e;color:#111;border-radius:3px;padding:0 2px}
 .quote{border-left:3px solid #f2c14e;padding:4px 12px;margin:10px 0;color:#e9e6df;font-style:italic}
 #svg{width:100%;height:100%;display:block;user-select:none}
+#map{position:absolute;inset:0;z-index:0;background:#ece6d8;font-family:var(--serif)}
+.lmk{background:none;border:0}.mk2{position:absolute;left:0;top:0;transform:translate(-50%,-34px);display:flex;flex-direction:column;align-items:center;cursor:pointer}
+.mk2 b{position:relative;min-width:28px;height:28px;padding:0 4px;box-sizing:border-box;border-radius:14px;background:#c0392b;color:#fff;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3);display:flex;align-items:center;justify-content:center;font:600 13px var(--serif)}
+.mk2 b::after{content:'';position:absolute;left:50%;bottom:-8px;margin-left:-6px;border:6px solid transparent;border-top-color:#c0392b;border-bottom:0}
+.mk2 span{margin-top:10px;white-space:nowrap;font:13px var(--serif);color:#3b372d;text-shadow:0 0 3px #f7f4ec,0 0 3px #f7f4ec,0 0 3px #f7f4ec}
 .sec path{stroke:#fff;stroke-width:1.2;cursor:pointer;transition:filter .15s}
 .sec:hover path{filter:brightness(.93)}.sec.sel path{stroke:var(--ink);stroke-width:2}.sec.sel circle{stroke:var(--ink);stroke-width:2.5}
 .lab text{pointer-events:none;fill:#3b372d;font-family:var(--serif)}.lab .y{fill:#8a8579;font-size:.8em}
@@ -680,6 +685,7 @@ async function render(){
   document.querySelector('#nav .on')?.scrollIntoView({inline:'center',block:'nearest'});
   const nsv=S.D.filter(d=>!d.ids.length).length;$('#nEnt').textContent=nsv?`(${nsv} sin vincular)`:'';
   if(S.vv!==S.view){S.vz=null;S.vv=S.view}
+  if(S.view!=='lugares'&&S.lmap){S.lmap.remove();S.lmap=null}
   const tr=$('#trail');
   if(S.view==='arbol'&&S.path.length>1){tr.style.display='flex';tr.innerHTML=`<button data-act="goback" title="Atrás" ${S.pi?'':'disabled'}>←</button><button data-act="goforward" title="Adelante" ${S.pi<S.path.length-1?'':'disabled'}>→</button><i> </i>`+S.path.map((id,k)=>`${k?'<i>›</i>':''}<button data-act="goroot" data-i="${k}" title="${esc(nm(id))}" ${k===S.pi?'disabled':''} style="${k>S.pi?'opacity:.55':''}">${k?esc(short(id)):'⌂ '+esc(clabel(id))}</button>`).join('')}else tr.style.display='none';
   $('#nPro').textContent=S.prop.length?`(${S.prop.length})`:'';const nI=(S.ind||[]).filter(x=>!x.estado||x.estado==='abierto').length;$('#nInd').textContent=nI?`(${nI})`:'';
@@ -739,9 +745,10 @@ addEventListener('resize',()=>{if(S.view==='arbol'&&S.vz){S.vz=null;vArbol()}});
 function clampZ(){const z=S.vz,st=$('#stage');if(z.R==='map'||!st)return;const W=st.clientWidth,H=st.clientHeight;z.x=Math.max(0,Math.min(W,z.x));z.y=Math.max(0,Math.min(H,z.y))}
 function zoomAt(f,cx,cy){const z=S.vz,k=Math.max(.15,Math.min(8,z.k*f));z.x=cx-(cx-z.x)*k/z.k;z.y=cy-(cy-z.y)*k/z.k;z.k=k;clampZ();applyZ()}
 const stg=$('#stage');
-stg.addEventListener('wheel',e=>{if(S.view!=='arbol'&&S.view!=='lugares'||e.target.closest('#plist,#panel'))return;e.preventDefault();zoomAt(e.deltaY<0?1.12:1/1.12,e.clientX,e.clientY)},{passive:false});
+const zv=()=>S.view==='arbol'||(S.view==='lugares'&&!S.lmap);
+stg.addEventListener('wheel',e=>{if(!zv()||e.target.closest('#plist,#panel'))return;e.preventDefault();zoomAt(e.deltaY<0?1.12:1/1.12,e.clientX,e.clientY)},{passive:false});
 let drag=null;const ptrs=new Map();let pinch=0;
-stg.addEventListener('pointerdown',e=>{if(S.view!=='arbol'&&S.view!=='lugares'||e.target.closest('#plist,#panel'))return;ptrs.set(e.pointerId,[e.clientX,e.clientY]);drag={x:e.clientX,y:e.clientY,moved:false};if(ptrs.size===2){pinch=0;drag.moved=true}});
+stg.addEventListener('pointerdown',e=>{if(!zv()||e.target.closest('#plist,#panel'))return;ptrs.set(e.pointerId,[e.clientX,e.clientY]);drag={x:e.clientX,y:e.clientY,moved:false};if(ptrs.size===2){pinch=0;drag.moved=true}});
 addEventListener('pointermove',e=>{
   if(ptrs.has(e.pointerId))ptrs.set(e.pointerId,[e.clientX,e.clientY]);
   if(ptrs.size===2){const[a,b]=[...ptrs.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)zoomAt(d/pinch,(a[0]+b[0])/2,(a[1]+b[1])/2);pinch=d;return}
@@ -838,24 +845,59 @@ function agrupa(l){
   for(const e of [...l].sort((a,b)=>a.y-b.y)){if(e.kind==='DOC'&&vistos.has(e.doc)){vistos.get(e.doc).ids.push(e.id);continue}const o={...e,ids:[e.id]};g.push(o);if(e.kind==='DOC')vistos.set(e.doc,o)}
   return g;
 }
-async function vLugares(){
+const plistHtml=ps=>`<div id="plist"><h2>Lugares <small class="sub">${ps.length}</small></h2>${ps.map((p,i)=>`<div class="frow" data-act="place" data-i="${i}"><div class="av">📍</div><div>${esc(p.name)}<small class="sub" style="display:block">${agrupa(p.l).length} hecho${agrupa(p.l).length>1?'s':''} · ${new Set(p.l.map(e=>e.id)).size} persona${new Set(p.l.map(e=>e.id)).size>1?'s':''}${locate(p.l[0].place)?'':' · sin localizar'}</small></div></div>`).join('')||'<p class="sub">Aún no hay lugares en el árbol.</p>'}</div>`;
+const lugaresData=()=>{
+  const by={},ev=events().filter(e=>e.place);
+  /* «Plasenzuela», «Plasenzuela, Cáceres, España» y «Plasenzuela (Cáceres)» son el mismo lugar; solo se separan homónimos con provincias distintas */
+  const sec=p=>{const x=segs(p.replace(/\(([^)]*)\)/,', $1'))[1];return x&&x!=='espana'?x:''},prov={};
+  ev.forEach(e=>{const f=segs(e.place)[0],c=sec(e.place);if(c)(prov[f]??=new Set).add(c)});
+  ev.forEach(e=>{const f=segs(e.place)[0]||norm(e.place),k=prov[f]?.size>1?f+'|'+sec(e.place):f,o=by[k]??={name:e.place.split(',')[0].replace(/\(.*?\)/g,'').trim(),l:[]};o.l.push(e);if(e.place.length>(o.best||'').length)o.best=e.place});
+  return Object.entries(by).map(([k,v])=>({key:k,...v})).sort((a,b)=>a.name.localeCompare(b.name,'es'))
+};
+async function vLugaresSvg(){
   try{await cargaMundo()}catch{}
-  const by={};
-  events().filter(e=>e.place).forEach(e=>{const k=canon(e.place);(by[k]??={name:e.place.split(',')[0].trim(),l:[]}).l.push(e)});
-  const ps=S.places=Object.entries(by).map(([k,v])=>({key:k,...v})).sort((a,b)=>a.name.localeCompare(b.name,'es'));
+  const ps=S.places=lugaresData();
   const st=$('#stage'),first=!S.vz;
   const draw=()=>{
-    $('#mk').innerHTML=ps.map((p,i)=>{const c=locate(p.l[0].place);return c?markerSvg(i,c,new Set(p.l.map(e=>e.id)).size,p.name):''}).join('');
+    $('#mk').innerHTML=ps.map((p,i)=>{const c=locate(p.best||p.l[0].place);return c?markerSvg(i,c,new Set(p.l.map(e=>e.id)).size,p.name):''}).join('');
     applyZ();
   };
-  st.innerHTML=`<svg id="svg"><g id="gz"><path class="land" d="${WORLD}"/><g id="mk"></g></g></svg><div id="plist"><h2>Lugares <small class="sub">${ps.length}</small></h2>${ps.map((p,i)=>`<div class="frow" data-act="place" data-i="${i}"><div class="av">📍</div><div>${esc(p.name)}<small class="sub" style="display:block">${agrupa(p.l).length} hecho${agrupa(p.l).length>1?'s':''} · ${new Set(p.l.map(e=>e.id)).size} persona${new Set(p.l.map(e=>e.id)).size>1?'s':''}${locate(p.l[0].place)?'':' · sin localizar'}</small></div></div>`).join('')||'<p class="sub">Aún no hay lugares en el árbol.</p>'}</div>`;
-  const pts=ps.map(p=>locate(p.l[0].place)).filter(Boolean);
+  st.innerHTML=`<svg id="svg"><g id="gz"><path class="land" d="${WORLD}"/><g id="mk"></g></g></svg>${plistHtml(ps)}`;
+  const pts=ps.map(p=>locate(p.best||p.l[0].place)).filter(Boolean);
   if(first)S.vz=pts.length?(fitMap(pts),S.vz):{k:.6,x:innerWidth/2-1800*.6,y:innerHeight/2-1000*.6,R:'map'};
   draw();
   for(const p of ps){ /* los que faltan, con internet */
     if(S.view!=='lugares')return;
-    if(!exacto(p.l[0].place)&&await geocode(p.l[0].place)){draw()}
+    if(!exacto(p.best||p.l[0].place)&&await geocode(p.best||p.l[0].place)){draw()}
   }
+}
+let LL;const leaf=()=>LL||(LL=new Promise((ok,no)=>{const l=document.createElement('link');l.rel='stylesheet';l.href='leaflet/leaflet.css';document.head.append(l);const sc=document.createElement('script');sc.src='leaflet/leaflet.js';sc.onload=()=>ok(window.L);sc.onerror=()=>{LL=null;no()};document.head.append(sc)}));
+/* Mapa de OpenStreetMap (Leaflet, carpeta leaflet/, BSD-2). Sin internet vuelve al mapa interno de siempre. */
+async function vLugares(){
+  S.lmap?.remove();S.lmap=null;
+  let L;try{if(!navigator.onLine)throw 0;L=await leaf()}catch{return vLugaresSvg()}
+  if(S.view!=='lugares')return;
+  const ps=S.places=lugaresData(),st=$('#stage');
+  st.innerHTML=`<div id="map"></div>${plistHtml(ps)}`;
+  const m=S.lmap=L.map('map',{zoomControl:false,worldCopyJump:true,maxZoom:19,zoomSnap:.5}).setView(S.lview?.c||[40,-4],S.lview?.z||5);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'}).addTo(m);
+  const lay=L.layerGroup().addTo(m),zp=()=>{$('#zp').textContent='Nivel '+m.getZoom()};
+  m.on('zoomend moveend',()=>{S.lview={c:m.getCenter(),z:m.getZoom()};zp()});zp();
+  const draw=()=>{lay.clearLayers();const pts=[];ps.forEach((p,i)=>{const c=locate(p.best||p.l[0].place);if(!c)return;pts.push(c);const n=new Set(p.l.map(e=>e.id)).size;
+    L.marker(c,{icon:L.divIcon({className:'lmk',iconSize:[0,0],html:`<div class="mk2"><b>${n}</b><span>${esc(p.name)}</span></div>`}),title:p.name}).on('click',()=>placeSel(i)).addTo(lay)});return pts};
+  const first=!S.lview,mb=st.clientWidth<=700,fit=pts=>pts.length&&m.fitBounds(pts,{paddingTopLeft:[mb?30:340,mb?90:80],paddingBottomRight:[40,80],maxZoom:12});
+  let touched=false;['pointerdown','wheel'].forEach(t=>m.getContainer().addEventListener(t,()=>touched=true,{passive:true}));
+  let pts=draw();if(first)fit(pts);
+  for(const p of ps){
+    if(S.view!=='lugares'||S.lmap!==m)return;
+    if(!exacto(p.best||p.l[0].place)&&await geocode(p.best||p.l[0].place))pts=draw();
+  }
+  if(first&&!touched&&S.lmap===m)fit(pts); /* encuadre final, con todos los lugares ya localizados */
+}
+function placeSel(i){
+  const p=S.places[i],c=locate(p.best||p.l[0].place);S.place={p:p.name,l:p.l};S.sel=null;
+  if(c&&S.lmap){const mb=$('#stage').clientWidth<=700;S.lmap.flyTo(c,Math.max(S.lmap.getZoom(),13),{duration:.6});if(!mb)S.lmap.once('moveend',()=>S.lmap.panBy([-(400-330)/2,0],{animate:false}))}
+  return renderPanel();
 }
 function vHuecos(){
   const d=dupCandidates().slice(0,30),l=loose(),av=avisos(),pg=progreso();
@@ -1112,8 +1154,8 @@ document.addEventListener('click',async e=>{
     if(act==='cambiar'){delete localStorage.tok;CAMBIAR=true;return openDrive().catch(e=>toast(e.message)).finally(()=>CAMBIAR=false)}
     if(act==='drive'||act==='entrar')return openDrive().catch(e=>toast(e.message));
     if(act==='cerrar'){S.sel=null;S.place=null;return render()}
-    if(act==='zin')return zoomAt(1.25,innerWidth/2,innerHeight/2);
-    if(act==='zout')return zoomAt(.8,innerWidth/2,innerHeight/2);
+    if(act==='zin')return S.lmap&&S.view==='lugares'?S.lmap.zoomIn():zoomAt(1.25,innerWidth/2,innerHeight/2);
+    if(act==='zout')return S.lmap&&S.view==='lugares'?S.lmap.zoomOut():zoomAt(.8,innerWidth/2,innerHeight/2);
     if(act==='exportar'){const u=URL.createObjectURL(new Blob([exportText()],{type:'text/plain'})),l=document.createElement('a');l.href=u;l.download='arbol.ged';l.click();return}
     if(act==='raiz'){setRoot(S.sel);S.view='arbol';return render()}
     if(act==='goroot'){goTo(i);return render()}
@@ -1162,7 +1204,9 @@ document.addEventListener('click',async e=>{
     if(act==='unir2'){mergePersons(a.dataset.a,a.dataset.b);S.vz=null;await save();toast('Fichas unidas');return render()}
     if(act==='dpage'){S.dpage=+a.dataset.p;$('#dgrid').innerHTML=dGrid();thumbs();$('#dgrid').scrollIntoView({block:'start'});return}
     if(act==='dfilter'){S.dpage=0;S.dfilter=a.dataset.f;return render()}
-    if(act==='place'){const p=S.places[i],c=locate(p.l[0].place);S.place={p:p.name,l:p.l};S.sel=null;
+    if(act==='place'){
+      if(S.lmap)return placeSel(i);
+      const p=S.places[i],c=locate(p.best||p.l[0].place);S.place={p:p.name,l:p.l};S.sel=null;
       if(c){const[mx,my]=mer(...c),st=$('#stage'),k=Math.max(S.vz.k,6),g=$('#gz');g.style.transition='transform .5s';const m=st.clientWidth<=700,cx=m?st.clientWidth/2:(330+Math.max(530,st.clientWidth-440))/2,cy=m?st.clientHeight*.28:st.clientHeight/2;S.vz={k,x:cx-mx*k,y:cy-my*k,R:'map'};applyZ();setTimeout(()=>g.style.transition='',550)}
       return renderPanel()}
     if(act==='dclear'){S.dpage=0;S.dq='';S.dperson='';return render()}
