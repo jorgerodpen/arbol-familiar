@@ -744,8 +744,8 @@ function fanSvg(){
       txt+=`<text transform="translate(${P(rm,am)}) rotate(${rot})" text-anchor="middle" font-size="${fs.toFixed(1)}">${ls.map((t,i)=>`<tspan x="0" dy="${i?'1.2em':(.35-(ls.length-1)*.6).toFixed(2)+'em'}"${yl&&t===yl&&i===ls.length-1&&ls.length>1?' class="y"':''}>${esc(t)}</tspan>`).join('')}</text>`;
     }
     if(tentP(id)){const[tx,ty]=P(r1+9,am);bad+=`<g style="pointer-events:none"><title>Sin confirmar: viene de un indicio</title><circle cx="${tx}" cy="${ty}" r="8" fill="#c2410c"/><text x="${tx}" y="${ty+4}" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">!</text></g>`}
-    const nb=sibsAll(id).length;
-    if(nb&&Math.max(aw,(r2-r1))>=18&&aw>=18){const[bx,by]=P(r2-1,am);bad+=`<g class="bad" data-act="sibs" data-id2="${id}"><title>${nb} hermano${nb>1?'s':''}: pulsa para verlos</title><circle cx="${bx}" cy="${by}" r="9"/><text x="${bx}" y="${by}">+${nb}</text></g>`}
+    const nb=sibsAll(id).length,nbt=sibsAll(id).filter(tentP).length;
+    if(nb&&Math.max(aw,(r2-r1))>=18&&aw>=18){const[bx,by]=P(r2-1,am);bad+=`<g class="bad" data-act="sibs" data-id2="${id}"><title>${nb} hermano${nb>1?'s':''}${nbt?` (${nbt} sin confirmar *)`:''}: pulsa para verlos</title><circle cx="${bx}" cy="${by}" r="9"${nbt?' style="stroke:#c2410c;stroke-width:2.5"':''}/><text x="${bx}" y="${by}">+${nb}</text></g>`}
     const[f,m]=parents(id);walk(f,g+1,2*k);walk(m,g+1,2*k+1);
   };
   if(famc(S.root)){const[a,b]=parents(S.root);walk(a,2,0);walk(b,2,1)}
