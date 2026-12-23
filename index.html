@@ -502,10 +502,6 @@ const split=id=>{const v=get(S.indi[id],'NAME'),m=v.match(/^(.*?)\s*\/(.*?)\/\s*
 const scMarks=id=>(S.indi[id]?.kids||[]).filter(k=>k.tag==='_SINCONF'),tentP=id=>scMarks(id).some(k=>k.val==='PERSONA'),tentF=(id,c)=>scMarks(id).some(k=>k.val===c);
 /* nivel de prueba de una persona (se calcula, no se guarda): sin confirmar < solo testimonio de la familia < documentada */
 const nivel=id=>tentP(id)?0:(S.D||[]).some(d=>(d.ids||[]).includes(id))?2:1,NIVEL=['Sin confirmar (viene de un indicio)','Sin documento: solo consta por la familia','Con documento vinculado'];
-/* uniones sin prueba: una pareja (o los padres de alguien) cuenta como probada solo si algún documento está vinculado a los dos */
-const unidos=(a,b)=>(S.D||[]).some(d=>(d.ids||[]).includes(a)&&(d.ids||[]).includes(b));
-const unionesSin=id=>{const o=[];for(const s of spouses(id))if(!unidos(id,s))o.push(['Con '+nm(s),s]);
-  const[f,m]=parents(id);if(f&&m&&!unidos(f,m))o.push(['Sus padres, '+nm(f)+' y '+nm(m),f]);return o};
 const nm=id=>{const[g,s]=split(id);return ([g,s].filter(Boolean).join(' ')||'(sin nombre)')+(tentP(id)?' *':'')};
 const short=id=>{const[g,s]=split(id);return ([g,s.split(' ')[0]].filter(Boolean).join(' ')||'¿?')+(tentP(id)?' *':'')};
 const ini=id=>{const[g,s]=split(id);return ((g[0]||'')+(s[0]||'')).toUpperCase()||'?'};
@@ -1107,7 +1103,7 @@ async function renderPanel(){
     <label>Añadir una nota</label><textarea id="e5" rows="3" style="width:100%;border:1px solid var(--line);border-radius:12px;padding:8px;font:inherit"></textarea>
     <button class="b" data-act="guardar">Guardar</button>
     <p style="margin-top:22px"><button class="b o" data-act="borrar" style="color:#a33">Borrar a ${esc(nm(id))}</button></p>`;
-  el.innerHTML=`<div class="ph"><div class="av">${ini(id)}</div><div><h2>${esc(nm(id))}</h2><small>${life(id)}</small>${unionesSin(id).map(u=>`<div class="est" style="font-style:normal;color:#c2410c" title="Ningún documento vinculado a los dos. Consta solo por testimonio de la familia, no es prueba fehaciente.">⚠ Unión sin prueba documental: ${esc(u[0])}</div>`).join('')}<div class="est" style="font-style:normal" title="Cuántas pruebas respaldan a esta persona">${nivel(id)===2?'● ':nivel(id)===1?'○ ':'* '}${esc(NIVEL[nivel(id)])}</div>${(e=>[e.nac,e.def].filter(Boolean).map(t=>`<div class="est" title="Estimación orientativa, no consta en ningún documento ni se guarda en el árbol">≈ ${esc(t)}</div>`).join(''))(estimar(id))}</div><button class="x" data-act="cerrar">✕</button></div>
+  el.innerHTML=`<div class="ph"><div class="av">${ini(id)}</div><div><h2>${esc(nm(id))}</h2><small>${life(id)}</small><div class="est" style="font-style:normal" title="Cuántas pruebas respaldan a esta persona">${nivel(id)===2?'● ':nivel(id)===1?'○ ':'* '}${esc(NIVEL[nivel(id)])}</div>${(e=>[e.nac,e.def].filter(Boolean).map(t=>`<div class="est" title="Estimación orientativa, no consta en ningún documento ni se guarda en el árbol">≈ ${esc(t)}</div>`).join(''))(estimar(id))}</div><button class="x" data-act="cerrar">✕</button></div>
     ${scHtml(id)}<div class="tabs">${TABS.map(([k,t])=>`<button class="${k===S.tab?'on':''}" data-tab="${k}">${t}</button>`).join('')}</div><div class="pb">${body}</div>`;
   thumbs();
 }
