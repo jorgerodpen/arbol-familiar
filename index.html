@@ -846,13 +846,16 @@ async function pdfFind(d,cita,pg){const q=tx(cita).split(' '),ord=[...Array(Math
   return null}
 async function pdfPages(f,el,pg,cita){el.textContent='Cargando páginas…';try{const d=await pdfOpen(f),w=Math.min(el.clientWidth||800,900)*(devicePixelRatio>1?1.5:1),hit=cita?await pdfFind(d,cita,pg).catch(()=>null):null;el.textContent='';for(let n=1;n<=Math.min(d.numPages,40);n++){const b=document.createElement('div');b.className='pw';b.append(await pdfCanvas(d,n,w));if(hit&&hit[0]===n-1)hit[1].forEach(r=>{const m=document.createElement('i');m.className='pwh';m.style.cssText=`left:${r.l}%;top:${r.t}%;width:${r.w}%;height:${r.h}%`;b.append(m)});el.append(b)}
   const tgt=hit?el.querySelector('.pwh')||el.children[hit[0]]:el.children[(pg||1)-1];tgt?.scrollIntoView({block:'center'})}catch{el.textContent='No se pudo mostrar el PDF.'}}
+const TC=new Map();  /* miniaturas ya generadas: al buscar o cambiar de página no se vuelven a bajar de Drive (en el móvil eso agotaba la memoria y la app se reiniciaba) */
 async function thumbs(){
   await Promise.all([...document.querySelectorAll('[data-th]:not([data-ok])')].map(async im=>{
     im.dataset.ok=1;const name=im.dataset.th,d=S.D.find(x=>x.name===name);
     if(d?.demo){im.innerHTML=`<img src="${d.demo.url}">`;return}
+    if(TC.has(name)){im.innerHTML=TC.get(name);return}
     im.classList.add('ld');
     try{const f=await readFile(await dirOf(['Documentos']),name);
-      if(f&&f.type.startsWith('image/'))im.innerHTML=`<img src="${URL.createObjectURL(f)}">`;else if(f&&f.type==='application/pdf'){const c=await pdfThumb(f);if(c)im.replaceChildren(c)}}catch{}
+      if(f&&f.type.startsWith('image/'))im.innerHTML=`<img src="${URL.createObjectURL(f)}">`;else if(f&&f.type==='application/pdf'){const c=await pdfThumb(f);if(c){im.innerHTML=`<img src="${c.toDataURL('image/jpeg',.7)}">`}}
+      if(im.querySelector('img'))TC.set(name,im.innerHTML)}catch{}
     im.classList.remove('ld');
   }))
 }
@@ -1473,7 +1476,7 @@ $('#fImp').onchange=async e=>{
 document.addEventListener('dragover',e=>{const d=e.target.closest('[data-drop]');if(d){e.preventDefault();d.classList.add('over')}});
 document.addEventListener('dragleave',e=>e.target.closest?.('[data-drop]')?.classList.remove('over'));
 document.addEventListener('drop',e=>{const d=e.target.closest('[data-drop]');if(d){e.preventDefault();addFiles(d.dataset.drop||null,[...e.dataTransfer.files])}});
-document.addEventListener('input',e=>{if(e.target.id==='dq'){S.dpage=0;S.dq=e.target.value;$('#dgrid').innerHTML=dGrid();thumbs()}});
+let dqT;document.addEventListener('input',e=>{if(e.target.id==='dq'){S.dpage=0;S.dq=e.target.value;clearTimeout(dqT);dqT=setTimeout(()=>{$('#dgrid').innerHTML=dGrid();thumbs()},250)}});
 $('#q').oninput=e=>{
   const q=e.target.value.trim();
   $('#res').innerHTML=q.length<2?'':findPeople(q,12)
