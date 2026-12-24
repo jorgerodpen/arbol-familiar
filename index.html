@@ -755,7 +755,7 @@ function fanSvg(){
     const r1=R0+(g-2)*RW,r2=r1+RW,rm=(r1+r2)/2,aw=(a2-a1)*Math.PI/180*rm;
     const q=Math.min(3,Math.floor((am+SPAN/2)/(SPAN/4))),col=g===2?'#ebe5d8':QC[q];
     {const y=+(get(S.indi[id],'BIRT.DATE')||'').match(/\d{4}/)?.[0];if(y)pts.push([rm,y])}
-    out+=`<g class="sec ${id===S.sel?'sel':''}" data-id="${id}"><title>${esc(nm(id))} ${life(id)} · ${NIVEL[nivel(id)]}</title><path d="${sector(r1,r2,a1,a2)}" fill="${col}" fill-opacity="${S.pruebas&&nivel(id)<2?.18:Math.max(.45,.95-.08*g)}"${S.pruebas&&nivel(id)<2?' stroke="#c2410c" stroke-dasharray="3 3" stroke-width="1"':''}/></g>`;
+    out+=`<g class="sec ${id===S.sel?'sel':''}" data-id="${id}"><title>${esc(nm(id))} ${life(id)} · ${NIVEL[nivel(id)]}</title><path d="${sector(r1,r2,a1,a2)}" fill="#f4f2ed" stroke="none"/><path d="${sector(r1,r2,a1,a2)}" fill="${col}" fill-opacity="${S.pruebas&&nivel(id)<2?.18:Math.max(.45,.95-.08*g)}"${S.pruebas&&nivel(id)<2?' stroke="#c2410c" stroke-dasharray="3 3" stroke-width="1"':''}/></g>`;
     /* el texto va aparte y encaja en la casilla: se prueba con 3 líneas, 2 líneas o 1 */
     const[gv,sv]=split(id),ws=gv.split(' ').filter(Boolean),w2=sv.split(' ')[0]||'',yl='',w1=ws[0]||'';
     const fit=len=>Math.min(13,(RW-16)/(.56*Math.max(len,1)));
@@ -779,25 +779,25 @@ function fanSvg(){
   /* nombre bajo el centro: en dos líneas si hay varios hermanos, y con un borde claro para que se lea aunque toque el abanico */
   const lin=n0>3?[`${split(S.root)[0]} y ${n0-1} hermanos`]:[c0.map(i=>split(i)[0]).join(' y '),split(c0[0])[1]].filter(Boolean),
     etiqueta=lin.map((t,k)=>`<tspan x="0" dy="${k?16:0}">${esc(t)}</tspan>`).join('');
-  const era=S.era?eraSvg(pts,R0+(gmax-1)*RW):'';
-  return{html:centro+`<text text-anchor="middle" y="${R0+18}" font-size="13" style="fill:#4f4a40;pointer-events:none;paint-order:stroke;stroke:#f4f2ed;stroke-width:5px;stroke-linejoin:round">${etiqueta}</text>`+out+`<g class="lab">${txt}</g>${era}<g>${bad}</g>`,R};
+  const[eraR,era]=S.era?eraSvg(pts,R0+(gmax-1)*RW):['',''];
+  return{html:eraR+centro+`<text text-anchor="middle" y="${R0+18}" font-size="13" style="fill:#4f4a40;pointer-events:none;paint-order:stroke;stroke:#f4f2ed;stroke-width:5px;stroke-linejoin:round">${etiqueta}</text>`+out+`<g class="lab">${txt}</g>${era}<g>${bad}</g>`,R};
 }
 /* Escala de años: marcas cada 50 años (…1900, 1950, 2000…) sobre los anillos, según el año de nacimiento de las personas que se ven.
    Cada anillo es una generación, no un año fijo: la posición de cada marca sale de una recta (mínimos cuadrados) año~radio con vuestras fechas. Se dibuja dentro del abanico, así que escala con el zoom. */
-function eraSvg(pts,R){  /* R = borde exterior de la última fila dibujada (con o sin fechas) */
-  if(!pts.length)return '';
+function eraSvg(pts,R){  /* devuelve [círculos completos (van debajo del árbol), años (van encima)] */  /* R = borde exterior de la última fila dibujada (con o sin fechas) */
+  if(!pts.length)return ['',''];
   const ys=pts.map(p=>p[1]),lo=Math.min(...ys),hi=Math.max(...ys),n=pts.length,mr=pts.reduce((s,p)=>s+p[0],0)/n,my=ys.reduce((s,y)=>s+y,0)/n;
   let sl=pts.reduce((s,p)=>s+(p[0]-mr)*(p[1]-my),0)/(pts.reduce((s,p)=>s+(p[0]-mr)**2,0)||1);  /* años por unidad de radio (negativo: más lejos = más antiguo) */
   sl=Math.max(-45/RW,Math.min(-15/RW,sl>=0||!isFinite(sl)?-30/RW:sl));
-  const rad=y=>mr+(y-my)/sl,out=[];
+  const rad=y=>mr+(y-my)/sl,out=[],rings=[];
   const yOut=my+(R-mr)*sl;  /* año estimado en el borde exterior: las filas sin fechas también cuentan */
   for(let y=Math.floor(Math.min(lo,yOut)/50)*50;y<=Math.ceil(hi/50)*50;y+=50){
     const r=rad(y);if(r<R0-RW*.4||r>R+RW*.3)continue;
     const a=SPAN/2,[x1,y1]=P(r,-a),[x2,y2]=P(r,a),[lx,ly]=P(r,a+7),[mx,my2]=P(r,-a-7);
     const lab=(x,yy,anc)=>`<text x="${x}" y="${(+yy+4).toFixed(1)}" text-anchor="${anc}" font-size="12" style="fill:#6b6454;paint-order:stroke;stroke:#f4f2ed;stroke-width:4px;stroke-linejoin:round">${y}</text>`;
-    out.push(`<g style="pointer-events:none"><title>Hacia ${y}: año aproximado de nacimiento en este anillo</title><path d="M${x2} ${y2}A${r.toFixed(1)} ${r.toFixed(1)} 0 ${360-SPAN>180?1:0} 1 ${x1} ${y1}" fill="none" stroke="#6b6454" stroke-opacity=".4" stroke-width="1" stroke-dasharray="2 5"/>${lab(lx,ly,'start')}${lab(mx,my2,'end')}</g>`);
+    out.push(`<g style="pointer-events:none"><title>Hacia ${y}: año aproximado de nacimiento en este anillo</title>${lab(lx,ly,'start')}${lab(mx,my2,'end')}</g>`);rings.push(`<circle r="${r.toFixed(1)}" fill="none" stroke="#6b6454" stroke-opacity=".4" stroke-width="1" stroke-dasharray="2 5" style="pointer-events:none"/>`);
   }
-  return `<g class="era">${out.join('')}</g>`;
+  return [`<g class="era">${rings.join('')}</g>`,`<g class="era">${out.join('')}</g>`];
 }
 function vArbol(){
   const{html,R}=fanSvg(),st=$('#stage');
