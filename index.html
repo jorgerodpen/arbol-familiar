@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg"><meta name="theme-color" content="#f1ede4">
 <script src="https://accounts.google.com/gsi/client" async></script>
 <style>
-:root{--bg:#f3f0e9;--ink:#26241f;--mute:#8a8579;--pill:rgba(255,255,255,.74);--line:rgba(60,50,30,.12);--serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,Cambria,serif}
+:root{--bg:#f3f0e9;--ink:#26241f;--mute:#6b6558;--pill:rgba(255,255,255,.74);--line:rgba(60,50,30,.12);--serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,Cambria,serif}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{font:16px/1.5 system-ui,"Segoe UI",sans-serif;color:var(--ink);background:radial-gradient(1200px 800px at 30% 20%,#f8f6f1,var(--bg) 60%,#e9e4d8);overflow:hidden}
@@ -35,7 +35,7 @@ button{font:inherit;color:inherit;cursor:pointer;background:none;border:0}
 #stage.map{padding:0;overflow:hidden;cursor:grab;background:#e4ecef}
 .land{fill:#f7f4ec;stroke:#cdc6b2;stroke-width:.8;vector-effect:non-scaling-stroke}
 .mk{cursor:pointer}.mk .pin{fill:#c0392b;stroke:#fff;stroke-width:2}.mk .pd{fill:#fff}.mk text{text-anchor:middle;pointer-events:none}.mk .nm{fill:#3b372d;font:12px var(--serif);stroke:#f7f4ec;stroke-width:3;paint-order:stroke}
-.th{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff;display:grid;place-items:center;color:var(--mute);font-size:11px;text-align:center;word-break:break-all}.th img{width:100%;height:100%;object-fit:contain}
+.grp .sheet{box-shadow:none;border:1px solid var(--line);background:transparent;margin-top:10px}.ic{width:1.2em;height:1.2em;vertical-align:-.24em;flex:none}i[data-ic]{font-style:normal}.av .ic{width:22px;height:22px;vertical-align:middle}[data-drop].over{outline:2px dashed #cfc7b2;outline-offset:8px;border-radius:16px}.th{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff;display:grid;place-items:center;color:var(--mute);font-size:11px;text-align:center;word-break:break-all}.th img{width:100%;height:100%;object-fit:contain}
 .imgw{position:relative;display:inline-block;max-width:100%;overflow:hidden;border-radius:4px;box-shadow:0 8px 40px #000a}#vm .imgw img{display:block;max-width:100%;max-height:calc(100vh - 170px);box-shadow:none!important;border-radius:0!important}
 .hl{position:absolute;border:2px solid #f2c14e;border-radius:4px;box-shadow:0 0 0 9999px rgba(0,0,0,.45);pointer-events:none;animation:pulse 1.6s ease-in-out infinite}@keyframes pulse{50%{border-color:#fff}}
 /* lecturas dudosas de la transcripción */
@@ -88,7 +88,7 @@ label{font-size:14px;color:var(--mute);display:block}
 .drop{border:1.5px dashed #cfc7b2;border-radius:16px;padding:16px;text-align:center;color:var(--mute);margin:10px 0}
 .drop.over{background:#f3f0e9}
 .frow{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #eee;cursor:pointer}
-.col{max-width:760px;margin:0 auto}
+.col{max-width:880px;margin:0 auto}
 .col h1,.big h1{font:500 34px var(--serif);margin:.2em 0}.col h3{font:600 18px var(--serif);margin:1.4em 0 .3em}
 .sub{color:var(--mute)}
 .sheet{background:rgba(255,255,255,.7);border:1px solid var(--line);border-radius:18px;padding:14px 18px;margin:10px 0}
@@ -144,11 +144,11 @@ label{font-size:14px;color:var(--mute);display:block}
 </head>
 <body>
 <div id="top">
-  <div class="pill logo">Nuestro árbol</div><div id="banner"></div><button id="rev" class="pill" data-view="prop"></button><span class="sp"></span>
-  <div class="pill" id="qw">🔍 <input id="q" type="search" placeholder="Buscar" autocomplete="off"></div>
+  <div class="pill logo">Nuestro árbol</div><div id="banner"></div><span class="sp"></span>
+  <div class="pill" id="qw"><i data-ic="search-outline"></i> <input id="q" type="search" placeholder="Buscar" autocomplete="off"></div>
   <div id="pw"><button class="pill round" id="prof" data-act="pmenu" title="Cuenta"></button><div id="pmenu"></div></div>
   <div id="menuw"><button class="pill round" data-act="menu">+</button>
-    <div id="menu"><button data-act="ayuda">❓ Cómo funciona</button><button data-act="importar">Importar GEDCOM (puedes añadir varios)</button><button data-act="exportar">Exportar GEDCOM</button><button data-act="entrar">Entrar con Google</button><div style="padding:6px 14px;color:#8a8579;font-size:12px">Versión 22-dic · historial de árbol, vinculación múltiple</div></div></div>
+    <div id="menu"><button data-act="ayuda"><i data-ic="help-circle-outline"></i> Cómo funciona</button><button data-act="importar">Importar GEDCOM (puedes añadir varios)</button><button data-act="exportar">Exportar GEDCOM</button><button data-act="entrar">Entrar con Google</button><div style="padding:6px 14px;color:#8a8579;font-size:12px">Versión 22-dic · historial de árbol, vinculación múltiple</div></div></div>
   <div id="res"></div>
 </div>
 <div id="busy"><i></i><span id="busyt"></span></div>
@@ -167,6 +167,10 @@ label{font-size:14px;color:var(--mute);display:block}
 
 <script>
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+/* Iconos: Ionicons (MIT, ionic.io/ionicons), en línea para no depender de ningún servidor */
+const IC={"search-outline":"<path d=\"M221.09 64a157.09 157.09 0 10157.09 157.09A157.1 157.1 0 00221.09 64z\" fill=\"none\" stroke=\"currentColor\" stroke-miterlimit=\"10\" stroke-width=\"32\"/><path fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-miterlimit=\"10\" stroke-width=\"32\" d=\"M338.29 338.29L448 448\"/>","help-circle-outline":"<path d=\"M256 80a176 176 0 10176 176A176 176 0 00256 80z\" fill=\"none\" stroke=\"currentColor\" stroke-miterlimit=\"10\" stroke-width=\"32\"/><path d=\"M200 202.29s.84-17.5 19.57-32.57C230.68 160.77 244 158.18 256 158c10.93-.14 20.69 1.67 26.53 4.45 10 4.76 29.47 16.38 29.47 41.09 0 26-17 37.81-36.37 50.8S251 281.43 251 296\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-miterlimit=\"10\" stroke-width=\"28\"/><circle cx=\"250\" cy=\"348\" r=\"20\"/>","home-outline":"<path d=\"M80 212v236a16 16 0 0016 16h96V328a24 24 0 0124-24h80a24 24 0 0124 24v136h96a16 16 0 0016-16V212\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"32\"/><path d=\"M480 256L266.89 52c-5-5.28-16.69-5.34-21.78 0L32 256M400 179V64h-48v69\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"32\"/>","close-outline":"<path fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"32\" d=\"M368 368L144 144M368 144L144 368\"/>","hourglass-outline":"<path d=\"M145.61 464h220.78c19.8 0 35.55-16.29 33.42-35.06C386.06 308 304 310 304 256s83.11-51 95.8-172.94c2-18.78-13.61-35.06-33.41-35.06H145.61c-19.8 0-35.37 16.28-33.41 35.06C124.89 205 208 201 208 256s-82.06 52-95.8 172.94c-2.14 18.77 13.61 35.06 33.41 35.06z\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"32\"/><path d=\"M343.3 432H169.13c-15.6 0-20-18-9.06-29.16C186.55 376 240 356.78 240 326V224c0-19.85-38-35-61.51-67.2-3.88-5.31-3.49-12.8 6.37-12.8h142.73c8.41 0 10.23 7.43 6.4 12.75C310.82 189 272 204.05 272 224v102c0 30.53 55.71 47 80.4 76.87 9.95 12.04 6.47 29.13-9.1 29.13z\"/>","leaf-outline":"<path d=\"M321.89 171.42C233 114 141 155.22 56 65.22c-19.8-21-8.3 235.5 98.1 332.7 77.79 71 197.9 63.08 238.4-5.92s18.28-163.17-70.61-220.58zM173 253c86 81 175 129 292 147\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"32\"/>","flame-outline":"<path d=\"M112 320c0-93 124-165 96-272 66 0 192 96 192 272a144 144 0 01-288 0z\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"32\"/><path d=\"M320 368c0 57.71-32 80-64 80s-64-22.29-64-80 40-86 32-128c42 0 96 70.29 96 128z\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"32\"/>","heart-outline":"<path d=\"M352.92 80C288 80 256 144 256 144s-32-64-96.92-64c-52.76 0-94.54 44.14-95.08 96.81-1.1 109.33 86.73 187.08 183 252.42a16 16 0 0018 0c96.26-65.34 184.09-143.09 183-252.42-.54-52.67-42.32-96.81-95.08-96.81z\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"32\"/>","document-text-outline":"<path d=\"M416 221.25V416a48 48 0 01-48 48H144a48 48 0 01-48-48V96a48 48 0 0148-48h98.75a32 32 0 0122.62 9.37l141.26 141.26a32 32 0 019.37 22.62z\" fill=\"none\" stroke=\"currentColor\" stroke-linejoin=\"round\" stroke-width=\"32\"/><path d=\"M256 56v120a32 32 0 0032 32h120M176 288h160M176 368h160\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"32\"/>","image-outline":"<rect x=\"48\" y=\"80\" width=\"416\" height=\"352\" rx=\"48\" ry=\"48\" fill=\"none\" stroke=\"currentColor\" stroke-linejoin=\"round\" stroke-width=\"32\"/><circle cx=\"336\" cy=\"176\" r=\"32\" fill=\"none\" stroke=\"currentColor\" stroke-miterlimit=\"10\" stroke-width=\"32\"/><path d=\"M304 335.79l-90.66-90.49a32 32 0 00-43.87-1.3L48 352M224 432l123.34-123.34a32 32 0 0143.11-2L464 368\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"32\"/>","location-outline":"<path d=\"M256 48c-79.5 0-144 61.39-144 137 0 87 96 224.87 131.25 272.49a15.77 15.77 0 0025.5 0C304 409.89 400 272.07 400 185c0-75.61-64.5-137-144-137z\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"32\"/><circle cx=\"256\" cy=\"192\" r=\"48\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"32\"/>","checkmark-outline":"<path fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"32\" d=\"M416 128L192 384l-96-96\"/>","open-outline":"<path d=\"M384 224v184a40 40 0 01-40 40H104a40 40 0 01-40-40V168a40 40 0 0140-40h167.48M336 64h112v112M224 288L440 72\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"32\"/>","mail-outline":"<rect x=\"48\" y=\"96\" width=\"416\" height=\"320\" rx=\"40\" ry=\"40\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"32\"/><path fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"32\" d=\"M112 160l144 112 144-112\"/>","warning-outline":"<path d=\"M85.57 446.25h340.86a32 32 0 0028.17-47.17L284.18 82.58c-12.09-22.44-44.27-22.44-56.36 0L57.4 399.08a32 32 0 0028.17 47.17z\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"32\"/><path d=\"M250.26 195.39l5.74 122 5.73-121.95a5.74 5.74 0 00-5.79-6h0a5.74 5.74 0 00-5.68 5.95z\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"32\"/><path d=\"M256 397.25a20 20 0 1120-20 20 20 0 01-20 20z\"/>","chatbubble-outline":"<path d=\"M87.49 380c1.19-4.38-1.44-10.47-3.95-14.86a44.86 44.86 0 00-2.54-3.8 199.81 199.81 0 01-33-110C47.65 139.09 140.73 48 255.83 48 356.21 48 440 117.54 459.58 209.85a199 199 0 014.42 41.64c0 112.41-89.49 204.93-204.59 204.93-18.3 0-43-4.6-56.47-8.37s-26.92-8.77-30.39-10.11a31.09 31.09 0 00-11.12-2.07 30.71 30.71 0 00-12.09 2.43l-67.83 24.48a16 16 0 01-4.67 1.22 9.6 9.6 0 01-9.57-9.74 15.85 15.85 0 01.6-3.29z\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-miterlimit=\"10\" stroke-width=\"32\"/>","calendar-outline":"<rect fill=\"none\" stroke=\"currentColor\" stroke-linejoin=\"round\" stroke-width=\"32\" x=\"48\" y=\"80\" width=\"416\" height=\"384\" rx=\"48\"/><circle cx=\"296\" cy=\"232\" r=\"24\"/><circle cx=\"376\" cy=\"232\" r=\"24\"/><circle cx=\"296\" cy=\"312\" r=\"24\"/><circle cx=\"376\" cy=\"312\" r=\"24\"/><circle cx=\"136\" cy=\"312\" r=\"24\"/><circle cx=\"216\" cy=\"312\" r=\"24\"/><circle cx=\"136\" cy=\"392\" r=\"24\"/><circle cx=\"216\" cy=\"392\" r=\"24\"/><circle cx=\"296\" cy=\"392\" r=\"24\"/><path fill=\"none\" stroke=\"currentColor\" stroke-linejoin=\"round\" stroke-width=\"32\" stroke-linecap=\"round\" d=\"M128 48v32M384 48v32\"/><path fill=\"none\" stroke=\"currentColor\" stroke-linejoin=\"round\" stroke-width=\"32\" d=\"M464 160H48\"/>","arrow-back-outline":"<path fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"48\" d=\"M244 400L100 256l144-144M120 256h292\"/>","arrow-forward-outline":"<path fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"48\" d=\"M268 112l144 144-144 144M392 256H100\"/>"};
+const ic=n=>`<svg class="ic" viewBox="0 0 512 512" aria-hidden="true">${IC[n]}</svg>`;
+document.querySelectorAll('[data-ic]').forEach(e=>e.innerHTML=ic(e.dataset.ic));
 const S={recs:[],indi:{},fam:{},root:null,sel:null,view:'arbol',tab:'hist',gens:10,dir:null,D:[],prop:[],hist:{},demo:false,sample:false,dq:'',dperson:'',vz:null,place:null,path:[],pi:0,stage:{},add:null};
 const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 /* grafía simplificada para comparar nombres: sin tildes ni h, y=i, v=b, z=c, letras dobles */
@@ -725,12 +729,12 @@ async function render(){
   if(S.vv!==S.view){S.vz=null;S.vv=S.view}
   if(S.view!=='lugares'&&S.lmap){S.lmap.remove();S.lmap=null}
   const tr=$('#trail');
-  if(S.view==='arbol'&&S.path.length>1){tr.style.display='flex';tr.innerHTML=`<button data-act="goback" title="Atrás" ${S.pi?'':'disabled'}>←</button><button data-act="goforward" title="Adelante" ${S.pi<S.path.length-1?'':'disabled'}>→</button><i> </i>`+S.path.map((id,k)=>`${k?'<i>›</i>':''}<button data-act="goroot" data-i="${k}" title="${esc(nm(id))}" ${k===S.pi?'disabled':''} style="${k>S.pi?'opacity:.55':''}">${k?esc(short(id)):'⌂ '+esc(clabel(id))}</button>`).join('')}else tr.style.display='none';
+  if(S.view==='arbol'&&S.path.length>1){tr.style.display='flex';tr.innerHTML=`<button data-act="goback" title="Atrás" ${S.pi?'':'disabled'}>${ic('arrow-back-outline')}</button><button data-act="goforward" title="Adelante" ${S.pi<S.path.length-1?'':'disabled'}>${ic('arrow-forward-outline')}</button><i> </i>`+S.path.map((id,k)=>`${k?'<i>›</i>':''}<button data-act="goroot" data-i="${k}" title="${esc(nm(id))}" ${k===S.pi?'disabled':''} style="${k>S.pi?'opacity:.55':''}">${k?esc(short(id)):ic('home-outline')+' '+esc(clabel(id))}</button>`).join('')}else tr.style.display='none';
   const nI=(S.ind||[]).filter(x=>!x.estado||x.estado==='abierto').length,nP=S.prop.length,
-    nA=Object.keys(S.indi).length?dupCandidates().length+loose().length+avisos().length+dupDocs().length:0,nF=(S.fte||[]).filter(x=>x.estado!=='consultada').length,rv=nP+nI+nA+nF,rb=$('#rev');
+    nA=Object.keys(S.indi).length?dupCandidates().length+loose().length+avisos().length+dupDocs().length:0,nF=(S.fte||[]).filter(x=>x.estado!=='consultada').length,rv=nP+nI+nA+nF;
   S.cnt={prop:nP,ind:nI,fuentes:nF,avisos:nA};if(RTV.includes(S.view))S.rtab=S.view;
   const nb=$('#nvRev');nb.dataset.view=S.rtab||(nP?'prop':nI?'ind':nF?'fuentes':nA?'avisos':'prop');nb.classList.toggle('on',RTV.includes(S.view));$('#nRev').textContent=rv?`(${rv})`:'';
-  rb.style.display=rv?'block':'none';rb.dataset.view=nP?'prop':nA?'avisos':nF?'fuentes':'ind';rb.textContent=`${rv} por revisar`;
+  
   const bn=$('#banner');bn.style.display=S.demo?'block':'none';bn.textContent=S.sample?'Ejemplo con datos inventados':'Sin entrar: no se guarda nada';
   $('#ctl').style.display=(S.view==='arbol'||S.view==='lugares')&&S.root?'flex':'none';$('#gens').style.display=S.view==='arbol'?'':'none';$('#nvMas').classList.toggle('on',S.view==='prog');
   const st=$('#stage');st.className=S.view==='arbol'?'fan tch':S.view==='lugares'?'map tch':'';
@@ -760,7 +764,7 @@ function fanSvg(){
     const o=cand.find(x=>x[1]>=6.5&&aw>=x[0].length*x[1]*1.25);
     if(o){
       const[ls,fs]=o,rot=am-90+(am<0?180:0);
-      txt+=`<text transform="translate(${P(rm,am)}) rotate(${rot})" text-anchor="middle" font-size="${fs.toFixed(1)}">${ls.map((t,i)=>`<tspan x="0" dy="${i?'1.2em':(.35-(ls.length-1)*.6).toFixed(2)+'em'}"${yl&&t===yl&&i===ls.length-1&&ls.length>1?' class="y"':''}>${esc(t)}</tspan>`).join('')}</text>`;
+      txt+=`<text transform="translate(${P(rm,am)}) rotate(${rot})" text-anchor="middle" data-fs="${fs.toFixed(1)}" font-size="${fs.toFixed(1)}">${ls.map((t,i)=>`<tspan x="0" dy="${i?'1.2em':(.35-(ls.length-1)*.6).toFixed(2)+'em'}"${yl&&t===yl&&i===ls.length-1&&ls.length>1?' class="y"':''}>${esc(t)}</tspan>`).join('')}</text>`;
     }
     if(tentP(id)){const[tx,ty]=P(r1+9,am);bad+=`<g style="pointer-events:none"><title>Sin confirmar: viene de un indicio</title><circle cx="${tx}" cy="${ty}" r="8" fill="#c2410c"/><text x="${tx}" y="${ty+4}" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">!</text></g>`}
     const nb=sibsAll(id).length,nbt=sibsAll(id).filter(tentP).length;
@@ -802,7 +806,7 @@ function vArbol(){
   if(!S.vz||S.vz.R!==R){const W=st.clientWidth,H=st.clientHeight,k=Math.min(W/(2*R)*.95,H/(1.5*R)*.88);S.vz={k,x:W/2,y:H/2+.25*R*k,R}}
   applyZ();
 }
-function applyZ(){const g=$('#gz');if(!g)return;g.setAttribute('transform',`translate(${S.vz.x} ${S.vz.y}) scale(${S.vz.k})`);$('#zp').textContent=Math.round(S.vz.k*100)+'%';document.querySelectorAll('.mk').forEach(m=>m.setAttribute('transform',`translate(${m.dataset.x} ${m.dataset.y}) scale(${1/S.vz.k})`))}
+function applyZ(){const g=$('#gz');if(!g)return;g.setAttribute('transform',`translate(${S.vz.x} ${S.vz.y}) scale(${S.vz.k})`);$('#zp').textContent=Math.round(S.vz.k*100)+'%';document.querySelectorAll('.mk').forEach(m=>m.setAttribute('transform',`translate(${m.dataset.x} ${m.dataset.y}) scale(${1/S.vz.k})`));document.querySelectorAll('#gz text[data-fs]').forEach(t=>{t.style.display=t.dataset.fs*S.vz.k<6?'none':''})}
 addEventListener('resize',()=>{if(S.view==='arbol'&&S.vz){S.vz=null;vArbol()}});
 function clampZ(){const z=S.vz,st=$('#stage');if(z.R==='map'||!st)return;const W=st.clientWidth,H=st.clientHeight;z.x=Math.max(0,Math.min(W,z.x));z.y=Math.max(0,Math.min(H,z.y))}
 function zoomAt(f,cx,cy){const z=S.vz,k=Math.max(.15,Math.min(8,z.k*f));z.x=cx-(cx-z.x)*k/z.k;z.y=cy-(cy-z.y)*k/z.k;z.k=k;clampZ();applyZ()}
@@ -852,23 +856,21 @@ const quien=d=>d.who?`Subido por ${d.who}${d.fecha&&!isNaN(new Date(d.fecha))?' 
 function dGrid(){
   const f=S.dfilter||'todos',q=norm(S.dq||'');
   const items=S.D.map((d,i)=>({d,i})).filter(({d})=>
-    (f==='todos'||(f==='vinc')===!!pids(d).length)&&(!S.dperson||d.ids.includes(S.dperson))&&
+    (f==='todos'||!pids(d).length)&&
     (!q||norm(d.name+' '+d.title+' '+pids(d).map(nm).join(' ')).includes(q)));
   const PS=30,np=Math.max(1,Math.ceil(items.length/PS));S.dpage=Math.min(S.dpage||0,np-1);
   const pg=items.slice(S.dpage*PS,S.dpage*PS+PS),pager=np>1?`<div class="pager"><button class="b o" data-act="dpage" data-p="${S.dpage-1}" ${S.dpage?'':'disabled'}>‹ Anterior</button><span class="sub">Página ${S.dpage+1} de ${np} · ${items.length} documentos</span><button class="b o" data-act="dpage" data-p="${S.dpage+1}" ${S.dpage<np-1?'':'disabled'}>Siguiente ›</button></div>`:'';
   if(!items.length)return `<p class="sub">${!S.dir&&!S.sample?'Entra primero con Google para guardar documentos.':'No hay documentos con estos filtros.'}</p>`;
-  if(f==='sinv')return pg.map(({d,i})=>`<div class="sheet" style="overflow:hidden"><div class="th" data-th="${esc(d.name)}" style="width:84px;height:100px;float:right;margin-left:10px"></div><b>${esc(d.title||d.name)}</b><small class="sub" style="display:block">${esc(d.name)}</small>${quien(d)?`<small class="sub" style="display:block">${esc(quien(d))}</small>`:''}<div style="margin-top:6px">${(S.stage[d.name]||[]).map(x=>`<span class="chip">${esc(nm(x))} <span data-act="unstage" data-i="${i}" data-p="${x}" title="Quitar">✕</span></span>`).join('')}</div><div style="display:flex;gap:8px;margin-top:8px;max-width:560px;flex-wrap:wrap"><input type="text" class="pp-input" placeholder="${(S.stage[d.name]||[]).length?'Añadir otra persona…':'¿A quién menciona? Puedes elegir varias'}" id="asg${i}" style="margin:0;flex:1;min-width:180px"><button class="b" data-act="archivar" data-i="${i}">Vincular${(S.stage[d.name]||[]).length?' ('+S.stage[d.name].length+')':''}</button><button class="b o" data-act="vopen" data-i="${i}">Abrir</button></div></div>`).join('')+pager;
-  return `<div class="gal">${pg.map(({d,i})=>`<div class="tile" data-act="vopen" data-i="${i}"><div class="th" data-th="${esc(d.name)}" style="height:200px;padding:6px">${esc(d.name)}</div><div style="margin-top:6px;line-height:1.25">${esc(d.title||d.name)}</div><small>${dlabel(d)}</small>${quien(d)?`<small class="sub" style="display:block">${esc(quien(d))}</small>`:''}${d.title?'':'<small class="sub" style="display:block">⏳ La IA aún no lo ha leído</small>'}</div>`).join('')}</div>`+pager;
+  if(f==='sinv')return pg.map(({d,i})=>`<div class="sheet" style="overflow:hidden"><div class="th" data-th="${esc(d.name)}" style="width:84px;height:100px;float:right;margin-left:10px"></div><b>${esc(d.title||d.name)}</b><small class="sub" style="display:block">${esc(d.name)}</small>${quien(d)?`<small class="sub" style="display:block">${esc(quien(d))}</small>`:''}<div style="margin-top:6px">${(S.stage[d.name]||[]).map(x=>`<span class="chip">${esc(nm(x))} <span data-act="unstage" data-i="${i}" data-p="${x}" title="Quitar">${ic('close-outline')}</span></span>`).join('')}</div><div style="display:flex;gap:8px;margin-top:8px;max-width:560px;flex-wrap:wrap"><input type="text" class="pp-input" placeholder="${(S.stage[d.name]||[]).length?'Añadir otra persona…':'¿A quién menciona? Puedes elegir varias'}" id="asg${i}" style="margin:0;flex:1;min-width:180px"><button class="b" data-act="archivar" data-i="${i}">Vincular${(S.stage[d.name]||[]).length?' ('+S.stage[d.name].length+')':''}</button><button class="b o" data-act="vopen" data-i="${i}">Abrir</button></div></div>`).join('')+pager;
+  return `<div class="gal">${pg.map(({d,i})=>`<div class="tile" data-act="vopen" data-i="${i}"><div class="th" data-th="${esc(d.name)}" style="height:200px;padding:6px">${esc(d.name)}</div><div style="margin-top:6px;line-height:1.25">${esc(d.title||d.name)}</div><small>${dlabel(d)}</small>${quien(d)?`<small class="sub" style="display:block">${esc(quien(d))}</small>`:''}${d.title?'':`<small class="sub" style="display:block">${ic('hourglass-outline')} La IA aún no lo ha leído</small>`}</div>`).join('')}</div>`+pager;
 }
 function vDocs(){
-  const f=S.dfilter||'todos',lab={todos:'Todos',vinc:'Vinculados',sinv:'Sin vincular'},nsv=S.D.filter(d=>!pids(d).length).length;
-  $('#stage').innerHTML=`<div style="max-width:1200px;margin:0 auto"><h1 style="font:500 34px var(--serif);margin:.1em 0 .4em">Documentos</h1>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px">${Object.entries(lab).map(([k,t])=>`<button class="b ${k===f?'':'o'}" data-act="dfilter" data-f="${k}">${t}${k==='sinv'&&nsv?` (${nsv})`:''}</button>`).join('')}
-      <input type="text" id="dq" placeholder="Buscar por título o persona…" value="${esc(S.dq)}" style="width:240px;margin:0">
-      <input type="text" class="pp-input" id="dpf" placeholder="Filtrar por persona…" value="${S.dperson?esc(nm(S.dperson)):''}" data-pid="${S.dperson}" style="width:240px;margin:0">
-      ${S.dperson||S.dq?`<button class="b o" data-act="dclear">Quitar filtros</button>`:''}
+  const f=S.dfilter==='sinv'?'sinv':'todos',nsv=S.D.filter(d=>!pids(d).length).length;
+  $('#stage').innerHTML=`<div class="col" data-drop=""><h1 style="font:500 34px var(--serif);margin:.1em 0 .4em">Documentos</h1>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px"><button class="b ${f==='todos'?'':'o'}" data-act="dfilter" data-f="todos">Todos</button><button class="b ${f==='sinv'?'':'o'}" data-act="dfilter" data-f="sinv">Sin vincular${nsv?` (${nsv})`:''}</button>
+      <input type="text" id="dq" placeholder="Buscar por título o persona…" value="${esc(S.dq)}" style="width:260px;margin:0">
       <span style="flex:1"></span><label class="b" style="color:#fff">+ Añadir documentos<input type="file" multiple hidden data-up=""></label></div>
-    <div class="drop" data-drop="">Arrastra aquí los documentos. Un documento puede mencionar a <b>varias personas</b>: lo vinculas a todas al abrirlo. Hasta entonces queda <b>sin vincular</b>.</div>
+    ${S.D.length?'':'<div class="drop">Arrastra aquí los documentos, o pulsa «Añadir documentos». Un documento puede mencionar a <b>varias personas</b>: lo vinculas a todas al abrirlo.</div>'}
     <div id="dgrid">${dGrid()}</div></div>`;
   thumbs();
 }
@@ -902,7 +904,7 @@ function vTime(){
     items.push({k:dkey(e.date),date:e.date,title:e.title,place:e.place,text:e.text,ids:e.ids||[e.id],docs,kind:e.kind})}
   S.D.forEach((d,i)=>{const x=S.dd[d.name];if(x&&dkey(x.fecha))items.push({k:dkey(x.fecha),date:x.fecha,title:d.title||d.name,place:x.lugar||'',text:x.comentario||'',ids:pids(d),docs:[i],kind:'DOC'})});
   items.sort((a,b)=>a.k-b.k);
-  const icon={BIRT:'🌱',DEAT:'🕯️',MARR:'💍',HIST:'📜',DOC:'📷'};let last='';
+  const icon={BIRT:ic('leaf-outline'),DEAT:ic('flame-outline'),MARR:ic('heart-outline'),HIST:ic('document-text-outline'),DOC:ic('image-outline')};let last='';
   $('#stage').innerHTML=`<div class="col" style="max-width:760px"><h1>Cronología</h1><p class="sub">Los hechos de la familia por orden de fecha, con sus documentos. Para que un documento salga aquí, ábrelo y ponle fecha y lugar.</p>
   ${items.length?items.map(t=>{const y=yr(t.date),h=y!==last?`<h2 style="font:500 26px var(--serif);margin:26px 0 6px">${y}</h2>`:'';last=y;
     return h+`<div class="sheet" style="margin:8px 0"><small>${icon[t.kind]||'•'} ${esc(fd(t.date))}${t.place?' · '+esc(t.place):''}</small><div style="font-weight:600;margin:2px 0">${esc(t.title)}</div>${t.text?`<div class="sub">${esc(t.text)}</div>`:''}
@@ -916,7 +918,7 @@ function agrupa(l){
   for(const e of [...l].sort((a,b)=>a.y-b.y)){if(e.kind==='DOC'&&vistos.has(e.doc)){vistos.get(e.doc).ids.push(e.id);continue}const o={...e,ids:[e.id]};g.push(o);if(e.kind==='DOC')vistos.set(e.doc,o)}
   return g;
 }
-const plistHtml=ps=>`<div id="plist"><h2>Lugares <small class="sub">${ps.length}</small></h2>${ps.map((p,i)=>`<div class="frow" data-act="place" data-i="${i}"><div class="av">📍</div><div>${esc(p.name)}<small class="sub" style="display:block">${agrupa(p.l).length} hecho${agrupa(p.l).length>1?'s':''} · ${new Set(p.l.map(e=>e.id)).size} persona${new Set(p.l.map(e=>e.id)).size>1?'s':''}${locate(p.l[0].place)?'':' · sin localizar'}</small></div></div>`).join('')||'<p class="sub">Aún no hay lugares en el árbol.</p>'}</div>`;
+const plistHtml=ps=>`<div id="plist"><h2>Lugares <small class="sub">${ps.length}</small></h2>${ps.map((p,i)=>`<div class="frow" data-act="place" data-i="${i}"><div class="av">${ic('location-outline')}</div><div>${esc(p.name)}<small class="sub" style="display:block">${agrupa(p.l).length} hecho${agrupa(p.l).length>1?'s':''} · ${new Set(p.l.map(e=>e.id)).size} persona${new Set(p.l.map(e=>e.id)).size>1?'s':''}${locate(p.l[0].place)?'':' · sin localizar'}</small></div></div>`).join('')||'<p class="sub">Aún no hay lugares en el árbol.</p>'}</div>`;
 const lugaresData=()=>{
   const by={},ev=events().filter(e=>e.place);
   /* «Villaverde», «Villaverde, Toledo, España» y «Villaverde (Toledo)» son el mismo lugar; solo se separan homónimos con provincias distintas */
@@ -973,8 +975,8 @@ function placeSel(i){
 const chips=L=>L.slice(0,8).map(id=>`<span class="chip" data-act="tperson" data-id="${id}">${esc(nm(id))}</span>`).join(' ');
 function tablaProg(){
   const pg=progreso();
-  const GN=[pg&&pg[0]&&pg[0].n>1?'Hermanos':'Tú','Padres','Abuelos','Bisabuelos','Tatarabuelos','Trastatarabuelos'],full=(a,b)=>a>=b?'<span style="color:#2e7d32">✓ '+a+'/'+b+'</span>':a+'/'+b;
-  const tabla=pg?`<h3>Cuánto falta</h3><p class="sub">Antepasados de ${esc(clabel(S.root))}, generación a generación. Una celda completa lleva ✓.</p>
+  const GN=[pg&&pg[0]&&pg[0].n>1?'Hermanos':'Tú','Padres','Abuelos','Bisabuelos','Tatarabuelos','Trastatarabuelos'],full=(a,b)=>a>=b?'<span style="color:#2e7d32">'+ic('checkmark-outline')+' '+a+'/'+b+'</span>':a+'/'+b;
+  const tabla=pg?`<h3>Cuánto falta</h3><p class="sub">Antepasados de ${esc(clabel(S.root))}, generación a generación. Una celda completa lleva ${ic('checkmark-outline')}.</p>
     <div style="overflow:auto"><table class="pg"><tr><th>Generación</th><th>En el árbol</th><th>Nacimiento</th><th>Lugar</th><th>Defunción</th><th>Con documento</th></tr>
     ${pg.map(r=>`<tr><td>${r.g}. ${GN[r.g-1]||'Generación '+r.g}</td><td>${full(r.n,r.pos)}</td><td>${full(r.nac,r.n)}</td><td>${full(r.lug,r.n)}</td><td>${r.fall?full(r.fdat,r.fall):'–'}</td><td>${full(r.doc,r.n)}</td></tr>`).join('')}</table></div>
     ${(()=>{const sd=pg.flatMap(r=>r.sinDoc).slice(0,8),sp=pg.flatMap(r=>r.sinPadres).slice(0,8);return `${sd.length?`<p class="why"><b>Antepasados más cercanos sin ningún documento:</b> ${chips(sd)}</p>`:''}${sp.length?`<p class="why"><b>Antepasados cuyos padres aún no constan:</b> ${chips(sp)}</p>`:''}`})()}`:'';
@@ -989,10 +991,10 @@ function vHuecos(){
       ${nameChips(FL(x.documentos).map(f=>f.split('/').pop()),'Documentos en los que se basa')}
       ${x.buscar?`<div class="why"><b>Qué buscar:</b> ${esc(x.buscar)}</div>`:''}
       ${x.comentario?`<div class="why"><b>Comentario de la IA:</b> ${esc(x.comentario)}</div>`:''}
-      ${x.chrome?`<div class="why"><b>Búsqueda con Chrome (${esc(x.chrome.fecha||'')}):</b> ${esc(x.chrome.resultado||'')}${(x.chrome.fichas||[]).map(f=>`<br>· ${esc(f.titulo||'')}${f.signatura?' ('+esc(f.signatura)+')':''}${f.nota?': '+esc(f.nota):''}${/^https?:\/\//.test(f.url||'')?` <a href="${esc(f.url)}" target="_blank" rel="noopener">abrir ↗</a>`:''}`).join('')}</div>`:''}
+      ${x.chrome?`<div class="why"><b>Búsqueda con Chrome (${esc(x.chrome.fecha||'')}):</b> ${esc(x.chrome.resultado||'')}${(x.chrome.fichas||[]).map(f=>`<br>· ${esc(f.titulo||'')}${f.signatura?' ('+esc(f.signatura)+')':''}${f.nota?': '+esc(f.nota):''}${/^https?:\/\//.test(f.url||'')?` <a href="${esc(f.url)}" target="_blank" rel="noopener">abrir ${ic('open-outline')}</a>`:''}`).join('')}</div>`:''}
       ${S.frj===i?`<label style="display:block;margin-top:10px;font-size:14px">¿Qué habéis encontrado? <span class="sub">(opcional; si había un documento, subidlo en Documentos)</span></label><textarea id="frj" rows="3" placeholder="Ej.: No hay nada de esos años / Hay un libro de 1850 a 1870, folio 45…"></textarea>
         <button class="b" data-act="fte2" data-i="${i}">Marcar como consultada</button><button class="b o" data-act="fcancela">Cancelar</button>`
-      :`${/^https?:\/\//.test(x.url||'')?`<a class="b" href="${esc(x.url)}" target="_blank" rel="noopener" style="display:inline-block;text-decoration:none;color:#fff">Abrir ↗</a>`:''}${/^[^@\s]+@[^@\s]+$/.test(x.correo||'')?`<a class="b" href="https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(x.correo)}&su=${encodeURIComponent(x.asunto||'')}&body=${encodeURIComponent(x.cuerpo||'')}" target="_blank" rel="noopener" style="display:inline-block;text-decoration:none;color:#fff">Escribir al archivo ✉</a>`:''}<button class="b o" data-act="fte" data-i="${i}">Ya la he mirado</button>
+      :`${/^https?:\/\//.test(x.url||'')?`<a class="b" href="${esc(x.url)}" target="_blank" rel="noopener" style="display:inline-block;text-decoration:none;color:#fff">Abrir ${ic('open-outline')}</a>`:''}${/^[^@\s]+@[^@\s]+$/.test(x.correo||'')?`<a class="b" href="https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(x.correo)}&su=${encodeURIComponent(x.asunto||'')}&body=${encodeURIComponent(x.cuerpo||'')}" target="_blank" rel="noopener" style="display:inline-block;text-decoration:none;color:#fff">Escribir al archivo ${ic('mail-outline')}</a>`:''}<button class="b o" data-act="fte" data-i="${i}">Ya la he mirado</button>
       <details><summary>Más opciones</summary>${/^[^@\s]+@[^@\s]+$/.test(x.correo||'')?`<button class="b o" data-act="fcopia" data-i="${i}">Copiar el correo</button><a class="sub" href="mailto:${esc(x.correo)}?subject=${encodeURIComponent(x.asunto||'')}&body=${encodeURIComponent(x.cuerpo||'')}" style="font-size:13px;margin:0 8px">Abrir en mi programa de correo</a>`:''}<button class="b o" data-act="fpista" data-i="${i}">Guardar una pista</button></details>`}</div>`;
   $('#stage').innerHTML=`<div class="col">${revHead()}<p class="sub">${S.view==='fuentes'?'Archivos donde podéis buscar o pedir copia vosotros: la IA no puede abrirlos sola.':'Lo que no cuadra en el árbol.'}</p>
     ${S.view==='fuentes'&&ftp.length?`<h3>Posibles fuentes (${ftp.length})</h3>${ftp.map(fcard).join('')}`:''}
@@ -1022,7 +1024,7 @@ function vProp(){
   const card=(p,i)=>{
     const who=S.indi[p.persona]?nm(p.persona):p.persona,dn=p.fuente?p.fuente.split('/').pop():'',doc=S.D.find(d=>d.name===dn);
     const src=docChips(p.fuente,'vsrc',i,p.region||p.cita?' · ver la parte señalada':'');
-    const quote=p.cita?`<div class="why"><b>El documento dice:</b> <i>«${dud(esc(p.cita))}»</i>${nDud(p.cita)?' <span class="dudn">⚠ lectura dudosa</span>':''}</div>`:'';
+    const quote=p.cita?`<i>«${dud(esc(p.cita))}»</i>${nDud(p.cita)?` <span class="dudn">${ic('warning-outline')} lectura dudosa</span>`:''} `:'',chips=src.replace(/^<div class="why">Documentos?: /,'').replace(/<\/div>$/,'');
     let h,b='';
     if(link(p)){h=`Vincular el documento <b>${esc(doc?.title||dn)}</b> con ${p.valor.split(',').map(x=>`<b>${esc(S.indi[x.trim()]?nm(x.trim()):x)}</b>`).join(', ')}`}
     else if(p.campo==='PARIENTE'){
@@ -1033,21 +1035,23 @@ function vProp(){
     else if(p.campo==='DOCUMENTO'){
       const u=/^https?:\/\//.test(p.url||'')?p.url:'',ids=(p.valor||p.persona||'').split(',').map(x=>x.trim()).filter(Boolean);
       h=p.fuente?`He encontrado este documento que menciona a <b>${esc(p.menciona||ids.map(x=>S.indi[x]?nm(x):x).join(', ')||p.titulo||'una persona de la familia')}</b>: <i>${esc(p.titulo||dn)}</i>. ¿Quieres que lo analice?`:`Guardar el documento en línea <b>${esc(p.titulo||'sin título')}</b>${ids.length?' y vincularlo con '+ids.map(x=>`<b>${esc(S.indi[x]?nm(x):x)}</b>`).join(', '):''}`;
-      b=`<div class="chg"><span class="new">${esc([p.tipo,p.fecha,p.institucion].filter(Boolean).join(' · '))}</span>${u?` <a href="${esc(u)}" target="_blank" rel="noopener">Abrir el documento en su web de origen ↗</a>`:''}</div>`;
+      b=`<div class="chg"><span class="new">${esc([p.tipo,p.fecha,p.institucion].filter(Boolean).join(' · '))}</span>${u?` <a href="${esc(u)}" target="_blank" rel="noopener">Abrir el documento en su web de origen ${ic('open-outline')}</a>`:''}</div>`;
       if((p.indicios||[]).length)b+=`<div class="why"><b>Si lo aceptáis, se apuntarán estos indicios</b> (cosas que sugiere pero no demuestra):<ul style="margin:6px 0 0 18px;padding:0">${p.indicios.map(x=>`<li>${esc(x.titulo)}</li>`).join('')}</ul></div>`;
     }
     else if(p.campo==='NOTE'){h=`Añadir una nota a la ficha de <b>${esc(who)}</b>`;b=`<div class="chg"><span class="new">${esc(p.valor)}</span></div>`}
     else{
       const cur=S.indi[p.persona]?fd(get(S.indi[p.persona],p.campo)):'',et=(ETQ[p.campo]||p.campo).toLowerCase();
       h=`${cur?'Cambiar':'Completar'} el ${et} de <b>${esc(who)}</b>`;
-      b=`<div class="chg"><span class="old">${esc(cur||'(sin dato)')}</span> → <span class="new">${esc(fd(p.valor))}</span></div>`;
+      b=`<div class="chg"><span class="old">${esc(cur||'(sin dato)')}</span> ${ic('arrow-forward-outline')} <span class="new">${esc(fd(p.valor))}</span></div>`;
     }
-    return `<div class="sheet"><div style="font-size:18px">${h}</div>${b}${p.motivo?`<div class="why"><b>Por qué:</b> ${esc(fd(p.motivo))}</div>`:''}${quote}${src}
+    return `<div class="sheet"><div style="font-size:18px">${h}</div>${b}${p.motivo?`<div class="why">${esc(fd(p.motivo))}</div>`:''}${quote||chips?`<div class="why">${quote}${chips}</div>`:''}
       ${S.rej===i?`<label style="display:block;margin-top:10px;font-size:14px">Añadir contexto <span class="sub">(opcional: la IA lo leerá)</span></label><textarea id="rj" rows="3" placeholder="Ej.: Es otra persona con el mismo nombre; en la familia siempre se le llamó de otra forma…"></textarea>
       <button class="b" data-act="rechaza2" data-i="${i}">Rechazar</button><button class="b o" data-act="cancela">Cancelar</button>`
       :`<button class="b" data-act="acepta" data-i="${i}">${p.campo==='DOCUMENTO'&&p.fuente?'Sí, analizarlo':'Aceptar'}</button><button class="b o" data-act="rechaza" data-i="${i}">${p.campo==='DOCUMENTO'&&p.fuente?'No':'Rechazar'}</button>`}</div>`;
   };
-  $('#stage').innerHTML=`<div class="col">${revHead()}<p class="sub">Cambios que sugiere la IA. No se cambia nada hasta que aceptes.</p>${S.prop.map(card).join('')||'<p class="sub">No hay propuestas pendientes.</p>'}${decididas().length?`<details style="margin-top:18px"><summary class="sub" style="cursor:pointer">Ya decididas (${decididas().length})</summary>${decididas().slice(0,60).map(({p,ok,f})=>`<div class="sheet" style="padding:10px 14px"><span class="chip" style="cursor:default;background:${ok?'#e4f1e4':'#f6e4e4'}">${ok?'✓ Aceptada':'✕ Rechazada'}${f?' · '+esc(f):''}</span> ${esc(resumenProp(p))}${p.explicacion?`<div class="why"><b>Contexto:</b> ${esc(p.explicacion)}</div>`:''}</div>`).join('')}</details>`:''}</div>`;
+  const isD=p=>p.campo==='DOCUMENTO'&&p.fuente,oth=S.prop.map((p,i)=>[p,i]).filter(([p])=>!isD(p)),dcs=S.prop.map((p,i)=>[p,i]).filter(([p])=>isD(p));
+  const grupo=dcs.length>1?`<div class="sheet"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><b style="font-size:18px">La IA ha encontrado ${dcs.length} documentos</b><button class="b" data-act="aceptadocs" style="margin:0">Analizar todos</button></div><details class="grp" style="margin-top:10px"><summary class="sub" style="cursor:pointer">Ver uno a uno</summary>${dcs.map(([p,i])=>card(p,i)).join('')}</details></div>`:dcs.map(([p,i])=>card(p,i)).join('');
+  $('#stage').innerHTML=`<div class="col">${revHead()}<p class="sub">Cambios que sugiere la IA. No se cambia nada hasta que aceptes.</p>${oth.map(([p,i])=>card(p,i)).join('')}${grupo||''}${S.prop.length?'':'<p class="sub">No hay propuestas pendientes.</p>'}${decididas().length?`<details style="margin-top:18px"><summary class="sub" style="cursor:pointer">Ya decididas (${decididas().length})</summary>${decididas().slice(0,60).map(({p,ok,f})=>`<div class="sheet" style="padding:10px 14px"><span class="chip" style="cursor:default;background:${ok?'#e4f1e4':'#f6e4e4'}">${ok?ic('checkmark-outline')+' Aceptada':ic('close-outline')+' Rechazada'}${f?' · '+esc(f):''}</span> ${esc(resumenProp(p))}${p.explicacion?`<div class="why"><b>Contexto:</b> ${esc(p.explicacion)}</div>`:''}</div>`).join('')}</details>`:''}</div>`;
 }
 /* si el documento no se puede traer solo, queda como indicio con el enlace de origen */
 function aIndicio(p){
@@ -1074,9 +1078,9 @@ async function saveRv(){if(S.dir)await writeFile(S.dir,'revisado.json',JSON.stri
 async function saveFte(){if(S.dir)await writeFile(S.dir,'fuentes.json',JSON.stringify(S.fte||[],null,1))}
 async function saveInd(){if(S.dir)await writeFile(S.dir,'indicios.json',JSON.stringify(S.ind||[],null,1))}
 const FL=s=>(s||'').split(';').map(x=>x.trim()).filter(Boolean);
-const docChips=(s,act,i,extra)=>{const l=FL(s);return l.length?`<div class="why">${l.length>1?'Documentos':'Documento'}: ${l.map((f,j)=>{const n=f.split('/').pop(),d=S.D.find(d=>d.name===n);return `<span class="chip" data-act="${act}" data-i="${i}" data-j="${j}">📄 ${esc(d?.title||n)}${j===0?(extra||''):''}</span>`}).join(' ')}</div>`:''};
+const docChips=(s,act,i,extra)=>{const l=FL(s);return l.length?`<div class="why">${l.length>1?'Documentos':'Documento'}: ${l.map((f,j)=>{const n=f.split('/').pop(),d=S.D.find(d=>d.name===n);return `<span class="chip" data-act="${act}" data-i="${i}" data-j="${j}">${ic('document-text-outline')} ${esc(d?.title||n)}${j===0?(extra||''):''}</span>`}).join(' ')}</div>`:''};
 const docsDe=ids=>S.D.filter(d=>(d.ids||[]).some(i=>ids.includes(i))).map(d=>d.name);
-const nameChips=(names,label)=>{const l=[...new Set(names)];return l.length?`<div class="why">${label||(l.length>1?'Documentos':'Documento')}: ${l.map(n=>{const d=S.D.find(d=>d.name===n);return d?`<span class="chip" data-act="odoc" data-n="${esc(n)}">📄 ${esc(d.title||n)}</span>`:''}).join(' ')}</div>`:''};
+const nameChips=(names,label)=>{const l=[...new Set(names)];return l.length?`<div class="why">${label||(l.length>1?'Documentos':'Documento')}: ${l.map(n=>{const d=S.D.find(d=>d.name===n);return d?`<span class="chip" data-act="odoc" data-n="${esc(n)}">${ic('document-text-outline')} ${esc(d.title||n)}</span>`:''}).join(' ')}</div>`:''};
 /* Indicios: cosas que aún no se pueden corroborar pero pueden estar en los documentos */
 function vInd(){
   const all=(S.ind||[]).map((x,i)=>[x,i]),ab=all.filter(([x])=>!x.estado||x.estado==='abierto'),cl=all.length-ab.length;
@@ -1084,7 +1088,7 @@ function vInd(){
     const ps=(x.personas||[]).filter(id=>S.indi[id]),cm=x.comentarios||[],h=x.hoja||[],
       falta=x.falta||(h.find(q=>q.estado==='pendiente'||q.estado==='pedir')||{}).paso||'',nsr=h.filter(q=>q.estado==='sin_resultado').length,
       mas=[x.grado&&`<b>Grado:</b> ${esc({probable:'Probable',posible:'Posible',sin_resolver:'Sin resolver',refutado:'Refutado'}[x.grado]||x.grado)}`,x.a_favor&&`<b>A favor:</b> ${esc(fd(x.a_favor))}`,x.en_contra&&`<b>En contra:</b> ${esc(fd(x.en_contra))}`,x.cambiaria&&`<b>Qué cambiaría el grado:</b> ${esc(fd(x.cambiaria))}`,
-        x.cita&&`<b>El documento dice:</b> <i>«${dud(esc(x.cita))}»</i>`,/^https?:\/\//.test(x.enlace||'')&&`<b>Enlace de origen:</b> <a href="${esc(x.enlace)}" target="_blank" rel="noopener">Abrir en su web ↗</a>`,x.valoracion&&`<b>Valoración de la IA:</b> ${esc(fd(x.valoracion))}`].filter(Boolean);
+        x.cita&&`<b>El documento dice:</b> <i>«${dud(esc(x.cita))}»</i>`,/^https?:\/\//.test(x.enlace||'')&&`<b>Enlace de origen:</b> <a href="${esc(x.enlace)}" target="_blank" rel="noopener">Abrir en su web ${ic('open-outline')}</a>`,x.valoracion&&`<b>Valoración de la IA:</b> ${esc(fd(x.valoracion))}`].filter(Boolean);
     return `<div class="sheet"><div style="font-size:18px">${esc(x.titulo)}${x.origen==='familia'?' <span class="chip" style="font-size:12px;cursor:default">pista de la familia</span>':''}</div>
       ${ps.length?`<div class="why">Personas: ${ps.map(id=>`<span class="chip" data-act="tperson" data-id="${id}">${esc(nm(id))}</span>`).join(' ')}</div>`:''}
       ${x.motivo?`<div class="why">${esc(fd(x.motivo))}</div>`:''}
@@ -1118,7 +1122,7 @@ async function renderPanel(){
     const{p,l}=S.place;el.classList.add('on');
     /* un mismo documento vinculado a varias personas es un solo hecho */
     const g=agrupa(l);
-    el.innerHTML=`<div class="ph"><div><h2>${esc(p)}</h2><small>${new Set(l.map(e=>e.id)).size} persona${new Set(l.map(e=>e.id)).size>1?'s':''} · ${g.length} ${g.length===1?'hecho':'hechos'}</small></div><button class="x" data-act="cerrar">✕</button></div><div class="pb">${g.map(e=>e.kind==='DOC'?`<div class="ev" data-act="vopen" data-i="${S.D.findIndex(d=>d.name===e.doc)}" style="cursor:pointer"><div><small>${esc(fd(e.date))} · 📄 documento</small><h4>${esc(e.title)}</h4><small>${e.ids.map(id=>`<a href="#" data-act="tperson" data-id="${id}" style="color:inherit">${esc(short(id))}</a>`).join(', ')}</small></div></div>`:`<div class="ev" data-id="${e.id}" style="cursor:pointer"><div><small>${esc(fd(e.date))}</small><h4>${esc(e.title)}</h4></div></div>`).join('')}</div>`;return;
+    el.innerHTML=`<div class="ph"><div><h2>${esc(p)}</h2><small>${new Set(l.map(e=>e.id)).size} persona${new Set(l.map(e=>e.id)).size>1?'s':''} · ${g.length} ${g.length===1?'hecho':'hechos'}</small></div><button class="x" data-act="cerrar">${ic('close-outline')}</button></div><div class="pb">${g.map(e=>e.kind==='DOC'?`<div class="ev" data-act="vopen" data-i="${S.D.findIndex(d=>d.name===e.doc)}" style="cursor:pointer"><div><small>${esc(fd(e.date))} · ${ic('document-text-outline')} documento</small><h4>${esc(e.title)}</h4><small>${e.ids.map(id=>`<a href="#" data-act="tperson" data-id="${id}" style="color:inherit">${esc(short(id))}</a>`).join(', ')}</small></div></div>`:`<div class="ev" data-id="${e.id}" style="cursor:pointer"><div><small>${esc(fd(e.date))}</small><h4>${esc(e.title)}</h4></div></div>`).join('')}</div>`;return;
   }
   const id=S.sel;
   if(!id||!S.indi[id]){el.classList.remove('on');return}
@@ -1129,7 +1133,7 @@ async function renderPanel(){
     fact=(d,pl)=>(g(d)||g(pl))?esc([fd(g(d)),g(pl)].filter(Boolean).join(' · ')):'',
     ps=par(id),sp=spouses(id),hj=children(id),hm=sibsAll(id);
   const info=`<table class="ib">${row('Nacimiento',fact('BIRT.DATE','BIRT.PLAC'))}${row('Defunción',fact('DEAT.DATE','DEAT.PLAC'))}${row('Estado',(nivel(id)===2?'● ':'○ ')+esc(NIVEL[nivel(id)]))}${row('Padres',ps.length?lk(ps):'')}${row('Pareja',sp.length?lk(sp):'')}${row('Hijos',hj.length?lk(hj):'')}${row('Hermanos',hm.length?lk(hm):'')}</table>`;
-  const hist=histDe(id).map(h=>`<div class="ev"><div><small>${esc([h.fecha,h.lugar].filter(Boolean).join(' · '))}</small><h4>${esc(h.titulo)}</h4><p>${esc(h.texto||'')}</p>${(h.fuentes||[]).map(f=>`<span class="chip" data-act="vname" data-n="${esc(f)}">📄 ${esc(f)}</span>`).join('')}</div></div>`).join('')+
+  const hist=histDe(id).map(h=>`<div class="ev"><div><small>${esc([h.fecha,h.lugar].filter(Boolean).join(' · '))}</small><h4>${esc(h.titulo)}</h4><p>${esc(h.texto||'')}</p>${(h.fuentes||[]).map(f=>`<span class="chip" data-act="vname" data-n="${esc(f)}">${ic('document-text-outline')} ${esc(f)}</span>`).join('')}</div></div>`).join('')+
     kids(n,'NOTE').map(k=>`<div class="ev"><div><small>Nota</small><p>${esc(k.val).replace(/\n/g,'<br>')}</p></div></div>`).join('');
   const docsH=(docs.map(d=>`<div class="frow" data-act="vname" data-n="${esc(d.name)}"><div class="th" data-th="${esc(d.name)}" style="width:46px;height:58px;flex:none"></div><div><b style="font-weight:600">${esc(d.title||d.name)}</b><small class="sub" style="display:block">${pids(d).filter(x=>x!==id).length?'También: '+esc(pids(d).filter(x=>x!==id).map(short).join(', ')):esc(d.name)}</small></div></div>`).join('')||'<p class="sub">Todavía no hay documentos de esta persona.</p>')+
     `<div class="drop" data-drop="${id}">Arrastra documentos aquí o <label class="b" style="color:#fff">elegir archivos<input type="file" multiple hidden data-up="${id}"></label></div>`;
@@ -1152,7 +1156,7 @@ async function renderPanel(){
     <button class="b" data-act="guardar">Guardar</button>
     <p style="margin-top:22px"><button class="b o" data-act="borrar" style="color:#a33">Borrar a ${esc(nm(id))}</button></p>`;
   const keep=el.dataset.id===id?el.scrollTop:0;el.dataset.id=id;
-  el.innerHTML=`<div class="ph"><div class="av">${ini(id)}</div><div><h2>${esc(nm(id))}</h2><small>${life(id)}</small>${(e=>[e.nac,e.def].filter(Boolean).map(t=>`<div class="est" title="Estimación orientativa, no consta en ningún documento ni se guarda en el árbol">≈ ${esc(t)}</div>`).join(''))(estimar(id))}</div><button class="x" data-act="cerrar">✕</button></div>
+  el.innerHTML=`<div class="ph"><div class="av">${ini(id)}</div><div><h2>${esc(nm(id))}</h2><small>${life(id)}</small>${(e=>[e.nac,e.def].filter(Boolean).map(t=>`<div class="est" title="Estimación orientativa, no consta en ningún documento ni se guarda en el árbol">≈ ${esc(t)}</div>`).join(''))(estimar(id))}</div><button class="x" data-act="cerrar">${ic('close-outline')}</button></div>
     ${scHtml(id)}<div class="pb">${info}<p><button class="b o" data-act="raiz">Ver árbol desde aquí</button></p>
     <h4>Historia</h4>${hist||'<p class="sub">Todavía no hay historias de esta persona.</p>'}
     <h4>Documentos (${docs.length})</h4>${docsH}
@@ -1226,17 +1230,17 @@ async function openDoc0(i,hl={}){
     <div class="cap">${esc(title)}<small>${esc(d.name)}${quien(d)?' · '+esc(quien(d)):''}</small></div>`;
   if(f?.type==='application/pdf'&&$('#vm .pdfp'))pdfPages(f,$('#vm .pdfp'),hl.pagina,hl.cita);
   const mark=t=>{let h=esc(t);if(hl.cita){const c=esc(hl.cita);h=h.includes(c)?h.replace(c,`<mark>${c}</mark>`):h}return dud(h)},nd=nDud(body);
-  $('#vs').innerHTML=`<button class="vt" data-act="vclose">✕</button>
-    ${hl.cita||R?`<div class="quote"><small>Parte que justifica la propuesta${hl.pagina?' · página '+hl.pagina:''}</small><br>${hl.cita?'«'+dud(esc(hl.cita))+'»':'(señalada en el documento)'}${hl.cita&&nDud(hl.cita)?'<br><span class="dudn" style="margin-top:6px">⚠ lectura dudosa en esta frase</span>':''}</div>`:''}
+  $('#vs').innerHTML=`<button class="vt" data-act="vclose">${ic('close-outline')}</button>
+    ${hl.cita||R?`<div class="quote"><small>Parte que justifica la propuesta${hl.pagina?' · página '+hl.pagina:''}</small><br>${hl.cita?'«'+dud(esc(hl.cita))+'»':'(señalada en el documento)'}${hl.cita&&nDud(hl.cita)?`<br><span class="dudn" style="margin-top:6px">${ic('warning-outline')} lectura dudosa en esta frase</span>`:''}</div>`:''}
     <small>Personas en este documento</small>
-    <div style="margin:6px 0 4px">${l.map(x=>`<span class="chip" style="background:#2a2a2a;color:#e9e6df" data-act="vperson" data-id2="${x}">${esc(nm(x))} <span data-act="unlink" data-p="${x}" title="Quitar">✕</span></span>`).join('')||'<span class="sub">Ninguna todavía</span>'}</div>
+    <div style="margin:6px 0 4px">${l.map(x=>`<span class="chip" style="background:#2a2a2a;color:#e9e6df" data-act="vperson" data-id2="${x}">${esc(nm(x))} <span data-act="unlink" data-p="${x}" title="Quitar">${ic('close-outline')}</span></span>`).join('')||'<span class="sub">Ninguna todavía</span>'}</div>
     <div style="display:flex;gap:6px;margin:8px 0 14px"><input type="text" class="pp-input" id="vasg" placeholder="Escribe y elige para añadir a otra persona…" style="margin:0"></div>
-    <small>💬 Comentario (texto libre)</small>
+    <small>${ic('chatbubble-outline')} Comentario (texto libre)</small>
     <textarea id="vdc" rows="3" placeholder="Escribe aquí lo que sepas de este documento: quién sale, qué ocurrió, por qué se hizo… Ej.: Viaje familiar a Illa Pancha, 2023. La IA lo usa para entender mejor el documento." style="width:100%;margin:6px 0 4px;box-sizing:border-box">${esc((S.dd[d.name]||{}).comentario||'')}</textarea>
-    <small>📅 Fecha y lugar (opcional)</small>
+    <small>${ic('calendar-outline')} Fecha y lugar (opcional)</small>
     <div style="display:flex;gap:6px;margin:6px 0 6px;flex-wrap:wrap"><input type="date" id="vdf" value="${toIso((S.dd[d.name]||{}).fecha)}" style="margin:0;width:150px"><input type="text" id="vdl" placeholder="Lugar (ej. Illa Pancha, Ribadeo)" value="${esc((S.dd[d.name]||{}).lugar||'')}" style="margin:0;flex:1;min-width:140px"></div>
     <button class="b" data-act="vdsave" style="margin:0 0 14px">Guardar comentario, fecha y lugar</button>
-    <h2>${esc(title)}</h2>${nd?`<div class="dudn">⚠ ${nd} ${nd===1?'lectura dudosa o ilegible':'lecturas dudosas o ilegibles'} (resaltadas)</div>`:''}`+
+    <h2>${esc(title)}</h2>${nd?`<div class="dudn">${ic('warning-outline')} ${nd} ${nd===1?'lectura dudosa o ilegible':'lecturas dudosas o ilegibles'} (resaltadas)</div>`:''}`+
     (body.trim()?secciones(body).map(x=>x.h?`<h3 class="sec">${esc(x.h)}</h3>`:`<p>${mark(x.p)}</p>`).join(''):'<p>La IA aún no ha leído este documento. Lo hará en el próximo procesado mensual.</p>');
   $('#viewer').classList.add('on');
 }
@@ -1281,7 +1285,7 @@ document.addEventListener('click',async e=>{
     if(act==='zin')return S.lmap&&S.view==='lugares'?S.lmap.zoomIn():zoomAt(1.25,innerWidth/2,innerHeight/2);
     if(act==='pruebas'){S.pruebas=!S.pruebas;return render()}
     if(act==='era'){S.era=!S.era;return render()}
-    if(act==='mas'){const m=$('#mas'),ar=S.view==='arbol'&&S.root;m.innerHTML=`<button data-view="prog">Progreso</button>${ar?`<button data-act="pruebas">${S.pruebas?'✓ ':''}Resaltar lo que falta por demostrar</button><button data-act="era">${S.era?'✓ ':''}Escala de años en el árbol</button>`:''}`;m.style.display=m.style.display==='flex'?'none':'flex';return}
+    if(act==='mas'){const m=$('#mas'),ar=S.view==='arbol'&&S.root;m.innerHTML=`<button data-view="prog">Progreso</button>${ar?`<button data-act="pruebas">${S.pruebas?ic('checkmark-outline')+' ':''}Resaltar lo que falta por demostrar</button><button data-act="era">${S.era?ic('checkmark-outline')+' ':''}Escala de años en el árbol</button>`:''}`;m.style.display=m.style.display==='flex'?'none':'flex';return}
     if(act==='zout')return S.lmap&&S.view==='lugares'?S.lmap.zoomOut():zoomAt(.8,innerWidth/2,innerHeight/2);
     if(act==='exportar'){const u=URL.createObjectURL(new Blob([exportText()],{type:'text/plain'})),l=document.createElement('a');l.href=u;l.download='arbol.ged';l.click();return}
     if(act==='raiz'){setRoot(S.sel);S.view='arbol';return render()}
@@ -1401,6 +1405,13 @@ document.addEventListener('click',async e=>{
       try{(S.ind[i].comentarios=S.ind[i].comentarios||[]).push({texto:e,fecha:new Date().toISOString().slice(0,10),revisado:false});S.irj=null;await saveInd();return render()}finally{busy(false)}
     }
     if(act==='rechaza'){S.rej=i;render();return setTimeout(()=>$('#rj')?.focus(),0)}
+    if(act==='aceptadocs'){
+      busy('Guardando…');
+      try{const L=S.prop.filter(p=>p.campo==='DOCUMENTO'&&p.fuente),hoy=new Date().toISOString().slice(0,10);
+        for(const p of L){await marcaDescarga(p,'aceptado');for(const x of p.indicios||[])(S.ind=S.ind||[]).push({comentarios:[],...x,id:'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),fuente:x.fuente||p.fuente||'',estado:'abierto'});(S.acep=S.acep||[]).push({...p,aceptada:hoy})}
+        S.prop=S.prop.filter(p=>!L.includes(p));S.rej=null;await saveInd();await saveAcep();await savePropuestas();toast('¡Perfecto! En la próxima corrida de la IA los analizo.');return render()}
+      finally{busy(false)}
+    }
     if(act==='cancela'){S.rej=null;return render()}
     if(act==='acepta'||act==='rechaza2'){
       const p=S.prop[i];busy(act==='acepta'?'Aplicando el cambio…':'Guardando…');
@@ -1509,7 +1520,7 @@ function welcome(){
   ${S.vacia?'':'<button class="b" data-act="importar">Importar GEDCOM</button>'}</div>`
   :`<div class="big"><div class="pill logo">Nuestro árbol</div><h1>Bienvenidos</h1>
   <p class="sub">Aquí iréis completando vuestro árbol genealógico y guardando los documentos de cada persona.</p>
-  <button class="b" data-act="drive">Entrar con Google</button><button class="b o" id="demo">Probar con un árbol de ejemplo</button><p><a href="#" data-act="ayuda">❓ Cómo funciona</a></p></div>`;
+  <button class="b" data-act="drive">Entrar con Google</button><button class="b o" id="demo">Probar con un árbol de ejemplo</button><p><a href="#" data-act="ayuda">${ic('help-circle-outline')} Cómo funciona</a></p></div>`;
   if(!on)$('#demo').onclick=()=>{loadSample();setTree(parseGed(sampleGed()));start()};
 }
 async function init(){
