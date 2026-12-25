@@ -697,7 +697,7 @@ async function scan(){
   }));
   await Promise.all(hn.map(async f=>{try{S.hist[f.replace(/\.json$/,'')]=JSON.parse(await(await readFile(H,f)).text())}catch{}}));
   const yaTiene=p=>p.campo==='PARIENTE'&&!p.existente&&/^(padre|madre)$/.test(p.relacion)&&S.indi[p.persona]&&famc(p.persona)&&ptr(get(famc(p.persona),p.relacion==='madre'?'WIFE':'HUSB'));
-  S.prop=prop.filter(p=>!yaTiene(p));S.rech=await readJson('rechazadas.json',[]);S.rv=await readJson('revisado.json',{nodup:[],ok:[]});S.ind=await readJson('indicios.json',[]);S.fte=await readJson('fuentes.json',[]);S.dupd=await readJson('duplicados.json',[]);S.acep=await readJson('aceptadas.json',[]);S.scanT=Date.now();
+  S.propSeen=new Set(prop.map(pk));S.prop=prop.filter(p=>!yaTiene(p));S.rech=await readJson('rechazadas.json',[]);S.rv=await readJson('revisado.json',{nodup:[],ok:[]});S.ind=await readJson('indicios.json',[]);S.fte=await readJson('fuentes.json',[]);S.dupd=await readJson('duplicados.json',[]);S.acep=await readJson('aceptadas.json',[]);S.scanT=Date.now();
 }
 async function loadFolder(h){
   S.dir=h;S.demo=false;S.sample=false;
@@ -1125,7 +1125,9 @@ function vInd(){
   $('#stage').innerHTML=`<div class="col">${revHead()}${form}<p class="sub">Cosas que parecen posibles pero aún no demuestra ningún documento. Podéis añadir contexto para que la IA lo busque.</p>${ab.map(card).join('')||'<p class="sub">No hay indicios abiertos.</p>'}${all.filter(([x])=>x.estado==='descartado').length?`<details style="margin:8px 0"><summary class="sub" style="cursor:pointer">Refutados (${all.filter(([x])=>x.estado==='descartado').length})</summary>${all.filter(([x])=>x.estado==='descartado').map(([x])=>`<div class="sheet"><div style="font-size:16px">${esc(x.titulo)}</div>${x.valoracion?`<div class="why">${esc(x.valoracion)}</div>`:''}</div>`).join('')}</details>`:''}</div>`;
 }
 async function saveRech(){if(S.dir)await writeFile(S.dir,'rechazadas.json',JSON.stringify(S.rech||[],null,1))}
-async function savePropuestas(){if(S.dir)await writeFile(S.dir,'propuestas.json',JSON.stringify(S.prop,null,1))}
+const pk=p=>JSON.stringify([p.campo,p.persona,p.valor,p.fuente,p.titulo,p.relacion]);
+/* la IA o el lanzador pueden haber añadido propuestas al archivo desde que lo cargamos: se conservan en vez de pisarlas */
+async function savePropuestas(){if(!S.dir)return;try{const mine=new Set(S.prop.map(pk));for(const p of await readJson('propuestas.json',[])){const k=pk(p);if(!(S.propSeen||new Set()).has(k)&&!mine.has(k)){S.prop.push(p);S.propSeen.add(k)}}}catch{}await writeFile(S.dir,'propuestas.json',JSON.stringify(S.prop,null,1))}
 
 /* ---------- panel de persona ---------- */
 const docsOf=id=>S.D.filter(d=>d.ids.includes(id));
