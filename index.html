@@ -865,12 +865,16 @@ async function thumbs(){
 const pids=d=>d.ids.filter(i=>S.indi[i]);
 const dlabel=d=>{const l=pids(d);return l.length?esc(l.slice(0,2).map(short).join(', '))+(l.length>2?` +${l.length-2}`:''):'<b>Sin vincular</b>'};
 const quien=d=>d.who?`Subido por ${d.who}${d.fecha&&!isNaN(new Date(d.fecha))?' · '+new Date(d.fecha).toLocaleDateString('es-ES',{day:'numeric',month:'short',year:'numeric'}):''}`:'';
+/* casi ningún documento tiene fecha escrita a mano: se saca del título («…, 6 de junio de 1883», «…, enero de 1906», «…1859») */
+const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+function titFecha(s){const ys=[...(s||'').matchAll(/\b(1[4-9]\d\d|20\d\d)\b/g)];if(!ys.length)return 0;const y=ys[ys.length-1],pre=s.slice(0,y.index).toLowerCase(),m=pre.match(/(?:(\d{1,2})\s+de\s+)?(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)\s+de\s*$/);
+  return +y[1]*10000+(m?(MESES.indexOf(m[2])+1)*100+(+m[1]||0):0)}
 function dGrid(){
   const f=S.dfilter||'todos',q=norm(S.dq||'');
   const items=S.D.map((d,i)=>({d,i})).filter(({d})=>
     (f==='todos'||(f==='vinc'?pids(d).length:f==='sinp'?!d.title:!pids(d).length))&&
     (!q||norm(d.name+' '+d.title+' '+pids(d).map(nm).join(' ')).includes(q)));
-  const o=S.dord||'nombre',tm=d=>d.fecha&&!isNaN(new Date(d.fecha))?+new Date(d.fecha):0,dk=d=>dkey(S.dd[d.name]?.fecha)||0;
+  const o=S.dord||'nombre',tm=d=>d.fecha&&!isNaN(new Date(d.fecha))?+new Date(d.fecha):0,dk=d=>dkey(S.dd[d.name]?.fecha)||titFecha(d.title);
   if(o==='nuevos')items.sort((a,b)=>tm(b.d)-tm(a.d));else if(o==='fecha')items.sort((a,b)=>(dk(a.d)||9e9)-(dk(b.d)||9e9));
   const PS=30,np=Math.max(1,Math.ceil(items.length/PS));S.dpage=Math.min(S.dpage||0,np-1);
   const pg=items.slice(S.dpage*PS,S.dpage*PS+PS),pager=np>1?`<div class="pager"><button class="b o" data-act="dpage" data-p="${S.dpage-1}" ${S.dpage?'':'disabled'}>‹ Anterior</button><span class="sub">Página ${S.dpage+1} de ${np} · ${items.length} documentos</span><button class="b o" data-act="dpage" data-p="${S.dpage+1}" ${S.dpage<np-1?'':'disabled'}>Siguiente ›</button></div>`:'';
@@ -883,7 +887,7 @@ function vDocs(){
   $('#stage').innerHTML=`<div class="col" data-drop=""><h1 style="font:500 34px var(--serif);margin:.1em 0 .4em">Documentos</h1>
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px"><button class="b ${f==='todos'?'':'o'}" data-act="dfilter" data-f="todos">Todos</button><button class="b ${f==='vinc'?'':'o'}" data-act="dfilter" data-f="vinc">Vinculados${nv?` (${nv})`:''}</button><button class="b ${f==='sinv'?'':'o'}" data-act="dfilter" data-f="sinv">Sin vincular${nsv?` (${nsv})`:''}</button><button class="b ${f==='sinp'?'':'o'}" data-act="dfilter" data-f="sinp">Sin procesar${nsp?` (${nsp})`:''}</button>
       <input type="text" id="dq" placeholder="Buscar por título o persona…" value="${esc(S.dq)}" style="width:260px;margin:0">
-      <select id="dord" class="so"><option value="nombre"${(S.dord||'nombre')==='nombre'?' selected':''}>Orden: nombre</option><option value="nuevos"${S.dord==='nuevos'?' selected':''}>Orden: últimos subidos</option><option value="fecha"${S.dord==='fecha'?' selected':''}>Orden: fecha del documento</option></select>
+      <select id="dord" class="so"><option value="nombre"${(S.dord||'nombre')==='nombre'?' selected':''}>Orden: nombre</option><option value="nuevos"${S.dord==='nuevos'?' selected':''}>Orden: últimos subidos</option><option value="fecha"${S.dord==='fecha'?' selected':''}>Orden: fecha del documento (antiguos primero)</option></select>
       <span style="flex:1"></span><label class="b" style="color:#fff">+ Añadir documentos<input type="file" multiple hidden data-up=""></label></div>
     ${S.D.length?'':'<div class="drop">Arrastra aquí los documentos, o pulsa «Añadir documentos». Un documento puede mencionar a <b>varias personas</b>: lo vinculas a todas al abrirlo.</div>'}
     <div id="dgrid">${dGrid()}</div></div>`;
