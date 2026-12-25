@@ -968,7 +968,7 @@ async function vLugares(){
   const lay=L.layerGroup().addTo(m),zp=()=>{$('#zp').textContent='Nivel '+m.getZoom()};
   m.on('zoomend moveend',()=>{S.lview={c:m.getCenter(),z:m.getZoom()};zp()});zp();
   const draw=()=>{lay.clearLayers();const pts=[];ps.forEach((p,i)=>{const c=locate(p.best||p.l[0].place);if(!c)return;pts.push(c);const n=new Set(p.l.map(e=>e.id)).size;
-    L.marker(c,{icon:L.divIcon({className:'lmk',iconSize:[0,0],html:`<div class="mk2"><b>${n}</b><span>${esc(p.name)}</span></div>`}),title:p.name}).on('click',()=>placeSel(i)).addTo(lay)});return pts};
+    L.marker(c,{icon:L.divIcon({className:'lmk',iconSize:[0,0],html:`<div class="mk2"><b></b><span>${esc(p.name)}</span></div>`}),title:`${p.name} · ${n} ${n>1?'personas':'persona'}`}).on('click',()=>placeSel(i)).addTo(lay)});return pts};
   const first=!S.lview,mb=st.clientWidth<=700,fit=pts=>pts.length&&m.fitBounds(pts,{paddingTopLeft:[mb?30:340,mb?90:80],paddingBottomRight:[40,80],maxZoom:12});
   let touched=false;['pointerdown','wheel'].forEach(t=>m.getContainer().addEventListener(t,()=>touched=true,{passive:true}));
   let pts=draw();if(first)fit(pts);
