@@ -868,6 +868,8 @@ function dGrid(){
   const items=S.D.map((d,i)=>({d,i})).filter(({d})=>
     (f==='todos'||(f==='vinc'?pids(d).length:!pids(d).length))&&
     (!q||norm(d.name+' '+d.title+' '+pids(d).map(nm).join(' ')).includes(q)));
+  const o=S.dord||'nombre',tm=d=>d.fecha&&!isNaN(new Date(d.fecha))?+new Date(d.fecha):0,dk=d=>dkey(S.dd[d.name]?.fecha)||0;
+  if(o==='nuevos')items.sort((a,b)=>tm(b.d)-tm(a.d));else if(o==='fecha')items.sort((a,b)=>(dk(a.d)||9e9)-(dk(b.d)||9e9));
   const PS=30,np=Math.max(1,Math.ceil(items.length/PS));S.dpage=Math.min(S.dpage||0,np-1);
   const pg=items.slice(S.dpage*PS,S.dpage*PS+PS),pager=np>1?`<div class="pager"><button class="b o" data-act="dpage" data-p="${S.dpage-1}" ${S.dpage?'':'disabled'}>‹ Anterior</button><span class="sub">Página ${S.dpage+1} de ${np} · ${items.length} documentos</span><button class="b o" data-act="dpage" data-p="${S.dpage+1}" ${S.dpage<np-1?'':'disabled'}>Siguiente ›</button></div>`:'';
   if(!items.length)return `<p class="sub">${!S.dir&&!S.sample?'Entra primero con Google para guardar documentos.':'No hay documentos con estos filtros.'}</p>`;
@@ -879,6 +881,7 @@ function vDocs(){
   $('#stage').innerHTML=`<div class="col" data-drop=""><h1 style="font:500 34px var(--serif);margin:.1em 0 .4em">Documentos</h1>
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px"><button class="b ${f==='todos'?'':'o'}" data-act="dfilter" data-f="todos">Todos</button><button class="b ${f==='vinc'?'':'o'}" data-act="dfilter" data-f="vinc">Vinculados${nv?` (${nv})`:''}</button><button class="b ${f==='sinv'?'':'o'}" data-act="dfilter" data-f="sinv">Sin vincular${nsv?` (${nsv})`:''}</button>
       <input type="text" id="dq" placeholder="Buscar por título o persona…" value="${esc(S.dq)}" style="width:260px;margin:0">
+      <select id="dord" style="margin:0"><option value="nombre"${(S.dord||'nombre')==='nombre'?' selected':''}>Orden: nombre</option><option value="nuevos"${S.dord==='nuevos'?' selected':''}>Orden: últimos subidos</option><option value="fecha"${S.dord==='fecha'?' selected':''}>Orden: fecha del documento</option></select>
       <span style="flex:1"></span><label class="b" style="color:#fff">+ Añadir documentos<input type="file" multiple hidden data-up=""></label></div>
     ${S.D.length?'':'<div class="drop">Arrastra aquí los documentos, o pulsa «Añadir documentos». Un documento puede mencionar a <b>varias personas</b>: lo vinculas a todas al abrirlo.</div>'}
     <div id="dgrid">${dGrid()}</div></div>`;
@@ -1483,6 +1486,7 @@ $('#fImp').onchange=async e=>{
 document.addEventListener('dragover',e=>{const d=e.target.closest('[data-drop]');if(d){e.preventDefault();d.classList.add('over')}});
 document.addEventListener('dragleave',e=>e.target.closest?.('[data-drop]')?.classList.remove('over'));
 document.addEventListener('drop',e=>{const d=e.target.closest('[data-drop]');if(d){e.preventDefault();addFiles(d.dataset.drop||null,[...e.dataTransfer.files])}});
+document.addEventListener('change',e=>{if(e.target.id==='dord'){S.dpage=0;S.dord=e.target.value;$('#dgrid').innerHTML=dGrid();thumbs()}});
 let dqT;document.addEventListener('input',e=>{if(e.target.id==='dq'){S.dpage=0;S.dq=e.target.value;clearTimeout(dqT);dqT=setTimeout(()=>{$('#dgrid').innerHTML=dGrid();thumbs()},250)}});
 $('#q').oninput=e=>{
   const q=e.target.value.trim();
