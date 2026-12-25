@@ -78,6 +78,7 @@ mark{background:#f2c14e;color:#111;border-radius:3px;padding:0 2px}
 .pb{padding:6px 20px 24px}
 .ev{display:flex;gap:10px;padding:14px 0;border-bottom:1px solid #eee}
 .ev small{color:var(--mute);display:block}.ev h4{font:600 17px var(--serif);margin:2px 0}.ev p{margin:2px 0;color:#4a463c;font-size:15px}
+.place-card{padding:14px 0 16px;border-bottom:1px solid #eee}.place-card:last-child{border-bottom:0}.place-card h4{font:600 18px var(--serif);margin:3px 0}.place-card .meta{color:var(--mute);font-size:13px}.place-card .desc{margin:6px 0 8px;color:#4a463c;font-size:15px}.place-card .chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}.place-card .doclinks{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.place-card .doclink{display:inline-flex;align-items:center;gap:5px;background:#f3f0e9;border-radius:8px;padding:4px 8px;font-size:13px;cursor:pointer}.place-card .doclink:hover{background:#e9e4d8}.place-card .section-label{margin-top:9px;color:var(--mute);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
 .chip{display:inline-block;background:#f3f0e9;border-radius:8px;padding:2px 8px;font-size:13px;margin:3px 4px 0 0;color:#4a463c;cursor:pointer}
 a,.lk{color:var(--ink);text-decoration:underline;text-decoration-color:#bdb59f;cursor:pointer}
 .b{display:inline-block;background:var(--ink);color:#fff;border-radius:999px;padding:8px 18px;margin:3px 4px 3px 0;cursor:pointer;font-size:15px}
@@ -1142,13 +1143,38 @@ async function savePropuestas(){if(!S.dir)return;try{const mine=new Set(S.prop.m
 /* ---------- panel de persona ---------- */
 const docsOf=id=>S.D.filter(d=>d.ids.includes(id));
 const frow=l=>l.map(i=>`<div class="frow" data-id="${i}"><div class="av">${ini(i)}</div><div>${esc(nm(i))}<small class="sub" style="display:block">${life(i)}</small></div></div>`).join('')||'<p class="sub">—</p>';
+/* Documentos que respaldan o aportan contexto a un hecho mostrado en un lugar. Las historias
+   usan sus fuentes explícitas; los hechos del GEDCOM usan los documentos vinculados a sus personas. */
+function docsForPlaceEvent(e){
+  const names=e.kind==='DOC'&&e.doc?[e.doc]:(e.fuentes||[]),out=[];
+  for(const name of names){const i=S.D.findIndex(d=>d.name===name);if(i>=0&&!out.some(x=>x.i===i))out.push({i,d:S.D[i],source:true})}
+  if(!out.length&&e.kind!=='HIST'){
+    const ids=e.ids||[e.id];
+    for(const d of S.D)if(pids(d).some(id=>ids.includes(id))){const i=S.D.indexOf(d);out.push({i,d,source:false})}
+  }
+  return out;
+}
+function placeEventText(e){
+  if(e.text)return e.text;
+  if(e.kind==='DOC')return S.dd[e.doc]?.comentario||'';
+  const ids=(e.ids||[e.id]).filter(id=>S.indi[id]);
+  const people=ids.map(nm).join(' y ');
+  return e.kind==='BIRT'?`${people} nació${ids.length>1?'ieron':''}${e.place?' en este lugar':''}.`:
+    e.kind==='DEAT'?`${people} falleció${ids.length>1?'ieron':''}${e.place?' en este lugar':''}.`:
+    e.kind==='MARR'?`${people} contrajeron matrimonio${e.place?' en este lugar':''}.`:
+    e.title||'';
+}
+function placeEventHtml(e){
+  const people=(e.ids||[e.id]).filter(id=>S.indi[id]),docs=docsForPlaceEvent(e),text=placeEventText(e);
+  return `<article class="place-card"><div class="meta">${esc(e.date?fd(e.date):'Fecha no indicada')} · ${e.kind==='DOC'?'Documento':'Hecho familiar'}</div><h4>${esc(e.title||'Hecho sin título')}</h4>${text?`<p class="desc">${esc(text)}</p>`:''}${people.length?`<div class="section-label">Personas implicadas</div><div class="chips">${people.map(id=>`<span class="chip" data-act="tperson" data-id="${id}">${esc(nm(id))}</span>`).join('')}</div>`:''}${docs.length?`<div class="section-label">Documentos ${docs.some(x=>x.source)?'que lo acreditan o describen':'vinculados'}</div><div class="doclinks">${docs.map(x=>`<span class="doclink" data-act="vopen" data-i="${x.i}" title="Abrir documento">${ic('document-text-outline')} ${esc(x.d.title||x.d.name)}</span>`).join('')}</div>`:''}</article>`;
+}
 async function renderPanel(){
   const el=$('#panel');
   if(S.place&&S.view==='lugares'){
     const{p,l}=S.place;el.classList.add('on');
     /* un mismo documento vinculado a varias personas es un solo hecho */
     const g=agrupa(l);
-    el.innerHTML=`<div class="ph"><div><h2>${esc(p)}</h2><small>${new Set(l.map(e=>e.id)).size} persona${new Set(l.map(e=>e.id)).size>1?'s':''} · ${g.length} ${g.length===1?'hecho':'hechos'}</small></div><button class="x" data-act="cerrar">${ic('close-outline')}</button></div><div class="pb">${g.map(e=>e.kind==='DOC'?`<div class="ev" data-act="vopen" data-i="${S.D.findIndex(d=>d.name===e.doc)}" style="cursor:pointer"><div><small>${esc(fd(e.date))} · ${ic('document-text-outline')} documento</small><h4>${esc(e.title)}</h4><small>${e.ids.map(id=>`<a href="#" data-act="tperson" data-id="${id}" style="color:inherit">${esc(short(id))}</a>`).join(', ')}</small></div></div>`:`<div class="ev" data-id="${e.id}" style="cursor:pointer"><div><small>${esc(fd(e.date))}</small><h4>${esc(e.title)}</h4></div></div>`).join('')}</div>`;return;
+    el.innerHTML=`<div class="ph"><div><h2>${esc(p)}</h2><small>${new Set(l.flatMap(e=>e.ids||[e.id])).size} persona${new Set(l.flatMap(e=>e.ids||[e.id])).size>1?'s':''} · ${g.length} ${g.length===1?'hecho':'hechos'}</small></div><button class="x" data-act="cerrar">${ic('close-outline')}</button></div><div class="pb"><p class="sub" style="margin:0 0 8px">Aquí aparecen los hechos relacionados con este lugar, las personas del árbol que intervienen y los documentos disponibles.</p>${g.map(placeEventHtml).join('')}</div>`;return;
   }
   const id=S.sel;
   if(!id||!S.indi[id]){el.classList.remove('on');return}
