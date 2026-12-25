@@ -1032,7 +1032,7 @@ function vHuecos(){
     ${S.view==='fuentes'&&!ftp.length?'<p class="sub">No hay fuentes pendientes.</p>':''}${S.view==='avisos'&&!av.length&&!d.length&&!l.length&&!dupDocs().length?'<p class="sub">Nada que avisar: no hay fechas que no cuadren, ni personas repetidas, ni ramas sueltas.</p>':''}
   </div>`;
 }
-const ETQ={'BIRT.DATE':'Fecha de nacimiento','BIRT.PLAC':'Lugar de nacimiento','DEAT.DATE':'Fecha de defunción','DEAT.PLAC':'Lugar de defunción',NOTE:'Nota'};
+const ETQ={'BIRT.DATE':'Fecha de nacimiento','BIRT.PLAC':'Lugar de nacimiento','DEAT.DATE':'Fecha de defunción','DEAT.PLAC':'Lugar de defunción',NAME:'Nombre',NOTE:'Nota'};
 const RTV=['prop','ind','fuentes','avisos'];
 const revHead=()=>{const c=S.cnt||{},T=[['prop','Propuestas'],['ind','Indicios'],['fuentes','Fuentes'],['avisos','Avisos']];
   return `<h1>Revisar</h1><div class="seg" role="tablist">${T.map(([v,n])=>`<button role="tab" data-view="${v}" class="${S.view===v?'on':''}">${n}${c[v]?` <span class="n">${c[v]}</span>`:''}</button>`).join('')}</div>`};
@@ -1043,6 +1043,7 @@ function resumenProp(p){
   if(p.campo==='PARIENTE'){const n=p.nuevo||{};return `Añadir a ${p.existente?nm(p.existente):`${n.nombre||''} ${n.apellidos||''}`.trim()} como ${{padre:'padre',madre:'madre',pareja:'pareja',hijo:'hijo/a'}[p.relacion]||p.relacion} de ${who}`}
   if(p.campo==='DOCUMENTO')return `Documento «${p.titulo||dn||'sin título'}»${p.menciona?' (menciona a '+p.menciona+')':''}`;
   if(p.campo==='NOTE')return `Nota en la ficha de ${who}: ${p.valor}`;
+  if(p.campo==='NAME')return `Nombre de ${who}: ${String(p.valor||'').replace(/\//g,'')}`;
   return `${ETQ[p.campo]||p.campo} de ${who}: ${fd(p.valor||'')}`}
 const decididas=()=>[...(S.acep||[]).map(p=>({p,ok:1,f:p.aceptada})),...(S.rech||[]).map(p=>({p,ok:0,f:p.rechazada}))].sort((a,b)=>String(b.f||'').localeCompare(String(a.f||'')));
 function vProp(){
@@ -1064,6 +1065,7 @@ function vProp(){
       b=`<div class="chg"><span class="new">${esc([p.tipo,p.fecha,p.institucion].filter(Boolean).join(' · '))}</span>${u?` <a href="${esc(u)}" target="_blank" rel="noopener">Abrir el documento en su web de origen ${ic('open-outline')}</a>`:''}</div>`;
       if((p.indicios||[]).length)b+=`<div class="why"><b>Si lo aceptáis, se apuntarán estos indicios</b> (cosas que sugiere pero no demuestra):<ul style="margin:6px 0 0 18px;padding:0">${p.indicios.map(x=>`<li>${esc(x.titulo)}</li>`).join('')}</ul></div>`;
     }
+    else if(p.campo==='NAME'){const[g0,s0]=S.indi[p.persona]?split(p.persona):['',''];h=`Cambiar el nombre de <b>${esc(who)}</b>`;b=`<div class="chg"><span class="old">${esc([g0,s0].filter(Boolean).join(' ')||'(sin nombre)')}</span> ${ic('arrow-forward-outline')} <span class="new">${esc(String(p.valor||'').replace(/\//g,''))}</span></div>`}
     else if(p.campo==='NOTE'){h=`Añadir una nota a la ficha de <b>${esc(who)}</b>`;b=`<div class="chg"><span class="new">${esc(p.valor)}</span></div>`}
     else{
       const cur=S.indi[p.persona]?fd(get(S.indi[p.persona],p.campo)):'',et=(ETQ[p.campo]||p.campo).toLowerCase();
@@ -1258,6 +1260,7 @@ function applyPariente(p){
 function applyField(id,campo,valor,fuente){
   const n=S.indi[id];
   if(campo==='NOTE')n.kids.push({tag:'NOTE',val:valor+(fuente?` (Fuente: ${fuente})`:''),kids:[]});
+  else if(campo==='NAME'){set(n,'NAME',valor.replace(/\s+/g,' ').trim());if(fuente)n.kids.push({tag:'NOTE',val:`Nombre completo: ${valor.replace(/\//g,'')}. Fuente: ${fuente}`,kids:[]})}
   else{set(n,campo,valor);if(fuente)n.kids.push({tag:'NOTE',val:`${ETQ[campo]}: ${fd(valor)}. Fuente: ${fuente}`,kids:[]})}
 }
 
@@ -1486,7 +1489,7 @@ document.addEventListener('click',async e=>{
             for(const x of p.indicios||[])(S.ind=S.ind||[]).push({comentarios:[],...x,id:'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),fuente:x.fuente||p.fuente||'',estado:'abierto'});
             await saveInd();
           }
-          else{if(!S.indi[p.persona])return toast('Esa persona ya no existe');applyField(p.persona,p.campo,p.valor,p.fuente);await save()}
+          else{if(!S.indi[p.persona])return toast('Esa persona ya no existe');if(p.campo==='NAME'&&!/\/.+\//.test(p.valor||''))return toast('Esta propuesta no trae los apellidos entre barras: rechazadla');applyField(p.persona,p.campo,p.valor,p.fuente);await save()}
           if(await scConfirma(p))await save();
           (S.acep=S.acep||[]).push({...p,aceptada:new Date().toISOString().slice(0,10)});await saveAcep();
         }
