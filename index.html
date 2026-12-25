@@ -466,6 +466,8 @@ function estimar(id){
 }
 /* avisos de coherencia: fechas que no pueden ser a la vez */
 /* documentos con el mismo contenido y distinto nombre (los detecta el lanzador con un hash) */
+/* lo que ha encontrado la comprobación automática tras la pasada de la IA (comprobacion.json) */
+function chkAvisos(){const ok=new Set(S.rv?.ok||[]);return(S.chk||[]).filter(a=>!ok.has('chk|'+a.msg))}
 function dupDocs(){const ok=new Set(S.rv?.ok||[]);return(S.dupd||[]).filter(g=>g.filter(n=>S.D.some(d=>d.name===n)).length>1&&!ok.has('dupdoc|'+g.join('|')))}
 function avisos(){
   const out=[],ok=new Set(S.rv?.ok||[]),R=(id,t)=>yrange(get(S.indi[id],t)||'');
@@ -666,7 +668,7 @@ async function perfil(){
 }
 function salir(){
   try{google.accounts.oauth2.revoke(TOKEN)}catch{}
-  TOKEN='';delete localStorage.drive;delete localStorage.tok;S.dir=null;S.sample=false;S.demo=false;S.recs=[];S.indi={};S.fam={};S.D=[];S.dd={};S.prop=[];S.rech=[];S.rv={nodup:[],ok:[]};S.ind=[];S.fte=[];S.dupd=[];S.acep=[];S.hist={};S.root=null;S.path=[];S.sel=null;
+  TOKEN='';delete localStorage.drive;delete localStorage.tok;S.dir=null;S.sample=false;S.demo=false;S.recs=[];S.indi={};S.fam={};S.D=[];S.dd={};S.prop=[];S.rech=[];S.rv={nodup:[],ok:[]};S.ind=[];S.fte=[];S.dupd=[];S.chk=[];S.acep=[];S.hist={};S.root=null;S.path=[];S.sel=null;
   $('#pw').style.display='none';$('#pmenu').style.display='none';render();
 }
 async function openDrive(){
@@ -699,7 +701,7 @@ async function scan(){
   }));
   await Promise.all(hn.map(async f=>{try{S.hist[f.replace(/\.json$/,'')]=JSON.parse(await(await readFile(H,f)).text())}catch{}}));
   const yaTiene=p=>p.campo==='PARIENTE'&&!p.existente&&/^(padre|madre)$/.test(p.relacion)&&S.indi[p.persona]&&famc(p.persona)&&ptr(get(famc(p.persona),p.relacion==='madre'?'WIFE':'HUSB'));
-  S.propSeen=new Set(prop.map(pk));S.prop=prop.filter(p=>!yaTiene(p));S.rech=await readJson('rechazadas.json',[]);S.rv=await readJson('revisado.json',{nodup:[],ok:[]});S.ind=await readJson('indicios.json',[]);S.fte=await readJson('fuentes.json',[]);S.dupd=await readJson('duplicados.json',[]);S.acep=await readJson('aceptadas.json',[]);S.scanT=Date.now();
+  S.propSeen=new Set(prop.map(pk));S.prop=prop.filter(p=>!yaTiene(p));S.rech=await readJson('rechazadas.json',[]);S.rv=await readJson('revisado.json',{nodup:[],ok:[]});S.chk=await readJson('comprobacion.json',[]);S.ind=await readJson('indicios.json',[]);S.fte=await readJson('fuentes.json',[]);S.dupd=await readJson('duplicados.json',[]);S.acep=await readJson('aceptadas.json',[]);S.scanT=Date.now();
 }
 async function loadFolder(h){
   S.dir=h;S.demo=false;S.sample=false;
@@ -736,7 +738,7 @@ async function render(){
   const tr=$('#trail');
   if(S.view==='arbol'&&S.path.length>1){tr.style.display='flex';tr.innerHTML=`<button data-act="goback" title="Atrás" ${S.pi?'':'disabled'}>${ic('arrow-back-outline')}</button><button data-act="goforward" title="Adelante" ${S.pi<S.path.length-1?'':'disabled'}>${ic('arrow-forward-outline')}</button><i> </i>`+S.path.map((id,k)=>`${k?'<i>›</i>':''}<button data-act="goroot" data-i="${k}" title="${esc(nm(id))}" ${k===S.pi?'disabled':''} style="${k>S.pi?'opacity:.55':''}">${k?esc(short(id)):ic('home-outline')+' '+esc(clabel(id))}</button>`).join('')}else tr.style.display='none';
   const nI=(S.ind||[]).filter(x=>!x.estado||x.estado==='abierto').length,nP=S.prop.length,
-    nA=Object.keys(S.indi).length?dupCandidates().length+loose().length+avisos().length+dupDocs().length:0,nF=(S.fte||[]).filter(x=>x.estado!=='consultada').length,rv=nP+nI+nA+nF;
+    nA=Object.keys(S.indi).length?dupCandidates().length+loose().length+avisos().length+dupDocs().length+chkAvisos().length:0,nF=(S.fte||[]).filter(x=>x.estado!=='consultada').length,rv=nP+nI+nA+nF;
   S.cnt={prop:nP,ind:nI,fuentes:nF,avisos:nA};if(RTV.includes(S.view))S.rtab=S.view;
   const nb=$('#nvRev');nb.dataset.view=S.rtab||(nP?'prop':nI?'ind':nF?'fuentes':nA?'avisos':'prop');nb.classList.toggle('on',RTV.includes(S.view));$('#nRev').textContent=rv?`(${rv})`:'';
   
@@ -1020,6 +1022,7 @@ function vHuecos(){
   $('#stage').innerHTML=`<div class="col">${revHead()}<p class="sub">${S.view==='fuentes'?'Archivos donde podéis buscar o pedir copia vosotros: la IA no puede abrirlos sola.':'Lo que no cuadra en el árbol.'}</p>
     ${S.view==='fuentes'&&ftp.length?`<h3>Posibles fuentes (${ftp.length})</h3>${ftp.map(fcard).join('')}`:''}
     ${S.view==='avisos'&&av.length?`<h3>Fechas que no cuadran (${av.length})</h3>`+av.slice(0,40).map(a=>`<div class="sheet">${esc(a.msg)}<br>${a.ids.map(id=>`<span class="chip" data-act="tperson" data-id="${id}">${esc(nm(id))} ${life(id)}</span>`).join(' ')}${nameChips(docsDe(a.ids),'Documentos de estas personas')}<button class="b o" data-act="avok" data-k="${esc(a.k)}">Está bien así</button></div>`).join(''):''}
+    ${S.view==='avisos'&&chkAvisos().length?`<h3>Revisión de la IA (${chkAvisos().length})</h3><p class="sub">Cosas que no cuadran en lo que escribió la IA (archivos que ya no existen, personas que no constan…).</p>`+chkAvisos().map(a=>`<div class="sheet">${esc(a.msg)}<br><button class="b o" data-act="avok" data-k="${esc('chk|'+a.msg)}">Está bien así</button></div>`).join(''):''}
     ${S.view==='avisos'&&dupDocs().length?`<h3>Documentos repetidos (${dupDocs().length})</h3><p class="sub">Mismo contenido con distinto nombre: podéis borrar las copias en Drive.</p>`+dupDocs().map((g,i)=>`<div class="sheet">${nameChips(g,'Mismo contenido')}<button class="b" data-act="dupdel" data-i="${i}">Borrar la copia</button> <button class="b o" data-act="avok" data-k="${esc('dupdoc|'+g.join('|'))}">Está bien así</button></div>`).join(''):''}
     ${S.view==='avisos'&&d.length?`<h3>Posibles duplicados (${d.length})</h3>`+d.map(([a,b,sc,why])=>`<div class="sheet"><b>${esc(nm(a))}</b> ${life(a)} · <b>${esc(nm(b))}</b> ${life(b)}<div class="why">${esc(why.join(', '))}</div>${nameChips(docsDe([a,b]),'Documentos de estas personas')}${S.ndp===pairKey(a,b)?`<label style="display:block;margin-top:10px;font-size:14px">¿Por qué no son la misma? <span class="sub">(opcional; la IA lo leerá y lo tendrá en cuenta)</span></label><textarea id="ndc" rows="3" placeholder="Ej.: Son las dos abuelas de María Juliana: una por parte de padre y otra por parte de madre…"></textarea><button class="b" data-act="nodup2" data-a="${a}" data-b="${b}">Guardar</button><button class="b o" data-act="ndcancela">Cancelar</button>`:`<button class="b" data-act="unir2" data-a="${a}" data-b="${b}">Son la misma persona</button><button class="b o" data-act="nodup" data-a="${a}" data-b="${b}">No son la misma</button>`}</div>`).join('')+'':''}
     ${S.view==='avisos'&&(S.rv?.notas||[]).length?`<h3>Duplicados descartados con comentario (${S.rv.notas.length})</h3>`+S.rv.notas.map(n=>`<div class="sheet"><b>${esc((n.nombres||[]).join(' · '))}</b><div class="why"><b>Vuestro comentario:</b> ${esc(n.nota)}</div>${n.respuesta?`<div class="why"><b>La IA responde:</b> ${esc(n.respuesta)}</div>`:`<div class="why">La IA lo leerá en su próxima pasada.</div>`}</div>`).join(''):''}
