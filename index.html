@@ -82,6 +82,8 @@ mark{background:#f2c14e;color:#111;border-radius:3px;padding:0 2px}
 a,.lk{color:var(--ink);text-decoration:underline;text-decoration-color:#bdb59f;cursor:pointer}
 .b{display:inline-block;background:var(--ink);color:#fff;border-radius:999px;padding:8px 18px;margin:3px 4px 3px 0;cursor:pointer;font-size:15px}
 .b.o{background:#fff;color:var(--ink);border:1px solid var(--line)}
+select.so{-webkit-appearance:none;appearance:none;font:inherit;font-size:15px;color:var(--ink);background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23666' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 14px center;border:1px solid var(--line);border-radius:999px;padding:8px 36px 8px 18px;margin:3px 4px 3px 0;cursor:pointer;outline:0}
+select.so:focus-visible{border-color:var(--ink)}
 .pg{width:100%;border-collapse:collapse;font-size:14px}.pg th,.pg td{padding:6px 8px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}.pg th{font-weight:600;color:#6a655a}
 input[type=text],textarea,select.f{font:inherit;padding:8px 12px;border:1px solid var(--line);border-radius:12px;width:100%;background:#fff;margin:2px 0 8px}
 label{font-size:14px;color:var(--mute);display:block}
@@ -866,7 +868,7 @@ const quien=d=>d.who?`Subido por ${d.who}${d.fecha&&!isNaN(new Date(d.fecha))?' 
 function dGrid(){
   const f=S.dfilter||'todos',q=norm(S.dq||'');
   const items=S.D.map((d,i)=>({d,i})).filter(({d})=>
-    (f==='todos'||(f==='vinc'?pids(d).length:!pids(d).length))&&
+    (f==='todos'||(f==='vinc'?pids(d).length:f==='sinp'?!d.title:!pids(d).length))&&
     (!q||norm(d.name+' '+d.title+' '+pids(d).map(nm).join(' ')).includes(q)));
   const o=S.dord||'nombre',tm=d=>d.fecha&&!isNaN(new Date(d.fecha))?+new Date(d.fecha):0,dk=d=>dkey(S.dd[d.name]?.fecha)||0;
   if(o==='nuevos')items.sort((a,b)=>tm(b.d)-tm(a.d));else if(o==='fecha')items.sort((a,b)=>(dk(a.d)||9e9)-(dk(b.d)||9e9));
@@ -877,11 +879,11 @@ function dGrid(){
   return `<div class="gal">${pg.map(({d,i})=>`<div class="tile" data-act="vopen" data-i="${i}"><div class="th" data-th="${esc(d.name)}" style="height:200px;padding:6px">${esc(d.name)}</div><div style="margin-top:6px;line-height:1.25">${esc(d.title||d.name)}</div><small>${dlabel(d)}</small>${quien(d)?`<small class="sub" style="display:block">${esc(quien(d))}</small>`:''}${d.title?'':`<small class="sub" style="display:block">${ic('hourglass-outline')} La IA aún no lo ha leído</small>`}</div>`).join('')}</div>`+pager;
 }
 function vDocs(){
-  const f=S.dfilter==='sinv'||S.dfilter==='vinc'?S.dfilter:'todos',nsv=S.D.filter(d=>!pids(d).length).length,nv=S.D.length-nsv;
+  const f=['sinv','vinc','sinp'].includes(S.dfilter)?S.dfilter:'todos',nsv=S.D.filter(d=>!pids(d).length).length,nv=S.D.length-nsv,nsp=S.D.filter(d=>!d.title).length;
   $('#stage').innerHTML=`<div class="col" data-drop=""><h1 style="font:500 34px var(--serif);margin:.1em 0 .4em">Documentos</h1>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px"><button class="b ${f==='todos'?'':'o'}" data-act="dfilter" data-f="todos">Todos</button><button class="b ${f==='vinc'?'':'o'}" data-act="dfilter" data-f="vinc">Vinculados${nv?` (${nv})`:''}</button><button class="b ${f==='sinv'?'':'o'}" data-act="dfilter" data-f="sinv">Sin vincular${nsv?` (${nsv})`:''}</button>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px"><button class="b ${f==='todos'?'':'o'}" data-act="dfilter" data-f="todos">Todos</button><button class="b ${f==='vinc'?'':'o'}" data-act="dfilter" data-f="vinc">Vinculados${nv?` (${nv})`:''}</button><button class="b ${f==='sinv'?'':'o'}" data-act="dfilter" data-f="sinv">Sin vincular${nsv?` (${nsv})`:''}</button><button class="b ${f==='sinp'?'':'o'}" data-act="dfilter" data-f="sinp">Sin procesar${nsp?` (${nsp})`:''}</button>
       <input type="text" id="dq" placeholder="Buscar por título o persona…" value="${esc(S.dq)}" style="width:260px;margin:0">
-      <select id="dord" style="margin:0"><option value="nombre"${(S.dord||'nombre')==='nombre'?' selected':''}>Orden: nombre</option><option value="nuevos"${S.dord==='nuevos'?' selected':''}>Orden: últimos subidos</option><option value="fecha"${S.dord==='fecha'?' selected':''}>Orden: fecha del documento</option></select>
+      <select id="dord" class="so"><option value="nombre"${(S.dord||'nombre')==='nombre'?' selected':''}>Orden: nombre</option><option value="nuevos"${S.dord==='nuevos'?' selected':''}>Orden: últimos subidos</option><option value="fecha"${S.dord==='fecha'?' selected':''}>Orden: fecha del documento</option></select>
       <span style="flex:1"></span><label class="b" style="color:#fff">+ Añadir documentos<input type="file" multiple hidden data-up=""></label></div>
     ${S.D.length?'':'<div class="drop">Arrastra aquí los documentos, o pulsa «Añadir documentos». Un documento puede mencionar a <b>varias personas</b>: lo vinculas a todas al abrirlo.</div>'}
     <div id="dgrid">${dGrid()}</div></div>`;
