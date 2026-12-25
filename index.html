@@ -1360,7 +1360,7 @@ document.addEventListener('click',async e=>{
     if(act==='nodup'){S.ndp=pairKey(a.dataset.a,a.dataset.b);render();return setTimeout(()=>$('#ndc')?.focus(),0)}
     if(act==='ndcancela'){S.ndp=null;return render()}
     if(act==='nodup2'){const e=($('#ndc')?.value||'').trim(),x=a.dataset.a,y=a.dataset.b;S.rv=S.rv||{};(S.rv.nodup=S.rv.nodup||[]).push(pairKey(x,y));if(e)(S.rv.notas=S.rv.notas||[]).push({par:[x,y],nombres:[nm(x),nm(y)],nota:e,fecha:new Date().toISOString().slice(0,10),revisada:false});S.ndp=null;await saveRv();return render()}
-    if(act==='dupdel'){const gr=(dupDocs()[+a.dataset.i]||[]).filter(n=>S.D.some(d=>d.name===n));if(gr.length<2)return;const keep=gr.find(n=>S.D.find(d=>d.name===n).title)||gr[0],del=gr.filter(n=>n!==keep);
+    if(act==='dupdel'){const gr=(dupDocs()[+a.dataset.i]||[]).filter(n=>S.D.some(d=>d.name===n));if(gr.length<2)return;const keep=gr.find(n=>!/\s\(\d+\)(\.[^.]+)?$/.test(n))||gr.find(n=>S.D.find(d=>d.name===n).title)||gr[0],del=gr.filter(n=>n!==keep);/* se queda el original: la copia es la que lleva «(1)», «(2)»… */
       if(!confirm(`Se queda «${keep}» y «${del.join('», «')}» va a la papelera de Drive (se puede recuperar). ¿Borrar?`))return;
       busy('Borrando la copia…');try{const dir=await dirOf(['Documentos']),K=S.D.find(d=>d.name===keep);
         for(const n of del){const x=S.D.find(d=>d.name===n);for(const id of x.ids)if(!K.ids.includes(id))K.ids.push(id);await g(`${API}/${(await dir.getFileHandle(n)).id}`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({trashed:true})});S.D=S.D.filter(d=>d.name!==n)}
