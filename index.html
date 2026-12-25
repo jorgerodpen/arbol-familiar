@@ -875,7 +875,8 @@ function dGrid(){
     (f==='todos'||(f==='vinc'?pids(d).length:f==='sinp'?!d.title:!pids(d).length))&&
     (!q||norm(d.name+' '+d.title+' '+pids(d).map(nm).join(' ')).includes(q)));
   const o=S.dord||'nombre',tm=d=>d.fecha&&!isNaN(new Date(d.fecha))?+new Date(d.fecha):0,dk=d=>dkey(S.dd[d.name]?.fecha)||titFecha(d.title);
-  if(o==='nuevos')items.sort((a,b)=>tm(b.d)-tm(a.d));else if(o==='fecha')items.sort((a,b)=>(dk(a.d)||9e9)-(dk(b.d)||9e9));
+  const lab=d=>(d.title||d.name).replace(/^[^\p{L}\p{N}]+/u,'');/* alfabético por lo que se lee en la tarjeta (el título), no por el nombre del archivo */
+  if(o==='nombre')items.sort((a,b)=>lab(a.d).localeCompare(lab(b.d),'es',{sensitivity:'base',numeric:true}));else if(o==='nuevos')items.sort((a,b)=>tm(b.d)-tm(a.d));else if(o==='fecha')items.sort((a,b)=>(dk(a.d)||9e9)-(dk(b.d)||9e9));
   const PS=30,np=Math.max(1,Math.ceil(items.length/PS));S.dpage=Math.min(S.dpage||0,np-1);
   const pg=items.slice(S.dpage*PS,S.dpage*PS+PS),pager=np>1?`<div class="pager"><button class="b o" data-act="dpage" data-p="${S.dpage-1}" ${S.dpage?'':'disabled'}>‹ Anterior</button><span class="sub">Página ${S.dpage+1} de ${np} · ${items.length} documentos</span><button class="b o" data-act="dpage" data-p="${S.dpage+1}" ${S.dpage<np-1?'':'disabled'}>Siguiente ›</button></div>`:'';
   if(!items.length)return `<p class="sub">${!S.dir&&!S.sample?'Entra primero con Google para guardar documentos.':'No hay documentos con estos filtros.'}</p>`;
