@@ -1503,7 +1503,7 @@ document.addEventListener('click',async e=>{
       const p=S.prop[i];busy(act==='acepta'?'Aplicando el cambio…':'Guardando…');
       try{
         if(act==='acepta'){
-          if(p.campo==='VINCULAR'||p.campo==='ARCHIVAR'){for(const x of p.valor.split(','))await linkDoc(p.fuente.split('/').pop(),x.trim())}
+          if(p.campo==='VINCULAR'||p.campo==='ARCHIVAR'){let mal=[];for(const f of p.fuente.split(';')){const n=f.trim().split('/').pop();if(!n)continue;for(const x of p.valor.split(','))if(!await linkDoc(n,x.trim()))mal.push(n)}if(mal.length){toast('No he podido vincular: '+[...new Set(mal)].join(', ')+' (recarga la página y repite)');return}}
           else if(p.campo==='PARIENTE'){if(!applyPariente(p))return;await save()}
           else if(p.campo==='DOCUMENTO'){
             if(!p.fuente){
