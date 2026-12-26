@@ -749,8 +749,8 @@ async function render(){
   if(S.view!=='lugares'&&S.lmap){S.lmap.remove();S.lmap=null}
   const tr=$('#trail');
   if(S.view==='arbol'&&S.path.length>1){tr.style.display='flex';tr.innerHTML=`<button data-act="goback" title="Atrás" ${S.pi?'':'disabled'}>${ic('arrow-back-outline')}</button><button data-act="goforward" title="Adelante" ${S.pi<S.path.length-1?'':'disabled'}>${ic('arrow-forward-outline')}</button><i> </i>`+S.path.map((id,k)=>`${k?'<i>›</i>':''}<button data-act="goroot" data-i="${k}" title="${esc(nm(id))}" ${k===S.pi?'disabled':''} style="${k>S.pi?'opacity:.55':''}">${k?esc(short(id)):ic('home-outline')+' '+esc(clabel(id))}</button>`).join('')}else tr.style.display='none';
-  const nI=(S.ind||[]).filter(x=>!x.estado||x.estado==='abierto').length,nP=S.prop.length,
-    nA=Object.keys(S.indi).length?dupCandidates().length+loose().length+avisos().length+dupDocs().length+chkAvisos().length:0,nF=(S.fte||[]).filter(x=>x.estado!=='consultada').length,rv=nP+nI+nA+nF;
+  const nI=(S.ind||[]).filter(x=>(!x.estado||x.estado==='abierto')&&enRama(x.personas)).length,nP=S.prop.filter(p=>enRama([p.persona,...(p.campo==='VINCULAR'||p.campo==='ARCHIVAR'?String(p.valor).split(',').map(s=>s.trim()):[])])).length,
+    nA=Object.keys(S.indi).length?dupCandidates().length+loose().length+avisos().length+dupDocs().length+chkAvisos().length:0,nF=(S.fte||[]).filter(x=>x.estado!=='consultada'&&enRama(x.personas)).length,rv=nP+nI+nA+nF;
   S.cnt={prop:nP,ind:nI,fuentes:nF,avisos:nA};if(RTV.includes(S.view))S.rtab=S.view;
   const nb=$('#nvRev');nb.dataset.view=S.rtab||(nP?'prop':nI?'ind':nF?'fuentes':nA?'avisos':'prop');nb.classList.toggle('on',RTV.includes(S.view));$('#nRev').textContent=rv?`(${rv})`:'';
   
