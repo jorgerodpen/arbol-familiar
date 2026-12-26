@@ -1394,7 +1394,12 @@ document.addEventListener('click',async e=>{
       if(!confirm(`Se queda «${keep}» y «${del.join('», «')}» va a la papelera de Drive (se puede recuperar). ¿Borrar?`))return;
       busy('Borrando la copia…');try{const dir=await dirOf(['Documentos']),K=S.D.find(d=>d.name===keep);
         for(const n of del){const x=S.D.find(d=>d.name===n);for(const id of x.ids)if(!K.ids.includes(id))K.ids.push(id);await g(`${API}/${(await dir.getFileHandle(n)).id}`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({trashed:true})});S.D=S.D.filter(d=>d.name!==n)}
-        await saveVinc();toast('Copia en la papelera de Drive')}catch(e){toast('No se pudo borrar: '+(e.message||e))}busy('');return render()}
+        await saveVinc();
+        /* las citas a la copia pasan al original (indicios, fuentes, propuestas, aceptadas, descargas y Pistas.md) */
+        const rep=s=>del.reduce((r,n)=>r.split(n).join(keep).split(JSON.stringify(n).slice(1,-1)).join(JSON.stringify(keep).slice(1,-1)),s);
+        for(const f of ['indicios.json','fuentes.json','propuestas.json','aceptadas.json','descargas.json','Pistas.md']){const fl=await readFile(S.dir,f);if(!fl)continue;const s=await fl.text(),r=rep(s);if(r!==s)await writeFile(S.dir,f,r)}
+        for(const k of ['ind','fte','prop','acep'])if(S[k])S[k]=JSON.parse(rep(JSON.stringify(S[k])));
+        toast('Copia en la papelera de Drive')}catch(e){toast('No se pudo borrar: '+(e.message||e))}busy('');return render()}
     if(act==='avok'){S.rv=S.rv||{};(S.rv.ok=S.rv.ok||[]).push(a.dataset.k);await saveRv();return render()}
     if(act==='unir2'){mergePersons(a.dataset.a,a.dataset.b);S.vz=null;await save();toast('Fichas unidas');return render()}
     if(act==='dpage'){S.dpage=+a.dataset.p;$('#dgrid').innerHTML=dGrid();thumbs();$('#dgrid').scrollIntoView({block:'start'});return}
