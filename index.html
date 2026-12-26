@@ -112,7 +112,7 @@ label{font-size:14px;color:var(--mute);display:block}
 #viewer.on{display:grid}
 #vm{position:relative;display:grid;place-items:center;padding:60px 60px 90px;min-height:0}
 #vm img,#vm iframe{max-width:100%;max-height:100%;border-radius:4px;box-shadow:0 8px 40px #000a}#vm iframe{width:100%;height:100%;border:0;background:#fff}
-#vm{overflow:hidden}#vm .imgw{touch-action:none;cursor:zoom-in;transform-origin:50% 50%}#vm .imgw.z{cursor:grab}
+#vm{overflow:hidden}#vm img,#stage svg{-webkit-user-drag:none;user-select:none}#vm .imgw{touch-action:none;cursor:zoom-in;transform-origin:50% 50%}#vm .imgw.z{cursor:grab}
 .zc{position:absolute;top:16px;right:16px;display:flex;gap:6px;z-index:2}.zc button{width:38px;height:38px;border-radius:50%;border:0;background:#2a2a2a;color:#e9e6df;font-size:18px;cursor:pointer}.zc button:hover{background:#3a3a3a}
 .pw{position:relative;flex:none;line-height:0;width:calc(100% * var(--z,1));margin:0 auto}.pw canvas{width:100%!important;max-width:none!important;display:block}.pwh{position:absolute;background:rgba(242,193,78,.4);outline:2px solid #f2c14e;border-radius:2px;pointer-events:none}.pdfp{align-items:flex-start!important}.pdfp canvas{max-width:none!important;width:calc(100% * var(--z,1));margin:0 auto}
 #vm .cap{position:absolute;bottom:22px;left:0;right:0;text-align:center;font:italic 20px var(--serif)}#vm .cap small{display:block;font:13px system-ui;color:#8d887b}
@@ -823,14 +823,15 @@ function applyZ(){const g=$('#gz');if(!g)return;g.setAttribute('transform',`tran
 addEventListener('resize',()=>{if(S.view==='arbol'&&S.vz){S.vz=null;vArbol()}});
 function clampZ(){const z=S.vz,st=$('#stage');if(z.R==='map'||!st)return;const W=st.clientWidth,H=st.clientHeight;z.x=Math.max(0,Math.min(W,z.x));z.y=Math.max(0,Math.min(H,z.y))}
 function zoomAt(f,cx,cy){const z=S.vz,k=Math.max(.15,Math.min(8,z.k*f));z.x=cx-(cx-z.x)*k/z.k;z.y=cy-(cy-z.y)*k/z.k;z.k=k;clampZ();applyZ()}
-const stg=$('#stage');
+const stg=$('#stage');addEventListener('dragstart',e=>{if(e.target.closest?.('#vm,#stage'))e.preventDefault()});
 const zv=()=>S.view==='arbol'||(S.view==='lugares'&&!S.lmap);
 /* trackpad (dos dedos, deltas pequeños o con deltaX) = mover; pellizco (ctrl) o rueda de ratón = zoom */
 const tpad=e=>!e.ctrlKey&&e.deltaMode===0&&(e.deltaX!==0||!Number.isInteger(e.deltaY)||Math.abs(e.deltaY)<40);
 stg.addEventListener('wheel',e=>{if(!zv()||e.target.closest('#plist,#panel'))return;e.preventDefault();if(tpad(e)){S.vz.x-=e.deltaX;S.vz.y-=e.deltaY;clampZ();applyZ()}else zoomAt(e.deltaY<0?1.12:1/1.12,e.clientX,e.clientY)},{passive:false});
 let drag=null;const ptrs=new Map();let pinch=0;
-stg.addEventListener('pointerdown',e=>{if(!zv()||e.target.closest('#plist,#panel'))return;ptrs.set(e.pointerId,[e.clientX,e.clientY]);drag={x:e.clientX,y:e.clientY,moved:false};if(ptrs.size===2){pinch=0;drag.moved=true}});
+stg.addEventListener('pointerdown',e=>{if(!zv()||e.target.closest('#plist,#panel'))return;if(e.isPrimary)ptrs.clear();ptrs.set(e.pointerId,[e.clientX,e.clientY]);drag={x:e.clientX,y:e.clientY,moved:false};if(ptrs.size===2){pinch=0;drag.moved=true}});
 addEventListener('pointermove',e=>{
+  if(e.pointerType==='mouse'&&!(e.buttons&1)&&ptrs.size){ptrs.clear();drag=null;pinch=0}
   if(ptrs.has(e.pointerId))ptrs.set(e.pointerId,[e.clientX,e.clientY]);
   if(ptrs.size===2){const[a,b]=[...ptrs.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)zoomAt(d/pinch,(a[0]+b[0])/2,(a[1]+b[1])/2);pinch=d;return}
   if(!drag||!(e.buttons&1))return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
@@ -1311,9 +1312,10 @@ function vzoom(f,px,py){
   vapply();
 }
 $('#vm').addEventListener('wheel',e=>{if(!$('#vm .imgw'))return;e.preventDefault();if(tpad(e)){if(V.z>1){V.x-=e.deltaX;V.y-=e.deltaY;vapply()}return}vzoom(Math.exp(-e.deltaY*(e.ctrlKey?.01:.0015)),e.clientX,e.clientY)},{passive:false});
-$('#vm').addEventListener('pointerdown',e=>{if(!e.target.closest('.imgw'))return;VP.set(e.pointerId,[e.clientX,e.clientY]);vpd=0});
+$('#vm').addEventListener('pointerdown',e=>{if(!e.target.closest('.imgw'))return;if(e.isPrimary)VP.clear();VP.set(e.pointerId,[e.clientX,e.clientY]);vpd=0});
 $('#vm').addEventListener('dblclick',e=>{if(!e.target.closest('.imgw'))return;if(V.z>1){V.z=1;vapply()}else vzoom(2.5,e.clientX,e.clientY)});
 addEventListener('pointermove',e=>{
+  if(e.pointerType==='mouse'&&!(e.buttons&1)&&VP.size){VP.clear();vpd=0}
   const o=VP.get(e.pointerId);if(!o)return;VP.set(e.pointerId,[e.clientX,e.clientY]);
   if(VP.size===2){const[a,b]=[...VP.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(vpd)vzoom(d/vpd,(a[0]+b[0])/2,(a[1]+b[1])/2);vpd=d}
   else if(V.z>1){V.x+=e.clientX-o[0];V.y+=e.clientY-o[1];vapply()}
