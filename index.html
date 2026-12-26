@@ -1024,7 +1024,7 @@ function tablaProg(){
   return tabla}
 function vProg(){$('#stage').innerHTML=`<div class="col"><h1>Progreso</h1>${tablaProg().replace('<h3>Cuánto falta</h3>','')||'<p class="sub">Todavía no hay árbol.</p>'}</div>`}
 /* la IA marca con prioridad 1 lo que se comprueba rápido y hace avanzar; las listas salen ordenadas por prioridad */
-const rapido=x=>x.prioridad===1?`<div class="why"><b>Rápido de comprobar</b>${x.porque?': '+esc(x.porque):''}</div>`:'';
+const rapido=x=>{const n=x.prioridad;if(!(n>=1&&n<=3))return '';const c=['#c2410c','#8a6d1d','#6b7280'][n-1];return `<div class="why"><span class="chip" style="font-size:12px;cursor:default;border-color:${c};color:${c}">Prioridad ${['alta','media','baja'][n-1]}</span>${x.porque?' '+esc(x.porque):''}</div>`};
 function vHuecos(){
   const d=dupCandidates().slice(0,30),l=loose(),av=avisos();
   const ft=(S.fte||[]).map((x,i)=>[x,i]),ftp=ft.filter(([x])=>x.estado!=='consultada'&&enRama(x.personas)).sort((a,b)=>(a[0].prioridad||2)-(b[0].prioridad||2)),
