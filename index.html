@@ -821,7 +821,7 @@ function vArbol(){
 }
 function applyZ(){const g=$('#gz');if(!g)return;g.setAttribute('transform',`translate(${S.vz.x} ${S.vz.y}) scale(${S.vz.k})`);$('#zp').textContent=Math.round(S.vz.k*100)+'%';document.querySelectorAll('.mk').forEach(m=>m.setAttribute('transform',`translate(${m.dataset.x} ${m.dataset.y}) scale(${1/S.vz.k})`));document.querySelectorAll('#gz text.bas').forEach(t=>{const d=t.nextElementSibling,dd=!!d&&d.classList.contains('det')&&d.dataset.fs*S.vz.k>=8;if(d&&d.classList.contains('det'))d.style.display=dd?'':'none';t.style.display=dd||t.dataset.fs*S.vz.k<6?'none':''})}
 addEventListener('resize',()=>{if(S.view==='arbol'&&S.vz){S.vz=null;vArbol()}});
-function clampZ(){const z=S.vz,st=$('#stage');if(z.R==='map'||!st)return;const W=st.clientWidth,H=st.clientHeight;z.x=Math.max(0,Math.min(W,z.x));z.y=Math.max(0,Math.min(H,z.y))}
+function clampZ(){const z=S.vz,st=$('#stage');if(z.R==='map'||!st)return;const W=st.clientWidth,H=st.clientHeight;/* el centro puede salirse de la pantalla tanto como el radio del dibujo, para poder acercarse a cualquier esquina; siempre queda a la vista un trozo */const r=Math.max(0,(+z.R||0)*z.k-80);z.x=Math.max(-r,Math.min(W+r,z.x));z.y=Math.max(-r,Math.min(H+r,z.y))}
 function zoomAt(f,cx,cy){const z=S.vz,k=Math.max(.15,Math.min(8,z.k*f));z.x=cx-(cx-z.x)*k/z.k;z.y=cy-(cy-z.y)*k/z.k;z.k=k;clampZ();applyZ()}
 const stg=$('#stage');addEventListener('dragstart',e=>{if(e.target.closest?.('#vm,#stage'))e.preventDefault()});
 const zv=()=>S.view==='arbol'||(S.view==='lugares'&&!S.lmap);
