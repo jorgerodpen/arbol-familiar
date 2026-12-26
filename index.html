@@ -1023,10 +1023,12 @@ function tablaProg(){
     ${(()=>{const sd=pg.flatMap(r=>r.sinDoc).slice(0,8),sp=pg.flatMap(r=>r.sinPadres).slice(0,8);return `${sd.length?`<p class="why"><b>Antepasados más cercanos sin ningún documento:</b> ${chips(sd)}</p>`:''}${sp.length?`<p class="why"><b>Antepasados cuyos padres aún no constan:</b> ${chips(sp)}</p>`:''}`})()}`:'';
   return tabla}
 function vProg(){$('#stage').innerHTML=`<div class="col"><h1>Progreso</h1>${tablaProg().replace('<h3>Cuánto falta</h3>','')||'<p class="sub">Todavía no hay árbol.</p>'}</div>`}
+/* la IA marca con prioridad 1 lo que se comprueba rápido y hace avanzar; las listas salen ordenadas por prioridad */
+const rapido=x=>x.prioridad===1?`<div class="why"><b>Rápido de comprobar</b>${x.porque?': '+esc(x.porque):''}</div>`:'';
 function vHuecos(){
   const d=dupCandidates().slice(0,30),l=loose(),av=avisos();
-  const ft=(S.fte||[]).map((x,i)=>[x,i]),ftp=ft.filter(([x])=>x.estado!=='consultada'&&enRama(x.personas)),
-    fcard=([x,i])=>`<div class="sheet"><div style="font-size:18px">${esc(x.titulo)}</div>
+  const ft=(S.fte||[]).map((x,i)=>[x,i]),ftp=ft.filter(([x])=>x.estado!=='consultada'&&enRama(x.personas)).sort((a,b)=>(a[0].prioridad||2)-(b[0].prioridad||2)),
+    fcard=([x,i])=>`<div class="sheet"><div style="font-size:18px">${esc(x.titulo)}</div>${rapido(x)}
       ${x.institucion?`<div class="why">${esc(x.institucion)}</div>`:''}
       ${(x.personas||[]).filter(id=>S.indi[id]).length?`<div class="why">Para: ${x.personas.filter(id=>S.indi[id]).map(id=>`<span class="chip" data-act="tperson" data-id="${id}">${esc(nm(id))}</span>`).join(' ')}</div>`:''}
       ${nameChips(FL(x.documentos).map(f=>f.split('/').pop()),'Documentos en los que se basa')}
@@ -1127,13 +1129,13 @@ const docsDe=ids=>S.D.filter(d=>(d.ids||[]).some(i=>ids.includes(i))).map(d=>d.n
 const nameChips=(names,label)=>{const l=[...new Set(names)];return l.length?`<div class="why">${label||(l.length>1?'Documentos':'Documento')}: ${l.map(n=>{const d=S.D.find(d=>d.name===n);return d?`<span class="chip" data-act="odoc" data-n="${esc(n)}">${ic('document-text-outline')} ${esc(d.title||n)}</span>`:''}).join(' ')}</div>`:''};
 /* Indicios: cosas que aún no se pueden corroborar pero pueden estar en los documentos */
 function vInd(){
-  const all=(S.ind||[]).map((x,i)=>[x,i]),ab=all.filter(([x])=>(!x.estado||x.estado==='abierto')&&enRama(x.personas)),cl=all.length-ab.length;
+  const all=(S.ind||[]).map((x,i)=>[x,i]),ab=all.filter(([x])=>(!x.estado||x.estado==='abierto')&&enRama(x.personas)).sort((a,b)=>(a[0].prioridad||2)-(b[0].prioridad||2)),cl=all.length-ab.length;
   const card=([x,i])=>{
     const ps=(x.personas||[]).filter(id=>S.indi[id]),cm=x.comentarios||[],h=x.hoja||[],
       falta=x.falta||(h.find(q=>q.estado==='pendiente'||q.estado==='pedir')||{}).paso||'',nsr=h.filter(q=>q.estado==='sin_resultado').length,
       mas=[x.grado&&`<b>Grado:</b> ${esc({probable:'Probable',posible:'Posible',sin_resolver:'Sin resolver',refutado:'Refutado'}[x.grado]||x.grado)}`,x.a_favor&&`<b>A favor:</b> ${esc(fd(x.a_favor))}`,x.en_contra&&`<b>En contra:</b> ${esc(fd(x.en_contra))}`,x.cambiaria&&`<b>Qué cambiaría el grado:</b> ${esc(fd(x.cambiaria))}`,
         x.cita&&`<b>El documento dice:</b> <i>«${dud(esc(x.cita))}»</i>`,/^https?:\/\//.test(x.enlace||'')&&`<b>Enlace de origen:</b> <a href="${esc(x.enlace)}" target="_blank" rel="noopener">Abrir en su web ${ic('open-outline')}</a>`,x.valoracion&&`<b>Valoración de la IA:</b> ${esc(fd(x.valoracion))}`].filter(Boolean);
-    return `<div class="sheet"><div style="font-size:18px">${esc(x.titulo)}${x.origen==='familia'?' <span class="chip" style="font-size:12px;cursor:default">pista de la familia</span>':''}</div>
+    return `<div class="sheet"><div style="font-size:18px">${esc(x.titulo)}${x.origen==='familia'?' <span class="chip" style="font-size:12px;cursor:default">pista de la familia</span>':''}</div>${rapido(x)}
       ${ps.length?`<div class="why">Personas: ${ps.map(id=>`<span class="chip" data-act="tperson" data-id="${id}">${esc(nm(id))}</span>`).join(' ')}</div>`:''}
       ${x.motivo?`<div class="why">${esc(fd(x.motivo))}</div>`:''}
       <div class="why"><b>Por demostrar.</b>${falta?` Falta: ${esc(fd(falta))}`:''}${nsr?` La IA ya probó ${nsr} vía${nsr>1?'s':''} sin resultado.`:''}</div>
