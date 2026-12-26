@@ -112,7 +112,7 @@ label{font-size:14px;color:var(--mute);display:block}
 #viewer.on{display:grid}
 #vm{position:relative;display:grid;place-items:center;padding:60px 60px 90px;min-height:0}
 #vm img,#vm iframe{max-width:100%;max-height:100%;border-radius:4px;box-shadow:0 8px 40px #000a}#vm iframe{width:100%;height:100%;border:0;background:#fff}
-#vm{overflow:hidden}#vm img,#stage svg{-webkit-user-drag:none;user-select:none}#vm .imgw{touch-action:none;cursor:zoom-in;transform-origin:50% 50%}#vm .imgw.z{cursor:grab}
+#rama{font:inherit;font-size:13px;cursor:pointer;padding:0 14px;border:0;color:inherit}#rama.on{background:#1c1c1c;color:#fff}.sec.off{opacity:.2}#vm{overflow:hidden}#vm img,#stage svg{-webkit-user-drag:none;user-select:none}#vm .imgw{touch-action:none;cursor:zoom-in;transform-origin:50% 50%}#vm .imgw.z{cursor:grab}
 .zc{position:absolute;top:16px;right:16px;display:flex;gap:6px;z-index:2}.zc button{width:38px;height:38px;border-radius:50%;border:0;background:#2a2a2a;color:#e9e6df;font-size:18px;cursor:pointer}.zc button:hover{background:#3a3a3a}
 .pw{position:relative;flex:none;line-height:0;width:calc(100% * var(--z,1));margin:0 auto}.pw canvas{width:100%!important;max-width:none!important;display:block}.pwh{position:absolute;background:rgba(242,193,78,.4);outline:2px solid #f2c14e;border-radius:2px;pointer-events:none}.pdfp{align-items:flex-start!important}.pdfp canvas{max-width:none!important;width:calc(100% * var(--z,1));margin:0 auto}
 #vm .cap{position:absolute;bottom:22px;left:0;right:0;text-align:center;font:italic 20px var(--serif)}#vm .cap small{display:block;font:13px system-ui;color:#8d887b}
@@ -149,6 +149,7 @@ label{font-size:14px;color:var(--mute);display:block}
 <body>
 <div id="top">
   <div class="pill logo">Nuestro árbol</div><div id="banner"></div><span class="sp"></span>
+  <button class="pill" id="rama" data-act="rama" title="Ver solo una rama de la familia"></button>
   <div class="pill" id="qw"><i data-ic="search-outline"></i> <input id="q" type="search" placeholder="Buscar" autocomplete="off"></div>
   <div id="pw"><button class="pill round" id="prof" data-act="pmenu" title="Cuenta"></button><div id="pmenu"></div></div>
   <div id="menuw"><button class="pill round" data-act="menu">+</button>
@@ -728,9 +729,19 @@ function goTo(k){if(k<0||k>=S.path.length)return;S.pi=k;S.root=S.path[k];S.vz=nu
 function showPerson(id){const g=genMap();if(!g[id]||g[id]>S.gens)setRoot(id);S.sel=id;S.tab='hist';S.view='arbol'}
 const clabel=id=>{const l=sibs(id);return l.length>3?`${split(id)[0]} y ${l.length-1} hnos.`:l.map(x=>split(x)[0]).join(' y ')};
 
+/* ---------- rama paterna / materna ---------- */
+let RM=null;
+function ramas(){if(RM)return RM;
+  const r0=Object.keys(S.indi).find(i=>get(S.indi[i],'_RAIZ'))||S.path?.[0],[f,m]=r0?parents(r0):['',''];
+  const anc=(x,s)=>{if(x&&!s.has(x)){s.add(x);parents(x).forEach(p=>anc(p,s))}return s};
+  const down=s=>{const q=[...s];while(q.length)for(const c of children(q.pop()))if(!s.has(c)){s.add(c);q.push(c)}return s};
+  const P=down(anc(f,new Set)),M=down(anc(m,new Set));/* antepasados de cada progenitor y todos sus descendientes; lo común (la raíz y sus hermanos) no es de ninguna */
+  return RM={pat:new Set([...P].filter(x=>!M.has(x))),mat:new Set([...M].filter(x=>!P.has(x)))}}
+const enRama=ids=>!S.rama||(ids||[]).some(i=>ramas()[S.rama].has(i));
 /* ---------- render general ---------- */
 const VIEWS={arbol:vArbol,docs:vDocs,lugares:vLugares,time:vTime,prog:vProg,fuentes:vHuecos,avisos:vHuecos,prop:vProp,ind:vInd};
 async function render(){
+  RM=null;
   document.querySelectorAll('#nav [data-view]:not(#nvRev)').forEach(b=>b.classList.toggle('on',b.dataset.view===S.view));
   document.querySelector('#nav .on')?.scrollIntoView({inline:'center',block:'nearest'});
   
@@ -743,6 +754,7 @@ async function render(){
   S.cnt={prop:nP,ind:nI,fuentes:nF,avisos:nA};if(RTV.includes(S.view))S.rtab=S.view;
   const nb=$('#nvRev');nb.dataset.view=S.rtab||(nP?'prop':nI?'ind':nF?'fuentes':nA?'avisos':'prop');nb.classList.toggle('on',RTV.includes(S.view));$('#nRev').textContent=rv?`(${rv})`:'';
   
+  {const rb=$('#rama'),R=Object.keys(S.indi).length?ramas():null;rb.style.display=R&&(R.pat.size||R.mat.size)&&S.view!=='prog'?'':'none';rb.textContent=S.rama==='pat'?'Paterna':S.rama==='mat'?'Materna':'Ambas ramas';rb.classList.toggle('on',!!S.rama)}
   const bn=$('#banner');bn.style.display=S.demo?'block':'none';bn.textContent=S.sample?'Ejemplo con datos inventados':'Sin entrar: no se guarda nada';
   $('#ctl').style.display=(S.view==='arbol'||S.view==='lugares')&&S.root?'flex':'none';$('#gens').style.display=S.view==='arbol'?'':'none';$('#nvMas').classList.toggle('on',S.view==='prog');
   const st=$('#stage');st.className=S.view==='arbol'?'fan tch':S.view==='lugares'?'map tch':'';
@@ -763,7 +775,7 @@ function fanSvg(){
     const r1=R0+(g-2)*RW,r2=r1+RW,rm=(r1+r2)/2,aw=(a2-a1)*Math.PI/180*rm;
     const q=Math.min(3,Math.floor((am+SPAN/2)/(SPAN/4))),col=g===2?'#ebe5d8':QC[q];
     {const y=+(get(S.indi[id],'BIRT.DATE')||'').match(/\d{4}/)?.[0];if(y)pts.push([rm,y])}
-    out+=`<g class="sec ${id===S.sel?'sel':''}" data-id="${id}"><title>${esc(nm(id))} ${life(id)} · ${NIVEL[nivel(id)]}</title><path d="${sector(r1,r2,a1,a2)}" fill="#f4f2ed" stroke="none"/><path d="${sector(r1,r2,a1,a2)}" fill="${col}" fill-opacity="${S.pruebas&&nivel(id)<2?.18:Math.max(.45,.95-.08*g)}"${S.pruebas&&nivel(id)<2?' stroke="#c2410c" stroke-dasharray="3 3" stroke-width="1"':''}/></g>`;
+    const off=S.rama&&ramas()[S.rama==='pat'?'mat':'pat'].has(id);out+=`<g class="sec ${id===S.sel?'sel':''}${off?' off':''}" data-id="${id}"><title>${esc(nm(id))} ${life(id)} · ${NIVEL[nivel(id)]}</title><path d="${sector(r1,r2,a1,a2)}" fill="#f4f2ed" stroke="none"/><path d="${sector(r1,r2,a1,a2)}" fill="${col}" fill-opacity="${S.pruebas&&nivel(id)<2?.18:Math.max(.45,.95-.08*g)}"${S.pruebas&&nivel(id)<2?' stroke="#c2410c" stroke-dasharray="3 3" stroke-width="1"':''}/></g>`;
     /* el texto va aparte y encaja en la casilla: se prueba con 3 líneas, 2 líneas o 1 */
     const[gv,sv]=split(id),ws=gv.split(' ').filter(Boolean),w2=sv.split(' ')[0]||'',yl='',w1=ws[0]||'';
     const fit=len=>Math.min(13,(RW-16)/(.56*Math.max(len,1)));
@@ -773,7 +785,7 @@ function fanSvg(){
     const sw=sv.split(' ').filter(Boolean),sl=sw.length===2?sw:sw.length?[sv]:[];
     /* con zoom se ven los dos apellidos: segunda versión del texto (más pequeña) que solo se muestra cuando, ya ampliada, se lee bien */
     const od=sw.length>1&&[ws,[ws.join(' ')],[w1]].map(l=>{const L=[...l,...sl].filter(Boolean);return[L,fit(Math.max(...L.map(s=>s.length)))]}).find(x=>x[1]>=4&&aw>=x[0].length*x[1]*1.25);
-    const tx=(ls,fs,c)=>{const rot=am-90+(am<0?180:0);return`<text class="${c}" transform="translate(${P(rm,am)}) rotate(${rot})" text-anchor="middle" data-fs="${fs.toFixed(1)}" font-size="${fs.toFixed(1)}"${c==='det'?' style="display:none"':''}>${ls.map((s,i)=>`<tspan x="0" dy="${i?'1.2em':(.35-(ls.length-1)*.6).toFixed(2)+'em'}">${esc(s)}</tspan>`).join('')}</text>`};
+    const tx=(ls,fs,c)=>{const rot=am-90+(am<0?180:0);return`<text class="${c}" transform="translate(${P(rm,am)}) rotate(${rot})" text-anchor="middle" data-fs="${fs.toFixed(1)}" font-size="${fs.toFixed(1)}"${off?' opacity=".2"':''}${c==='det'?' style="display:none"':''}>${ls.map((s,i)=>`<tspan x="0" dy="${i?'1.2em':(.35-(ls.length-1)*.6).toFixed(2)+'em'}">${esc(s)}</tspan>`).join('')}</text>`};
     if(o||od)txt+=(o?tx(o[0],o[1],'bas'):'<text class="bas" data-fs="0" style="display:none"></text>')+(od?tx(od[0],od[1],'det'):'');
     if(tentP(id)){const[tx,ty]=P(r1+9,am);bad+=`<g style="pointer-events:none"><title>Sin confirmar: viene de un indicio</title><circle cx="${tx}" cy="${ty}" r="8" fill="#c2410c"/><text x="${tx}" y="${ty+4}" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">!</text></g>`}
     const nb=sibsAll(id).length,nbt=sibsAll(id).filter(tentP).length;
@@ -880,7 +892,7 @@ function dGrid(){
   const f=S.dfilter||'todos',q=norm(S.dq||'');
   const items=S.D.map((d,i)=>({d,i})).filter(({d})=>
     (f==='todos'||(f==='vinc'?pids(d).length:f==='sinp'?!d.title:!pids(d).length))&&
-    (!q||norm(d.name+' '+d.title+' '+pids(d).map(nm).join(' ')).includes(q)));
+    enRama(pids(d))&&(!q||norm(d.name+' '+d.title+' '+pids(d).map(nm).join(' ')).includes(q)));
   const o=S.dord||'nombre',tm=d=>d.fecha&&!isNaN(new Date(d.fecha))?+new Date(d.fecha):0,dk=d=>dkey(S.dd[d.name]?.fecha)||titFecha(d.title);
   const lab=d=>(d.title||d.name).replace(/^[^\p{L}\p{N}]+/u,'');/* alfabético por lo que se lee en la tarjeta (el título), no por el nombre del archivo */
   if(o==='nombre')items.sort((a,b)=>lab(a.d).localeCompare(lab(b.d),'es',{sensitivity:'base',numeric:true}));else if(o==='nuevos')items.sort((a,b)=>tm(b.d)-tm(a.d));else if(o==='fecha')items.sort((a,b)=>(dk(a.d)||9e9)-(dk(b.d)||9e9));
@@ -930,6 +942,7 @@ function vTime(){
     const docs=(e.fuentes||[]).map(n=>S.D.findIndex(d=>d.name===n)).filter(i=>i>=0);
     items.push({k:dkey(e.date),date:e.date,title:e.title,place:e.place,text:e.text,ids:e.ids||[e.id],docs,kind:e.kind})}
   S.D.forEach((d,i)=>{const x=S.dd[d.name];if(x&&dkey(x.fecha))items.push({k:dkey(x.fecha),date:x.fecha,title:d.title||d.name,place:x.lugar||'',text:x.comentario||'',ids:pids(d),docs:[i],kind:'DOC'})});
+  if(S.rama)for(let i=items.length;i--;)if(!enRama(items[i].ids))items.splice(i,1);
   items.sort((a,b)=>a.k-b.k);
   const icon={BIRT:ic('leaf-outline'),DEAT:ic('flame-outline'),MARR:ic('heart-outline'),HIST:ic('document-text-outline'),DOC:ic('image-outline')};let last='';
   $('#stage').innerHTML=`<div class="col" style="max-width:760px"><h1>Cronología</h1><p class="sub">Los hechos de la familia por orden de fecha, con sus documentos. Para que un documento salga aquí, ábrelo y ponle fecha y lugar.</p>
@@ -947,7 +960,7 @@ function agrupa(l){
 }
 const plistHtml=ps=>`<div id="plist"><h2>Lugares <small class="sub">${ps.length}</small></h2>${ps.map((p,i)=>`<div class="frow" data-act="place" data-i="${i}"><div class="av">${ic('location-outline')}</div><div>${esc(p.name)}<small class="sub" style="display:block">${agrupa(p.l).length} hecho${agrupa(p.l).length>1?'s':''} · ${new Set(p.l.map(e=>e.id)).size} persona${new Set(p.l.map(e=>e.id)).size>1?'s':''}${locate(p.l[0].place)?'':' · sin localizar'}</small></div></div>`).join('')||'<p class="sub">Aún no hay lugares en el árbol.</p>'}</div>`;
 const lugaresData=()=>{
-  const by={},ev=events().filter(e=>e.place).flatMap(e=>{/* «Villa - Provincia- España» = «Villa, Provincia, España»; «Villa y Madrid» (sin comas) son dos lugares */
+  const by={},ev=events().filter(e=>e.place&&enRama(e.ids||[e.id])).flatMap(e=>{/* «Villa - Provincia- España» = «Villa, Provincia, España»; «Villa y Madrid» (sin comas) son dos lugares */
     const p=e.place.replace(/\s+[–-]\s*|\s*[–-]\s+/g,', '),L=!p.includes(',')&&/\s+y\s+/.test(p)?p.split(/\s+y\s+/):[p];return L.map(x=>({...e,place:x.trim()}))});
   /* «Villaverde», «Villaverde, Toledo, España» y «Villaverde (Toledo)» son el mismo lugar; solo se separan homónimos con provincias distintas */
   const sec=p=>{const x=segs(p.replace(/\(([^)]*)\)/,', $1'))[1];return x&&x!=='espana'?x:''},prov={};
@@ -1012,7 +1025,7 @@ function tablaProg(){
 function vProg(){$('#stage').innerHTML=`<div class="col"><h1>Progreso</h1>${tablaProg().replace('<h3>Cuánto falta</h3>','')||'<p class="sub">Todavía no hay árbol.</p>'}</div>`}
 function vHuecos(){
   const d=dupCandidates().slice(0,30),l=loose(),av=avisos();
-  const ft=(S.fte||[]).map((x,i)=>[x,i]),ftp=ft.filter(([x])=>x.estado!=='consultada'),
+  const ft=(S.fte||[]).map((x,i)=>[x,i]),ftp=ft.filter(([x])=>x.estado!=='consultada'&&enRama(x.personas)),
     fcard=([x,i])=>`<div class="sheet"><div style="font-size:18px">${esc(x.titulo)}</div>
       ${x.institucion?`<div class="why">${esc(x.institucion)}</div>`:''}
       ${(x.personas||[]).filter(id=>S.indi[id]).length?`<div class="why">Para: ${x.personas.filter(id=>S.indi[id]).map(id=>`<span class="chip" data-act="tperson" data-id="${id}">${esc(nm(id))}</span>`).join(' ')}</div>`:''}
@@ -1080,7 +1093,7 @@ function vProp(){
       <button class="b" data-act="rechaza2" data-i="${i}">Rechazar</button><button class="b o" data-act="cancela">Cancelar</button>`
       :`<button class="b" data-act="acepta" data-i="${i}">${p.campo==='DOCUMENTO'&&p.fuente?'Sí, analizarlo':'Aceptar'}</button><button class="b o" data-act="rechaza" data-i="${i}">${p.campo==='DOCUMENTO'&&p.fuente?'No':'Rechazar'}</button>`}</div>`;
   };
-  const isD=p=>p.campo==='DOCUMENTO'&&p.fuente,oth=S.prop.map((p,i)=>[p,i]).filter(([p])=>!isD(p)),dcs=S.prop.map((p,i)=>[p,i]).filter(([p])=>isD(p));
+  const isD=p=>p.campo==='DOCUMENTO'&&p.fuente,pr=([p])=>enRama([p.persona,...(link(p)?String(p.valor).split(',').map(s=>s.trim()):[])]),oth=S.prop.map((p,i)=>[p,i]).filter(([p])=>!isD(p)).filter(pr),dcs=S.prop.map((p,i)=>[p,i]).filter(([p])=>isD(p)).filter(pr);
   const grupo=dcs.length>1?`<div class="sheet"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><b style="font-size:18px">La IA ha encontrado ${dcs.length} documentos</b><button class="b" data-act="aceptadocs" style="margin:0">Analizar todos</button></div><details class="grp" style="margin-top:10px"><summary class="sub" style="cursor:pointer">Ver uno a uno</summary>${dcs.map(([p,i])=>card(p,i)).join('')}</details></div>`:dcs.map(([p,i])=>card(p,i)).join('');
   $('#stage').innerHTML=`<div class="col">${revHead()}<p class="sub">Cambios que sugiere la IA. No se cambia nada hasta que aceptes.</p>${oth.map(([p,i])=>card(p,i)).join('')}${grupo||''}${S.prop.length?'':'<p class="sub">No hay propuestas pendientes.</p>'}${decididas().length?`<details style="margin-top:18px"><summary class="sub" style="cursor:pointer">Ya decididas (${decididas().length})</summary>${decididas().slice(0,60).map(({p,ok,f})=>`<div class="sheet" style="padding:10px 14px"><span class="chip" style="cursor:default;background:${ok?'#e4f1e4':'#f6e4e4'}">${ok?ic('checkmark-outline')+' Aceptada':ic('close-outline')+' Rechazada'}${f?' · '+esc(f):''}</span> ${esc(resumenProp(p))}${p.explicacion?`<div class="why"><b>Contexto:</b> ${esc(p.explicacion)}</div>`:''}</div>`).join('')}</details>`:''}</div>`;
 }
@@ -1114,7 +1127,7 @@ const docsDe=ids=>S.D.filter(d=>(d.ids||[]).some(i=>ids.includes(i))).map(d=>d.n
 const nameChips=(names,label)=>{const l=[...new Set(names)];return l.length?`<div class="why">${label||(l.length>1?'Documentos':'Documento')}: ${l.map(n=>{const d=S.D.find(d=>d.name===n);return d?`<span class="chip" data-act="odoc" data-n="${esc(n)}">${ic('document-text-outline')} ${esc(d.title||n)}</span>`:''}).join(' ')}</div>`:''};
 /* Indicios: cosas que aún no se pueden corroborar pero pueden estar en los documentos */
 function vInd(){
-  const all=(S.ind||[]).map((x,i)=>[x,i]),ab=all.filter(([x])=>!x.estado||x.estado==='abierto'),cl=all.length-ab.length;
+  const all=(S.ind||[]).map((x,i)=>[x,i]),ab=all.filter(([x])=>(!x.estado||x.estado==='abierto')&&enRama(x.personas)),cl=all.length-ab.length;
   const card=([x,i])=>{
     const ps=(x.personas||[]).filter(id=>S.indi[id]),cm=x.comentarios||[],h=x.hoja||[],
       falta=x.falta||(h.find(q=>q.estado==='pendiente'||q.estado==='pedir')||{}).paso||'',nsr=h.filter(q=>q.estado==='sin_resultado').length,
@@ -1386,6 +1399,7 @@ document.addEventListener('click',async e=>{
     }
     if(act==='fte'){S.frj=i;render();return setTimeout(()=>$('#frj')?.focus(),0)}
     if(act==='fcancela'){S.frj=null;return render()}
+    if(act==='rama'){S.rama=!S.rama?'pat':S.rama==='pat'?'mat':'';S.dpage=0;return render()}
     if(act==='fcopia'){const x=S.fte[i],txt='Para: '+x.correo+'\nAsunto: '+(x.asunto||'')+'\n\n'+(x.cuerpo||'');try{await navigator.clipboard.writeText(txt);toast('Copiado: pegadlo en un correo nuevo')}catch{toast('No he podido copiarlo; usa el botón de Gmail')}return}
     if(act==='fte2'){
       const e=($('#frj')?.value||'').trim();busy('Guardando…');
