@@ -428,7 +428,7 @@ function dupInfo(a,b){
   return sc>=5?{sc,why}:null;
 }
 const pairKey=(a,b)=>[a,b].sort().join('|');
-function dupCandidates(){
+function dupCandidates0(){
   const g={},o=[],no=new Set(S.rv?.nodup||[]);
   for(const id in S.indi)(g[fold(split(id)[0]).split(/\s+/)[0]||'']??=[]).push(id);
   for(const l of Object.values(g))for(let i=0;i<l.length;i++)for(let j=i+1;j<l.length;j++){
@@ -469,9 +469,9 @@ function estimar(id){
 /* avisos de coherencia: fechas que no pueden ser a la vez */
 /* documentos con el mismo contenido y distinto nombre (los detecta el lanzador con un hash) */
 /* lo que ha encontrado la comprobación automática tras la pasada de la IA (comprobacion.json) */
-function chkAvisos(){const ok=new Set(S.rv?.ok||[]);return(S.chk||[]).filter(a=>!ok.has('chk|'+a.msg))}
-function dupDocs(){const ok=new Set(S.rv?.ok||[]);return(S.dupd||[]).filter(g=>g.filter(n=>S.D.some(d=>d.name===n)).length>1&&!ok.has('dupdoc|'+g.join('|')))}
-function avisos(){
+function chkAvisos0(){const ok=new Set(S.rv?.ok||[]);return(S.chk||[]).filter(a=>!ok.has('chk|'+a.msg))}
+function dupDocs0(){const ok=new Set(S.rv?.ok||[]);return(S.dupd||[]).filter(g=>g.filter(n=>S.D.some(d=>d.name===n)).length>1&&!ok.has('dupdoc|'+g.join('|')))}
+function avisos0(){
   const out=[],ok=new Set(S.rv?.ok||[]),R=(id,t)=>yrange(get(S.indi[id],t)||'');
   const add=(tipo,ids,msg)=>{const k=tipo+'|'+ids.join(',');if(!ok.has(k))out.push({k,ids,msg})};
   for(const id in S.indi){
@@ -507,7 +507,7 @@ function progreso(){
     sinDoc:L.filter(i=>!doc(i)),sinPadres:L.filter(i=>par(i).length<2)}));
 }
 /* ramas que no se conectan con la persona raíz */
-function loose(){
+function loose0(){
   const seen=new Set(),out=[];
   const comp=s=>{const c=[],q=[s];seen.add(s);while(q.length){const x=q.pop();c.push(x);for(const y of[...par(x),...spouses(x),...children(x)])if(!seen.has(y)){seen.add(y);q.push(y)}}return c};
   if(S.indi[S.root])comp(S.root);
@@ -903,7 +903,7 @@ function dGrid(){
   return `<div class="gal">${pg.map(({d,i})=>`<div class="tile" data-act="vopen" data-i="${i}"><div class="th" data-th="${esc(d.name)}" style="height:200px;padding:6px">${esc(d.name)}</div><div style="margin-top:6px;line-height:1.25">${esc(d.title||d.name)}</div><small>${dlabel(d)}</small>${quien(d)?`<small class="sub" style="display:block">${esc(quien(d))}</small>`:''}${d.title?'':`<small class="sub" style="display:block">${ic('hourglass-outline')} La IA aún no lo ha leído</small>`}</div>`).join('')}</div>`+pager;
 }
 function vDocs(){
-  const f=['sinv','vinc','sinp'].includes(S.dfilter)?S.dfilter:'todos',nsv=S.D.filter(d=>!pids(d).length).length,nv=S.D.length-nsv,nsp=S.D.filter(d=>!d.title).length;
+  const f=['sinv','vinc','sinp'].includes(S.dfilter)?S.dfilter:'todos',DR=S.D.filter(d=>enRama(pids(d))),nsv=DR.filter(d=>!pids(d).length).length,nv=DR.length-nsv,nsp=DR.filter(d=>!d.title).length;
   $('#stage').innerHTML=`<div class="col" data-drop=""><h1 style="font:500 34px var(--serif);margin:.1em 0 .4em">Documentos</h1>
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px"><button class="b ${f==='todos'?'':'o'}" data-act="dfilter" data-f="todos">Todos</button><button class="b ${f==='vinc'?'':'o'}" data-act="dfilter" data-f="vinc">Vinculados${nv?` (${nv})`:''}</button><button class="b ${f==='sinv'?'':'o'}" data-act="dfilter" data-f="sinv">Sin vincular${nsv?` (${nsv})`:''}</button><button class="b ${f==='sinp'?'':'o'}" data-act="dfilter" data-f="sinp">Sin procesar${nsp?` (${nsp})`:''}</button>
       <input type="text" id="dq" placeholder="Buscar por título o persona…" value="${esc(S.dq)}" style="width:260px;margin:0">
@@ -1045,12 +1045,14 @@ function vHuecos(){
     ${S.view==='avisos'&&chkAvisos().length?`<h3>Revisión de la IA (${chkAvisos().length})</h3><p class="sub">Cosas que no cuadran en lo que escribió la IA (archivos que ya no existen, personas que no constan…).</p>`+chkAvisos().map(a=>`<div class="sheet">${esc(a.msg)}<br><button class="b o" data-act="avok" data-k="${esc('chk|'+a.msg)}">Está bien así</button></div>`).join(''):''}
     ${S.view==='avisos'&&dupDocs().length?`<h3>Documentos repetidos (${dupDocs().length})</h3><p class="sub">Mismo contenido con distinto nombre: podéis borrar las copias en Drive.</p>`+dupDocs().map((g,i)=>`<div class="sheet">${nameChips(g,'Mismo contenido')}<button class="b" data-act="dupdel" data-i="${i}">Borrar la copia</button> <button class="b o" data-act="avok" data-k="${esc('dupdoc|'+g.join('|'))}">Está bien así</button></div>`).join(''):''}
     ${S.view==='avisos'&&d.length?`<h3>Posibles duplicados (${d.length})</h3>`+d.map(([a,b,sc,why])=>`<div class="sheet"><b>${esc(nm(a))}</b> ${life(a)} · <b>${esc(nm(b))}</b> ${life(b)}<div class="why">${esc(why.join(', '))}</div>${nameChips(docsDe([a,b]),'Documentos de estas personas')}${S.ndp===pairKey(a,b)?`<label style="display:block;margin-top:10px;font-size:14px">¿Por qué no son la misma? <span class="sub">(opcional; la IA lo leerá y lo tendrá en cuenta)</span></label><textarea id="ndc" rows="3" placeholder="Ej.: Son las dos abuelas de María Juliana: una por parte de padre y otra por parte de madre…"></textarea><button class="b" data-act="nodup2" data-a="${a}" data-b="${b}">Guardar</button><button class="b o" data-act="ndcancela">Cancelar</button>`:`<button class="b" data-act="unir2" data-a="${a}" data-b="${b}">Son la misma persona</button><button class="b o" data-act="nodup" data-a="${a}" data-b="${b}">No son la misma</button>`}</div>`).join('')+'':''}
-    ${S.view==='avisos'&&(S.rv?.notas||[]).length?`<h3>Duplicados descartados con comentario (${S.rv.notas.length})</h3>`+S.rv.notas.map(n=>`<div class="sheet"><b>${esc((n.nombres||[]).join(' · '))}</b><div class="why"><b>Vuestro comentario:</b> ${esc(n.nota)}</div>${n.respuesta?`<div class="why"><b>La IA responde:</b> ${esc(n.respuesta)}</div>`:`<div class="why">La IA lo leerá en su próxima pasada.</div>`}</div>`).join(''):''}
+    ${S.view==='avisos'&&notasDup().length?`<h3>Duplicados descartados con comentario (${notasDup().length})</h3>`+notasDup().map(n=>`<div class="sheet"><b>${esc((n.nombres||[]).join(' · '))}</b><div class="why"><b>Vuestro comentario:</b> ${esc(n.nota)}</div>${n.respuesta?`<div class="why"><b>La IA responde:</b> ${esc(n.respuesta)}</div>`:`<div class="why">La IA lo leerá en su próxima pasada.</div>`}</div>`).join(''):''}
     ${S.view==='avisos'&&l.length?`<h3>Ramas sin conectar con el árbol (${l.length})</h3><p class="sub">Abre una persona y usa «Añadir padre o madre existente» en la pestaña Familia para enlazarla.</p>`+l.slice(0,30).map(c=>`<div class="frow" data-id="${c[0]}"><div class="av">${ini(c[0])}</div><div>${esc(nm(c[0]))} <small class="sub">${life(c[0])}${c.length>1?' · '+c.length+' personas':''}</small>${nameChips(docsDe(c),'Documentos')}</div></div>`).join(''):''}
     ${S.view==='fuentes'&&!ftp.length?'<p class="sub">No hay fuentes pendientes.</p>':''}${S.view==='avisos'&&!av.length&&!d.length&&!l.length&&!dupDocs().length?'<p class="sub">Nada que avisar: no hay fechas que no cuadren, ni personas repetidas, ni ramas sueltas.</p>':''}
   </div>`;
 }
 const idc=x=>/^[fi]\d+$/.test(x.id||'')?` <span class="sub" style="font-size:12px;margin:0">${esc(x.id)}</span>`:'';
+/* con el filtro de rama, los avisos también se limitan a esa rama (los de la IA no llevan personas: solo salen en «Ambas ramas») */
+const dupCandidates=()=>dupCandidates0().filter(x=>enRama([x[0],x[1]])),loose=()=>loose0().filter(c=>enRama(c)),avisos=()=>avisos0().filter(a=>enRama(a.ids)),chkAvisos=()=>S.rama?[]:chkAvisos0(),dupDocs=()=>dupDocs0().filter(g=>enRama(g.flatMap(n=>{const d=S.D.find(x=>x.name===n);return d?pids(d):[]}))),notasDup=()=>(S.rv?.notas||[]).filter(n=>enRama(n.par));
 const ETQ={'BIRT.DATE':'Fecha de nacimiento','BIRT.PLAC':'Lugar de nacimiento','DEAT.DATE':'Fecha de defunción','DEAT.PLAC':'Lugar de defunción',NAME:'Nombre',NOTE:'Nota'};
 const RTV=['prop','ind','fuentes','avisos'];
 const revHead=()=>{const c=S.cnt||{},T=[['prop','Propuestas'],['ind','Indicios'],['fuentes','Fuentes'],['avisos','Avisos']];
