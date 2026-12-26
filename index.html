@@ -1028,7 +1028,7 @@ const rapido=x=>{const n=x.prioridad;if(!(n>=1&&n<=3))return '';const c=['#c2410
 function vHuecos(){
   const d=dupCandidates().slice(0,30),l=loose(),av=avisos();
   const ft=(S.fte||[]).map((x,i)=>[x,i]),ftp=ft.filter(([x])=>x.estado!=='consultada'&&enRama(x.personas)).sort((a,b)=>(a[0].prioridad||2)-(b[0].prioridad||2)),
-    fcard=([x,i])=>`<div class="sheet"><div style="font-size:18px">${esc(x.titulo)}</div>${rapido(x)}
+    fcard=([x,i])=>`<div class="sheet"><div style="font-size:18px">${esc(x.titulo)}${idc(x)}</div>${rapido(x)}
       ${x.institucion?`<div class="why">${esc(x.institucion)}</div>`:''}
       ${(x.personas||[]).filter(id=>S.indi[id]).length?`<div class="why">Para: ${x.personas.filter(id=>S.indi[id]).map(id=>`<span class="chip" data-act="tperson" data-id="${id}">${esc(nm(id))}</span>`).join(' ')}</div>`:''}
       ${nameChips(FL(x.documentos).map(f=>f.split('/').pop()),'Documentos en los que se basa')}
@@ -1050,6 +1050,7 @@ function vHuecos(){
     ${S.view==='fuentes'&&!ftp.length?'<p class="sub">No hay fuentes pendientes.</p>':''}${S.view==='avisos'&&!av.length&&!d.length&&!l.length&&!dupDocs().length?'<p class="sub">Nada que avisar: no hay fechas que no cuadren, ni personas repetidas, ni ramas sueltas.</p>':''}
   </div>`;
 }
+const idc=x=>/^[fi]\d+$/.test(x.id||'')?` <span class="sub" style="font-size:12px;margin:0">${esc(x.id)}</span>`:'';
 const ETQ={'BIRT.DATE':'Fecha de nacimiento','BIRT.PLAC':'Lugar de nacimiento','DEAT.DATE':'Fecha de defunción','DEAT.PLAC':'Lugar de defunción',NAME:'Nombre',NOTE:'Nota'};
 const RTV=['prop','ind','fuentes','avisos'];
 const revHead=()=>{const c=S.cnt||{},T=[['prop','Propuestas'],['ind','Indicios'],['fuentes','Fuentes'],['avisos','Avisos']];
@@ -1135,7 +1136,7 @@ function vInd(){
       falta=x.falta||(h.find(q=>q.estado==='pendiente'||q.estado==='pedir')||{}).paso||'',nsr=h.filter(q=>q.estado==='sin_resultado').length,
       mas=[x.grado&&`<b>Grado:</b> ${esc({probable:'Probable',posible:'Posible',sin_resolver:'Sin resolver',refutado:'Refutado'}[x.grado]||x.grado)}`,x.a_favor&&`<b>A favor:</b> ${esc(fd(x.a_favor))}`,x.en_contra&&`<b>En contra:</b> ${esc(fd(x.en_contra))}`,x.cambiaria&&`<b>Qué cambiaría el grado:</b> ${esc(fd(x.cambiaria))}`,
         x.cita&&`<b>El documento dice:</b> <i>«${dud(esc(x.cita))}»</i>`,/^https?:\/\//.test(x.enlace||'')&&`<b>Enlace de origen:</b> <a href="${esc(x.enlace)}" target="_blank" rel="noopener">Abrir en su web ${ic('open-outline')}</a>`,x.valoracion&&`<b>Valoración de la IA:</b> ${esc(fd(x.valoracion))}`].filter(Boolean);
-    return `<div class="sheet"><div style="font-size:18px">${esc(x.titulo)}${x.origen==='familia'?' <span class="chip" style="font-size:12px;cursor:default">pista de la familia</span>':''}</div>${rapido(x)}
+    return `<div class="sheet"><div style="font-size:18px">${esc(x.titulo)}${idc(x)}${x.origen==='familia'?' <span class="chip" style="font-size:12px;cursor:default">pista de la familia</span>':''}</div>${rapido(x)}
       ${ps.length?`<div class="why">Personas: ${ps.map(id=>`<span class="chip" data-act="tperson" data-id="${id}">${esc(nm(id))}</span>`).join(' ')}</div>`:''}
       ${x.motivo?`<div class="why">${esc(fd(x.motivo))}</div>`:''}
       <div class="why"><b>Por demostrar.</b>${falta?` Falta: ${esc(fd(falta))}`:''}${nsr?` La IA ya probó ${nsr} vía${nsr>1?'s':''} sin resultado.`:''}</div>
