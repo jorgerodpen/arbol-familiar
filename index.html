@@ -825,7 +825,9 @@ function clampZ(){const z=S.vz,st=$('#stage');if(z.R==='map'||!st)return;const W
 function zoomAt(f,cx,cy){const z=S.vz,k=Math.max(.15,Math.min(8,z.k*f));z.x=cx-(cx-z.x)*k/z.k;z.y=cy-(cy-z.y)*k/z.k;z.k=k;clampZ();applyZ()}
 const stg=$('#stage');
 const zv=()=>S.view==='arbol'||(S.view==='lugares'&&!S.lmap);
-stg.addEventListener('wheel',e=>{if(!zv()||e.target.closest('#plist,#panel'))return;e.preventDefault();zoomAt(e.deltaY<0?1.12:1/1.12,e.clientX,e.clientY)},{passive:false});
+/* trackpad (dos dedos, deltas pequeños o con deltaX) = mover; pellizco (ctrl) o rueda de ratón = zoom */
+const tpad=e=>!e.ctrlKey&&e.deltaMode===0&&(e.deltaX!==0||!Number.isInteger(e.deltaY)||Math.abs(e.deltaY)<40);
+stg.addEventListener('wheel',e=>{if(!zv()||e.target.closest('#plist,#panel'))return;e.preventDefault();if(tpad(e)){S.vz.x-=e.deltaX;S.vz.y-=e.deltaY;clampZ();applyZ()}else zoomAt(e.deltaY<0?1.12:1/1.12,e.clientX,e.clientY)},{passive:false});
 let drag=null;const ptrs=new Map();let pinch=0;
 stg.addEventListener('pointerdown',e=>{if(!zv()||e.target.closest('#plist,#panel'))return;ptrs.set(e.pointerId,[e.clientX,e.clientY]);drag={x:e.clientX,y:e.clientY,moved:false};if(ptrs.size===2){pinch=0;drag.moved=true}});
 addEventListener('pointermove',e=>{
@@ -1308,7 +1310,7 @@ function vzoom(f,px,py){
   if(w&&px!=null){const r=w.getBoundingClientRect(),k=V.z/z0;V.x+=(px-(r.left+r.width/2))*(1-k);V.y+=(py-(r.top+r.height/2))*(1-k)}
   vapply();
 }
-$('#vm').addEventListener('wheel',e=>{if(!$('#vm .imgw'))return;e.preventDefault();vzoom(Math.exp(-e.deltaY*(e.ctrlKey?.01:.0015)),e.clientX,e.clientY)},{passive:false});
+$('#vm').addEventListener('wheel',e=>{if(!$('#vm .imgw'))return;e.preventDefault();if(tpad(e)){if(V.z>1){V.x-=e.deltaX;V.y-=e.deltaY;vapply()}return}vzoom(Math.exp(-e.deltaY*(e.ctrlKey?.01:.0015)),e.clientX,e.clientY)},{passive:false});
 $('#vm').addEventListener('pointerdown',e=>{if(!e.target.closest('.imgw'))return;VP.set(e.pointerId,[e.clientX,e.clientY]);vpd=0});
 $('#vm').addEventListener('dblclick',e=>{if(!e.target.closest('.imgw'))return;if(V.z>1){V.z=1;vapply()}else vzoom(2.5,e.clientX,e.clientY)});
 addEventListener('pointermove',e=>{
