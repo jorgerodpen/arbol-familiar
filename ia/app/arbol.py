@@ -220,9 +220,11 @@ def objetivos(d, n=4):
     for sc, k, i, y, ids, falta in [x for par in zip(*por) for x in par] + [x for l in por for x in l[min(map(len, por)):]]:
         if True:
             out.append(f"{nom(i)} ({i}, {'rama paterna' if k == 0 else 'rama materna'}{', nacido hacia ' + str(y) if y else ''}; falta: {' y '.join(['padre', 'madre'][j] for j in falta)}{'; indicios: ' + ', '.join(ids) if ids else ''})")
-    return "; ".join(out)
+    return out
+def foco_uno(o, k, n):
+    return f"FOCO DE ESTA SESIÓN (objetivo {k} de {n}): tu ÚNICO objetivo es encontrar los padres de este antepasado, que aún no los tiene en el árbol: {o}. Dedica toda la sesión a él (todo el presupuesto) y recorre la escalera de insistencia (3-ter) completa antes de darlo por sin resultado; no cierres la sesión hasta haberla recorrido o hasta que el administrador te lo pida. No busques nada sobre personas vivas. Las reglas de siempre siguen en vigor (solo fallecidos, solo documentos oficiales, nada de árboles de terceros)."
 def foco(d):
-    o = objetivos(d)
+    o = "; ".join(objetivos(d))
     return ("FOCO DE ESTA SESIÓN: tu objetivo es SIEMPRE ampliar generaciones: encontrar los padres de los antepasados que aún no los tienen. Estos son los objetivos que el lanzador ha elegido por prioridad y facilidad, en este orden alterno entre ramas: " + o + ". Dedica la sesión a ellos, uno tras otro, y no pases al siguiente hasta recorrer la escalera de insistencia (3-ter) con el actual; si te sobra presupuesto, elige tú el siguiente extremo de línea. " if o else "FOCO DE ESTA SESIÓN: tu objetivo es SIEMPRE ampliar generaciones: encontrar los padres de los antepasados que aún no los tienen, alternando entre la rama paterna y la materna. ") + "No busques nada sobre personas vivas. Las reglas de siempre siguen en vigor (solo fallecidos, solo documentos oficiales, nada de árboles de terceros)."
 def recoge_descargas(d, antes, t0, p0=""):  # lo que la IA descargó con Chrome pasa de Descargas a Documentos (solo PDF/imagen, ≤25 MB, nombres sencillos, nada idéntico a lo que ya hay)
     dl = Path.home() / "Downloads"; ok = []
@@ -255,8 +257,8 @@ def recoge_descargas(d, antes, t0, p0=""):  # lo que la IA descargó con Chrome 
     json.dump(L, open(d / "descargas.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1); json.dump(P, open(d / "propuestas.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 def cmd_chrome():
     d = carpeta(); n = sum(1 for x in lee(d / "fuentes.json", []) if x.get("estado") != "consultada" and str(x.get("url", "")).startswith("http"))
-    if not n: sys.exit("No hay fuentes pendientes de revisar con Chrome.")
-    dime(f"Hay {n} fuente(s) pendientes. La sesión revisará unas 6, por orden de prioridad. Es interactiva: la IA te preguntará lo que necesite y NO inicia sesión por ti. Necesitas Chrome con la extensión de Claude, y estar delante.")
+    if not n and not objetivos(d): sys.exit("No hay nada que buscar con Chrome.")
+    dime(f"Se harán hasta 4 sesiones seguidas, una por antepasado al que le faltan los padres (elegidos por prioridad). Al terminar cada una, escribe /exit. Cada sesión es interactiva: la IA te preguntará lo que necesite y NO inicia sesión por ti. Necesitas Chrome con la extensión de Claude, y estar delante.")
     if input("¿Empezar? (s/n) ").strip().lower() not in ("s", "si", "sí"): sys.exit("No se ha hecho nada.")
     cand = candado(d, f"{getpass.getuser()} en {platform.node()}", "sesión con Chrome"); listo = False
     try:
@@ -267,7 +269,17 @@ def cmd_chrome():
             except OSError: pass
         p0 = (d / "Pistas.md").read_text(encoding="utf-8") if (d / "Pistas.md").exists() else ""; dl = Path.home() / "Downloads"; antes = {f.name for f in dl.iterdir()} if dl.is_dir() else set(); t0 = datetime.datetime.now().timestamp(); listo = True
         m = os.environ.get("ARBOL_MODELO") or lee(APP / "config.json", {}).get("modelo")
-        subprocess.run([claude(), "Sigue al pie de la letra las instrucciones del fichero navegar.md de esta carpeta. Esta sesión es interactiva: el administrador está delante, pregúntale lo que haga falta decidir y espera su respuesta. Empieza diciéndole tu plan. Cuando termines, dile al administrador que, si está conforme, escriba /exit para cerrar la sesión (así se recogen las descargas). " + foco(d), "--chrome", *(["--model", m] if m else []), "--permission-mode", "acceptEdits", "--allowedTools"] + "Read,Write,Edit,Glob,Grep,mcp__claude-in-chrome__tabs_context_mcp,mcp__claude-in-chrome__tabs_create_mcp,mcp__claude-in-chrome__tabs_close_mcp,mcp__claude-in-chrome__navigate,mcp__claude-in-chrome__get_page_text,mcp__claude-in-chrome__read_page,mcp__claude-in-chrome__find,mcp__claude-in-chrome__computer,mcp__claude-in-chrome__form_input".split(","), cwd=d)
+        objs = objetivos(d) or [None]
+        for k, o in enumerate(objs, 1):
+            if k > 1:
+                if input(f"\nObjetivo {k} de {len(objs)}: {o}\nPulsa Enter para empezarlo, o escribe n para terminar: ").strip().lower() in ("n", "no"): break
+                p0 = (d / "Pistas.md").read_text(encoding="utf-8") if (d / "Pistas.md").exists() else ""; antes = {f.name for f in dl.iterdir()} if dl.is_dir() else set(); t0 = datetime.datetime.now().timestamp()
+            dime(f"Objetivo {k} de {len(objs)}: {o}" if o else "Plan general")
+            subprocess.run([claude(), "Sigue al pie de la letra las instrucciones del fichero navegar.md de esta carpeta. Esta sesión es interactiva: el administrador está delante, pregúntale lo que haga falta decidir y espera su respuesta. Empieza diciéndole tu plan. Cuando termines, dile al administrador que, si está conforme, escriba /exit para cerrar la sesión (así se recogen las descargas). " + (foco_uno(o, k, len(objs)) if o else foco(d)), "--chrome", *(["--model", m] if m else []), "--permission-mode", "acceptEdits", "--allowedTools"] + "Read,Write,Edit,Glob,Grep,mcp__claude-in-chrome__tabs_context_mcp,mcp__claude-in-chrome__tabs_create_mcp,mcp__claude-in-chrome__tabs_close_mcp,mcp__claude-in-chrome__navigate,mcp__claude-in-chrome__get_page_text,mcp__claude-in-chrome__read_page,mcp__claude-in-chrome__find,mcp__claude-in-chrome__computer,mcp__claude-in-chrome__form_input".split(","), cwd=d)
+            dime(f"Objetivo {k} terminado.")
+            try: recoge_descargas(d, antes, t0, p0)
+            except BaseException as e: dime("No pude recoger las descargas:", e)
+            antes = {f.name for f in dl.iterdir()} if dl.is_dir() else set()
         dime("Sesión terminada.")
     finally:   # también si se cierra la ventana
         if listo:
