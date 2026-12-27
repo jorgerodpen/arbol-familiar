@@ -1367,7 +1367,8 @@ document.addEventListener('click',async e=>{
     if(act==='zin')return S.lmap&&S.view==='lugares'?S.lmap.zoomIn():zoomAt(1.25,innerWidth/2,innerHeight/2);
     if(act==='pruebas'){S.pruebas=!S.pruebas;return render()}
     if(act==='era'){S.era=!S.era;return render()}
-    if(act==='mas'){const m=$('#mas'),ar=S.view==='arbol'&&S.root;m.innerHTML=`<button data-view="prog">Progreso</button>${ar?`<button data-act="pruebas">${S.pruebas?ic('checkmark-outline')+' ':''}Resaltar lo que falta por demostrar</button><button data-act="era">${S.era?ic('checkmark-outline')+' ':''}Escala de años en el árbol</button>`:''}`;m.style.display=m.style.display==='flex'?'none':'flex';return}
+    if(act==='guia'){window.open('https://github.com/jorgerodpen/arbol-familiar/blob/main/ia/app/INSTALAR.md','_blank','noopener');return}
+    if(act==='mas'){const m=$('#mas'),ar=S.view==='arbol'&&S.root;m.innerHTML=`<button data-view="prog">Progreso</button><button data-act="guia">Hacer la pasada desde mi ordenador</button>${ar?`<button data-act="pruebas">${S.pruebas?ic('checkmark-outline')+' ':''}Resaltar lo que falta por demostrar</button><button data-act="era">${S.era?ic('checkmark-outline')+' ':''}Escala de años en el árbol</button>`:''}`;m.style.display=m.style.display==='flex'?'none':'flex';return}
     if(act==='zout')return S.lmap&&S.view==='lugares'?S.lmap.zoomOut():zoomAt(.8,innerWidth/2,innerHeight/2);
     if(act==='exportar'){const u=URL.createObjectURL(new Blob([exportText()],{type:'text/plain'})),l=document.createElement('a');l.href=u;l.download='arbol.ged';l.click();return}
     if(act==='raiz'){setRoot(S.sel);S.view='arbol';return render()}
