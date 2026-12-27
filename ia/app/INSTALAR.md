@@ -33,6 +33,13 @@ Busca sola la carpeta de Drive. Si no la encuentra, te deja elegirla. Tiene que 
 - Solo puede haber **una pasada a la vez**. Si alguien más la está haciendo, te lo dice y no empieza.
 - Para transcribir solo un documento: `python arbol.py doc NOMBRE-DEL-ARCHIVO.jpg`
 
+## Paso 7 (opcional, solo Mac). Lanzarla desde los botones de la web
+1. Guarda también este fichero en la misma carpeta: https://raw.githubusercontent.com/jorgerodpen/arbol-familiar/main/ia/app/instalar-mac.sh
+2. En la terminal, dentro de la carpeta: `bash instalar-mac.sh`. Crea una pequeña aplicación «Arbol familiar» en tu carpeta Aplicaciones.
+3. En la web, en **Más → Hacer la pasada en este ordenador** (o, en un documento sin leer, **Transcribirlo ahora en este ordenador**). El navegador pregunta si abrir «Arbol familiar»: acepta, y se abre la terminal con la pasada.
+4. La primera vez, macOS puede pedir permiso a la aplicación para controlar Terminal: acepta.
+En Windows este paso todavía no existe: usa el paso 6.
+
 ## Si algo falla
 - «No encuentro el comando claude»: repite el paso 2 y abre una terminal nueva.
 - «Esa carpeta no tiene arbol.ged»: la carpeta no se ha sincronizado todavía (paso 1.3).
