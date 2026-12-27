@@ -20,7 +20,12 @@ def lee(f, d):
     try: return json.load(open(f, encoding="utf-8"))
     except Exception: return d
 TIPOS = (".pdf", ".jpg", ".jpeg", ".png", ".tif", ".tiff")
-def dime(*a): print(*a, flush=True)
+def dime(*a):
+    try: print(*a, flush=True)
+    except Exception: pass   # ventana cerrada: seguimos sin imprimir
+import signal
+for _s in ("SIGHUP", "SIGTERM"):   # si se cierra la ventana, se limpia igualmente (candado, descargas)
+    if hasattr(signal, _s): signal.signal(getattr(signal, _s), lambda *a: sys.exit(1))
 
 # ---------- carpeta de datos (Drive para escritorio) ----------
 def candidatas():
@@ -198,19 +203,21 @@ def cmd_chrome():
     if not n: sys.exit("No hay fuentes pendientes de revisar con Chrome.")
     dime(f"Hay {n} fuente(s) pendientes. La sesión revisará unas 6, por orden de prioridad. Es interactiva: la IA te preguntará lo que necesite y NO inicia sesión por ti. Necesitas Chrome con la extensión de Claude, y estar delante.")
     if input("¿Empezar? (s/n) ").strip().lower() not in ("s", "si", "sí"): sys.exit("No se ha hecho nada.")
-    cand = candado(d, f"{getpass.getuser()} en {platform.node()}", "sesión con Chrome")
+    cand = candado(d, f"{getpass.getuser()} en {platform.node()}", "sesión con Chrome"); listo = False
     try:
         fresca(d, "navegar.md")
         if not (d / "navegar.md").exists(): sys.exit("Falta navegar.md")
         for x in ("chrome-bloqueos.json", "chrome-bloqueos.txt"):
             try: (d / x).unlink()
             except OSError: pass
-        dl = Path.home() / "Downloads"; antes = {f.name for f in dl.iterdir()} if dl.is_dir() else set(); t0 = datetime.datetime.now().timestamp()
+        dl = Path.home() / "Downloads"; antes = {f.name for f in dl.iterdir()} if dl.is_dir() else set(); t0 = datetime.datetime.now().timestamp(); listo = True
         m = os.environ.get("ARBOL_MODELO") or lee(APP / "config.json", {}).get("modelo")
-        subprocess.run([claude(), "Sigue al pie de la letra las instrucciones del fichero navegar.md de esta carpeta. Esta sesión es interactiva: el administrador está delante, pregúntale lo que haga falta decidir y espera su respuesta. Empieza diciéndole tu plan. " + FOCO, "--chrome", *(["--model", m] if m else []), "--permission-mode", "acceptEdits", "--allowedTools"] + "Read,Write,Edit,Glob,Grep,mcp__claude-in-chrome__tabs_context_mcp,mcp__claude-in-chrome__tabs_create_mcp,mcp__claude-in-chrome__tabs_close_mcp,mcp__claude-in-chrome__navigate,mcp__claude-in-chrome__get_page_text,mcp__claude-in-chrome__read_page,mcp__claude-in-chrome__find,mcp__claude-in-chrome__computer,mcp__claude-in-chrome__form_input".split(","), cwd=d)
-        recoge_descargas(d, antes, t0); sub("unir.py", d); sub("recortar.py", d)
+        subprocess.run([claude(), "Sigue al pie de la letra las instrucciones del fichero navegar.md de esta carpeta. Esta sesión es interactiva: el administrador está delante, pregúntale lo que haga falta decidir y espera su respuesta. Empieza diciéndole tu plan. Cuando termines, dile al administrador que, si está conforme, escriba /exit para cerrar la sesión (así se recogen las descargas). " + FOCO, "--chrome", *(["--model", m] if m else []), "--permission-mode", "acceptEdits", "--allowedTools"] + "Read,Write,Edit,Glob,Grep,mcp__claude-in-chrome__tabs_context_mcp,mcp__claude-in-chrome__tabs_create_mcp,mcp__claude-in-chrome__tabs_close_mcp,mcp__claude-in-chrome__navigate,mcp__claude-in-chrome__get_page_text,mcp__claude-in-chrome__read_page,mcp__claude-in-chrome__find,mcp__claude-in-chrome__computer,mcp__claude-in-chrome__form_input".split(","), cwd=d)
         dime("Sesión terminada.")
-    finally:
+    finally:   # también si se cierra la ventana
+        if listo:
+            try: recoge_descargas(d, antes, t0); sub("unir.py", d); sub("recortar.py", d)
+            except BaseException as e: dime("No pude recoger las descargas:", e)
         try: cand.unlink()
         except Exception: pass
 
