@@ -156,6 +156,7 @@ def cmd_pasada(solo=None):
         fresca(d, "procesar.md")
         if not (d / "procesar.md").exists(): sys.exit("Falta procesar.md")
         sub("recortar.py", d)
+        sub("comprobar.py", d)   # los avisos de ahora, para que la IA los vea al empezar (no los de la pasada anterior)
         if solo:
             lt = [NFC(solo)]; hechos = {NFC(x) for x in lee(d / "procesados.json", [])}
             if not (d / "Documentos" / solo).is_file(): sys.exit("No existe ese documento en la carpeta.")
