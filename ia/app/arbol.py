@@ -19,6 +19,7 @@ HOY = datetime.date.today().isoformat()
 def lee(f, d):
     try: return json.load(open(f, encoding="utf-8"))
     except Exception: return d
+TIPOS = (".pdf", ".jpg", ".jpeg", ".png", ".tif", ".tiff")
 def dime(*a): print(*a, flush=True)
 
 # ---------- carpeta de datos (Drive para escritorio) ----------
@@ -95,13 +96,14 @@ def lote(d, maximo):
         except Exception: m = 0
         return (0 if fam else 1, m)
     return sorted((n for n in docs if n not in hechos and n not in espera), key=prio)[:maximo], hechos
-def ampliar(d, lt, hechos):
+def ampliar(d, lt, hechos, solo=False):
     import fitz
     sal = APP / "ampliadas"; sal.mkdir(exist_ok=True); vivos = set(); ix = []
     for n in sorted(os.listdir(d / "Documentos")):
         if n.endswith(".md") or n.startswith("."): continue
         nn = NFC(n); f = d / "Documentos" / n; seg = sal / hashlib.md5(nn.encode()).hexdigest()[:10]; vivos.add(seg.name); ix.append(f"{nn}\t{seg.name}")
-        if nn not in hechos and nn not in lt: continue
+        if f.suffix.lower() not in TIPOS: continue   # páginas web guardadas como texto, etc.: no hay imagen que ampliar
+        if (nn not in hechos or solo) and nn not in lt: continue
         firma = f"{f.stat().st_size}-{int(f.stat().st_mtime)}-{nn}"
         try:
             if (seg / "LEEME.txt").read_text(encoding="utf-8").splitlines()[0] == firma: continue
@@ -153,7 +155,7 @@ def cmd_pasada(solo=None):
             lt = [NFC(solo)]; hechos = {NFC(x) for x in lee(d / "procesados.json", [])}
             if not (d / "Documentos" / solo).is_file(): sys.exit("No existe ese documento en la carpeta.")
         else: lt, hechos = lote(d, int(os.environ.get("LOTE_MAX") or 8))
-        sal = ampliar(d, set(lt), hechos)
+        sal = ampliar(d, set(lt), hechos, bool(solo))
         dime("Lote:", len(lt), "documentos")
         extra = (f" LOTE de esta pasada para el caso A (máximo {len(lt)}): {'; '.join(lt)}. Los demás documentos nuevos quedan para otra pasada y NO los toques." if lt else " Caso A: esta pasada no hay documentos nuevos que transcribir.")
         if solo: extra += " En esta llamada SOLO haces el caso A con ese documento (transcripción, personas, propuestas e historias de ese documento) y nada más."
@@ -168,7 +170,6 @@ def cmd_pasada(solo=None):
         except Exception: pass
 
 FOCO = "FOCO DE ESTA SESIÓN: las dos ramas por igual (50/50). Reparte el presupuesto a partes iguales entre la rama paterna y la materna de la persona raíz y busca documentos oficiales (bautismos, matrimonios, defunciones, padrones, expedientes, prensa) que aporten NUEVAS GENERACIONES: los padres y abuelos de los antepasados fallecidos que aún no los tienen en el árbol, empezando por los más cercanos. No busques nada sobre personas vivas. Empieza por la rama que lleve más tiempo sin búsquedas. Las reglas de siempre siguen en vigor (solo fallecidos, solo documentos oficiales, nada de árboles ajenos como prueba)."
-TIPOS = (".pdf", ".jpg", ".jpeg", ".png", ".tif", ".tiff")
 def recoge_descargas(d, antes, t0):  # lo que la IA descargó con Chrome pasa de Descargas a Documentos (solo PDF/imagen, ≤25 MB, nombres sencillos, nada idéntico a lo que ya hay)
     dl = Path.home() / "Downloads"; ok = []
     for f in sorted(dl.iterdir()) if dl.is_dir() else []:
