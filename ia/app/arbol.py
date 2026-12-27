@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # /// script
 # requires-python = ">=3.10"
-# dependencies = ["pymupdf"]
+# dependencies = ["pymupdf==1.26.4"]
 # ///
 """Árbol familiar: la IA de análisis en este ordenador (Mac o Windows).
 Uso:  uv run arbol.py config            busca y enlaza la carpeta de Drive (una sola vez)
