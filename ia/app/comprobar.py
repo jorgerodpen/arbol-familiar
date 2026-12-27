@@ -108,9 +108,30 @@ for i, b in ind.items():
     for w in re.findall(r"[^\s/]{4,}", m.group(1) if m else ""): _ap.setdefault(_plano(w).rstrip("s"), set()).add(w)
 for k, v in _ap.items():
     if len(v) > 1: A("apellidos", f"El apellido está escrito de dos formas en el árbol: {' / '.join(sorted(v))}. Decide cuál es la correcta (los documentos oficiales dicen cuál).")
-# 7d. avisos que la familia o la IA ya han revisado y no hay que arreglar (avisos-ignorados.json: lista de textos)
+# 7d. avisos ya revisados (avisos-ignorados.json): lista de textos sueltos (siempre ignorados) o de {"texto","desde":"AAAA-MM-DD","motivo"}.
+# Un aviso ignorado con fecha VUELVE A SALIR si, después de esa fecha, hay un documento nuevo o cambiado que mencione a alguna de las personas del aviso.
+import datetime as _dt
 _ign = [s for s in lee("avisos-ignorados.json", []) if s]
-av = [a for a in av if not any(s in a["msg"] for s in _ign)]
+def _nuevo_desde(desde, ids):
+    try: t0 = _dt.datetime.fromisoformat(desde).timestamp()
+    except Exception: return False
+    for n in docs:
+        if n.endswith(".md"):
+            p = os.path.join("Documentos", n)
+            try:
+                if os.path.getmtime(p) > t0 and any(i in open(p, encoding="utf-8").read() for i in ids): return True
+            except OSError: pass
+    return False
+def _ignorado(a):
+    for s in _ign:
+        t = s if isinstance(s, str) else str(s.get("texto", ""))
+        if not t or t not in a["msg"]: continue
+        ids = set(re.findall(r"\b(I\d+|Im[a-z0-9]{9,11})\b", a["msg"]))
+        if isinstance(s, dict) and s.get("desde") and ids and _nuevo_desde(s["desde"], ids):
+            a["msg"] += f" (Se había ignorado el {s['desde']}, pero hay información nueva: {str(s.get('motivo', ''))[:120]})"; return False
+        return True
+    return False
+av = [a for a in av if not _ignorado(a)]
 # sin repetidos y a fichero
 vistos, out = set(), []
 for a in av:
