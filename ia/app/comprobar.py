@@ -89,7 +89,7 @@ import unicodedata as _u
 _plano = lambda s: "".join(ch for ch in _u.normalize("NFD", s.lower()) if _u.category(ch) != "Mn")
 # 7a. documento que dice «coincide» con una persona pero no está vinculado a ella (y no hay ya una propuesta VINCULAR pendiente)
 _vinc = {NFC(k): set(v) for k, v in lee("vinculos.json", {}).items()}
-_pend = [p for p in lee("propuestas.json", []) if p.get("campo") == "VINCULAR"]
+_pend = [p for p in lee("propuestas.json", []) + lee("rechazadas.json", []) if p.get("campo") == "VINCULAR"]   # pendientes o ya rechazadas por la familia: no se vuelve a avisar
 for n in sorted(docs):
     if not n.endswith(".md"): continue
     try: t = open(os.path.join("Documentos", n), encoding="utf-8").read()
