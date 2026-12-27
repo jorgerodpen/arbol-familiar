@@ -428,13 +428,13 @@ function dupInfo(a,b){
   return sc>=5?{sc,why}:null;
 }
 const pairKey=(a,b)=>[a,b].sort().join('|');
-function dupCandidates0(){
+function dupCandidates(){
   const g={},o=[],no=new Set(S.rv?.nodup||[]);
   for(const id in S.indi)(g[fold(split(id)[0]).split(/\s+/)[0]||'']??=[]).push(id);
   for(const l of Object.values(g))for(let i=0;i<l.length;i++)for(let j=i+1;j<l.length;j++){
     if(no.has(pairKey(l[i],l[j])))continue;const r=dupInfo(l[i],l[j]);if(r)o.push([l[i],l[j],r.sc,r.why]);
   }
-  return o.sort((x,y)=>y[2]-x[2]);
+  return o.filter(x=>enRama([x[0],x[1]])).sort((x,y)=>y[2]-x[2]);
 }
 /* estimación orientativa de nacimiento y defunción según la edad de padres e hijos (no se guarda en el árbol) */
 function estimar(id){
@@ -469,9 +469,9 @@ function estimar(id){
 /* avisos de coherencia: fechas que no pueden ser a la vez */
 /* documentos con el mismo contenido y distinto nombre (los detecta el lanzador con un hash) */
 /* lo que ha encontrado la comprobación automática tras la pasada de la IA (comprobacion.json) */
-function chkAvisos0(){const ok=new Set(S.rv?.ok||[]);return(S.chk||[]).filter(a=>!ok.has('chk|'+a.msg))}
-function dupDocs0(){const ok=new Set(S.rv?.ok||[]);return(S.dupd||[]).filter(g=>g.filter(n=>S.D.some(d=>d.name===n)).length>1&&!ok.has('dupdoc|'+g.join('|')))}
-function avisos0(){
+function chkAvisos(){if(S.rama)return[];const ok=new Set(S.rv?.ok||[]);return(S.chk||[]).filter(a=>!ok.has('chk|'+a.msg))}
+function dupDocs(){const ok=new Set(S.rv?.ok||[]);return(S.dupd||[]).filter(g=>enRama(g.flatMap(n=>{const d=S.D.find(x=>x.name===n);return d?pids(d):[]}))).filter(g=>g.filter(n=>S.D.some(d=>d.name===n)).length>1&&!ok.has('dupdoc|'+g.join('|')))}
+function avisos(){
   const out=[],ok=new Set(S.rv?.ok||[]),R=(id,t)=>yrange(get(S.indi[id],t)||'');
   const add=(tipo,ids,msg)=>{const k=tipo+'|'+ids.join(',');if(!ok.has(k))out.push({k,ids,msg})};
   for(const id in S.indi){
@@ -494,7 +494,7 @@ function avisos0(){
   /* nuevo matrimonio antes de morir el cónyuge anterior */
   for(const id in S.indi){const fs=fams(id).map(f=>({f,y:yrange(get(f,'MARR.DATE')||''),sp:ptr(get(f,'HUSB'))===id?ptr(get(f,'WIFE')):ptr(get(f,'HUSB'))})).filter(x=>x.y&&x.sp&&S.indi[x.sp]).sort((x,y)=>x.y[0]-y.y[0]);
     for(let i=1;i<fs.length;i++){const prev=R(fs[i-1].sp,'DEAT.DATE');if(prev&&fs[i].y[1]<prev[0]&&fs[i].y[0]<fs[i].y[1]+1)add('remarriage',[id,fs[i-1].sp],`${nm(id)} se casa de nuevo (${fs[i].y[0]}) antes de morir su cónyuge anterior, ${nm(fs[i-1].sp)} (${prev[0]}).`)}}
-  return out;
+  return out.filter(a=>enRama(a.ids));
 }
 /* cuánto falta: por generación de antepasados de la persona raíz */
 function progreso(){
@@ -507,12 +507,12 @@ function progreso(){
     sinDoc:L.filter(i=>!doc(i)),sinPadres:L.filter(i=>par(i).length<2)}));
 }
 /* ramas que no se conectan con la persona raíz */
-function loose0(){
+function loose(){
   const seen=new Set(),out=[];
   const comp=s=>{const c=[],q=[s];seen.add(s);while(q.length){const x=q.pop();c.push(x);for(const y of[...par(x),...spouses(x),...children(x)])if(!seen.has(y)){seen.add(y);q.push(y)}}return c};
   if(S.indi[S.root])comp(S.root);
   for(const id in S.indi)if(!seen.has(id)){const c=comp(id);c.sort((a,b)=>(yr(get(S.indi[a],'BIRT.DATE'))||9999)-(yr(get(S.indi[b],'BIRT.DATE'))||9999));out.push(c)}
-  return out;
+  return out.filter(c=>enRama(c));
 }
 
 /* ---------- modelo ---------- */
@@ -1052,7 +1052,7 @@ function vHuecos(){
 }
 const idc=x=>/^[fi]\d+$/.test(x.id||'')?` <span class="sub" style="font-size:12px;margin:0">${esc(x.id)}</span>`:'';
 /* con el filtro de rama, los avisos también se limitan a esa rama (los de la IA no llevan personas: solo salen en «Ambas ramas») */
-const dupCandidates=()=>dupCandidates0().filter(x=>enRama([x[0],x[1]])),loose=()=>loose0().filter(c=>enRama(c)),avisos=()=>avisos0().filter(a=>enRama(a.ids)),chkAvisos=()=>S.rama?[]:chkAvisos0(),dupDocs=()=>dupDocs0().filter(g=>enRama(g.flatMap(n=>{const d=S.D.find(x=>x.name===n);return d?pids(d):[]}))),notasDup=()=>(S.rv?.notas||[]).filter(n=>enRama(n.par));
+const notasDup=()=>(S.rv?.notas||[]).filter(n=>enRama(n.par));
 const ETQ={'BIRT.DATE':'Fecha de nacimiento','BIRT.PLAC':'Lugar de nacimiento','DEAT.DATE':'Fecha de defunción','DEAT.PLAC':'Lugar de defunción',NAME:'Nombre',NOTE:'Nota'};
 const RTV=['prop','ind','fuentes','avisos'];
 const revHead=()=>{const c=S.cnt||{},T=[['prop','Propuestas'],['ind','Indicios'],['fuentes','Fuentes'],['avisos','Avisos']];
