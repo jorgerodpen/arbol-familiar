@@ -1,0 +1,14 @@
+# Windows (SIN PROBAR): instala la IA de análisis del árbol familiar. En PowerShell:
+#   irm https://raw.githubusercontent.com/jorgerodpen/arbol-familiar/main/ia/app/instalar.ps1 | iex
+$base = "https://raw.githubusercontent.com/jorgerodpen/arbol-familiar/main/ia/app"
+$dir = "$env:USERPROFILE\.arbol-familiar-ia"; New-Item -ItemType Directory -Force $dir | Out-Null
+if (-not (Get-Command claude -ErrorAction SilentlyContinue)) { Write-Host "Falta Claude Code: instálalo y abre «claude» una vez para iniciar sesión (paso 2 de la guía). Luego repite este comando."; return }
+if (-not (Get-Command uv -ErrorAction SilentlyContinue)) { irm https://astral.sh/uv/install.ps1 | iex; $env:Path += ";$env:USERPROFILE\.local\bin" }
+foreach ($f in "arbol.py","comprobar.py","recortar.py") { Invoke-WebRequest "$base/$f" -OutFile "$dir\$f" }
+$uv = (Get-Command uv).Source
+$k = "HKCU:\Software\Classes\arbolfamiliar"
+New-Item -Force $k | Out-Null; Set-ItemProperty $k "(default)" "URL:Arbol familiar"; Set-ItemProperty $k "URL Protocol" ""
+New-Item -Force "$k\shell\open\command" | Out-Null
+Set-ItemProperty "$k\shell\open\command" "(default)" "cmd /k `"`"$uv`" run `"$dir\arbol.py`" url `"%1`"`""
+& $uv run "$dir\arbol.py" config
+Write-Host "Listo. Ya puedes usar los botones de la web (Más → Lanzar la IA de análisis)."

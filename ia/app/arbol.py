@@ -33,7 +33,16 @@ def valida(p): return (Path(p) / "arbol.ged").is_file()
 def carpeta():
     c = lee(APP / "config.json", {}).get("carpeta")
     if c and valida(c): return Path(c)
-    sys.exit("Todavía no está enlazada la carpeta. Ejecuta primero:  uv run arbol.py config")
+    cmd_config(); return carpeta()   # primera vez: se busca y enlaza sola
+def actualiza():  # baja la versión nueva de sus propios ficheros y se relanza si cambió
+    if os.environ.get("ARBOL_SIN_ACTUALIZAR"): return
+    aqui = Path(__file__).resolve().parent; cambio = False
+    for n in ("arbol.py", "comprobar.py", "recortar.py"):
+        try:
+            with urllib.request.urlopen(RAW + "app/" + n, timeout=20) as r: t = r.read()
+            if len(t) > 1000 and t != (aqui / n).read_bytes(): (aqui / n).write_bytes(t); cambio = cambio or n == "arbol.py"
+        except Exception: pass
+    if cambio: os.environ["ARBOL_SIN_ACTUALIZAR"] = "1"; os.execv(sys.executable, [sys.executable, *sys.argv])
 def cmd_config():
     for p in candidatas():
         if valida(p):
@@ -166,4 +175,5 @@ def cmd_url(u):
 
 if __name__ == "__main__":
     a = sys.argv[1:] or ["ayuda"]
+    if a[0] != "ayuda": actualiza()
     {"config": cmd_config, "analizar": cmd_pasada, "pasada": cmd_pasada}.get(a[0], lambda: cmd_url(a[1]) if a[0] == "url" and len(a) > 1 else cmd_pasada(a[1]) if a[0] == "doc" and len(a) > 1 else dime(__doc__))()
