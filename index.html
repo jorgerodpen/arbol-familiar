@@ -537,6 +537,8 @@ const children=id=>fams(id).flatMap(f=>kids(f,'CHIL').map(k=>ptr(k.val))).filter
 const MES={JAN:'ene',FEB:'feb',MAR:'mar',APR:'abr',MAY:'may',JUN:'jun',JUL:'jul',AUG:'ago',SEP:'sep',OCT:'oct',NOV:'nov',DEC:'dic'},MK=Object.keys(MES);
 const fd=d=>d.replace(/\b(ABT|EST|CAL)\b/g,'h.').replace(/\bBEF\b/g,'antes de').replace(/\bAFT\b/g,'después de').replace(/\bBET\b/g,'entre').replace(/\bAND\b/g,'y').replace(/\b[A-Z]{3}\b/g,m=>MES[m]||m);
 const yr=d=>d.match(/\d{4}/)?.[0]||'';
+/* fechas escritas como 1931-08-22 o 1931-08 se pasan a la forma del árbol (22 AUG 1931) para que ordenen y se vean igual */
+const gf=d=>{const m=/^(\d{4})-(\d{2})(?:-(\d{2}))?$/.exec(String(d||'').trim());return m&&MK[+m[2]-1]?(m[3]?+m[3]+' ':'')+MK[+m[2]-1]+' '+m[1]:d};
 const dkey=d=>{const y=+yr(d||'');if(!y)return 0;const m=MK.indexOf((d.match(/\b[A-Z]{3}\b/g)||[]).find(x=>MES[x])||'')+1,dd=+(d.match(/\b(\d{1,2})\s+[A-Z]{3}\b/)?.[1]||0);return y*10000+m*100+dd};
 const toIso=d=>{const y=yr(d||'');const m=MK.indexOf((String(d).match(/\b[A-Z]{3}\b/g)||[]).find(x=>MES[x])||'')+1,dd=+(String(d).match(/\b(\d{1,2})\s+[A-Z]{3}\b/)?.[1]||0);return y&&m&&dd?`${y}-${String(m).padStart(2,'0')}-${String(dd).padStart(2,'0')}`:''};
 const fromIso=v=>{const m=v.match(/^(\d{4})-(\d\d)-(\d\d)$/);return m?`${+m[3]} ${MK[+m[2]-1]} ${m[1]}`:''};
@@ -695,14 +697,14 @@ async function openDrive2(){
 async function scan(){
   S.D=[];S.hist={};
   const D=await dirOf(['Documentos']),H=await dirOf(['Historias']);
-  const[V,names,hn,prop,dd]=await Promise.all([readJson('vinculos.json',{}),list(D),list(H),readJson('propuestas.json',[]),readJson('docdatos.json',{})]);S.dd=dd;
+  const[V,names,hn,prop,dd]=await Promise.all([readJson('vinculos.json',{}),list(D),list(H),readJson('propuestas.json',[]),readJson('docdatos.json',{})]);for(const k in dd)if(dd[k]&&dd[k].fecha)dd[k].fecha=gf(dd[k].fecha);S.dd=dd;
   const has=new Set(names);
   S.D=await Promise.all(names.filter(n=>!n.endsWith('.md')).map(async n=>{
     const sc=has.has(n+'.md')?await readFile(D,n+'.md'):null,t=sc?(await sc.text()).match(/^# (.+)/):null;
     const mm=D._m?.get(n)||{};return{name:n,ids:V[n]||[],title:t?t[1]:'',who:mm.who||'',fecha:mm.fecha||''};
   }));
   trCaducados();
-  await Promise.all(hn.map(async f=>{try{S.hist[f.replace(/\.json$/,'')]=JSON.parse(await(await readFile(H,f)).text())}catch{}}));
+  await Promise.all(hn.map(async f=>{try{S.hist[f.replace(/\.json$/,'')]=JSON.parse(await(await readFile(H,f)).text()).map(h=>({...h,fecha:gf(h.fecha)}))}catch{}}));
   const yaTiene=p=>p.campo==='PARIENTE'&&!p.existente&&/^(padre|madre)$/.test(p.relacion)&&S.indi[p.persona]&&famc(p.persona)&&ptr(get(famc(p.persona),p.relacion==='madre'?'WIFE':'HUSB'));
   S.propSeen=new Set(prop.map(pk));S.prop=prop.filter(p=>!yaTiene(p));S.rech=await readJson('rechazadas.json',[]);S.rv=await readJson('revisado.json',{nodup:[],ok:[]});S.chk=await readJson('comprobacion.json',[]);S.ind=await readJson('indicios.json',[]);S.fte=await readJson('fuentes.json',[]);S.dupd=await readJson('duplicados.json',[]);S.acep=await readJson('aceptadas.json',[]);S.scanT=Date.now();
 }

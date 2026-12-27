@@ -75,6 +75,7 @@ Pasos del caso A:
 ```
 {"fecha":"1659","lugar":"Montreal","titulo":"Título breve","texto":"Dos o tres frases contando lo que revela el documento.","fuentes":["acta.pdf"]}
 ```
+   **Fechas de las historias:** siempre «22 AUG 1931» (día, mes en tres letras inglesas, año), «AUG 1931» o «1931»; para un periodo, «1959-1966». Nunca «1931-08-22» ni meses en español. **No inventes el día ni el mes**: si el documento solo da el año, escribe solo el año; si la historia cuenta una noticia de prensa, la fecha es la del periódico, no la de otro día cualquiera (por ejemplo, «1 JAN» solo si el documento dice de verdad el 1 de enero).
    `fuentes` son nombres de archivos de `Documentos/`. Conserva las historias existentes y añade las nuevas.
 6. Añade cada documento revisado a `procesados.json`.
 

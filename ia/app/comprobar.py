@@ -70,6 +70,12 @@ for f in glob.glob("Historias/*.json"):
             if i not in ind: A("historias", f"La historia «{h.get('titulo','')[:50]}» nombra a una persona que no existe ({i}).")
         for a in h.get("fuentes", []):
             if NFC(a) not in docs: A("historias", f"La historia «{h.get('titulo','')[:50]}» cita un documento que no existe: {a}")
+FECHA_OK = re.compile(r"^((ABT|EST|CAL|BEF|AFT) )?((\d{1,2} )?(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC) )?\d{4}$|^BET .+ AND .+$|^\d{4}-\d{4}$")
+for f in glob.glob("Historias/*.json"):
+    for h in lee(f, []):
+        d = str(h.get("fecha", "")).strip()
+        if not d or d.startswith(("1 JAN ", "1 ENE ")) or not (FECHA_OK.match(d) or re.fullmatch(r"\d{4}-\d{2}(-\d{2})?", d)):
+            A("historias", f"La historia «{h.get('titulo','')[:50]}» tiene una fecha rara («{d}»): usa «22 AUG 1931», «AUG 1931» o «1931», y no inventes el día ni el mes si el documento no lo dice.")
 for x in lee("indicios.json", []):
     for i in x.get("personas", []):
         if i not in ind: A("indicios", f"El indicio «{x.get('titulo','')[:50]}» nombra a una persona que no existe ({i}).")
