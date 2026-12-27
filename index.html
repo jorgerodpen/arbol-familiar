@@ -739,17 +739,10 @@ function ramas(){if(RM)return RM;
   const P=down(anc(f,new Set)),M=down(anc(m,new Set));/* antepasados de cada progenitor y todos sus descendientes; lo común (la raíz y sus hermanos) no es de ninguna */
   return RM={pat:new Set([...P].filter(x=>!M.has(x))),mat:new Set([...M].filter(x=>!P.has(x)))}}
 const enRama=ids=>!S.rama||(ids||[]).some(i=>ramas()[S.rama].has(i));
-/* ---------- transcribir con la IA de cada uno: enlace temporal al documento + pegar la transcripción ---------- */
-const viva=id=>{const n=S.indi[id];if(!n||kid(n,'DEAT'))return false;const y=x=>+yr(get(S.indi[x],'BIRT.DATE'))||0,b=y(id);return !((b&&b<1925)||children(id).some(c=>y(c)&&y(c)<1925))};
-const TRPROMPT=u=>['Transcribe el documento de este enlace para una familia (acta, carta, padrón, recorte de prensa…). Si no puedes abrir el enlace, dímelo y te adjunto el archivo.','Enlace: '+u,'','Responde SOLO con un archivo Markdown con este formato:','# Título corto del documento','## Descripción','Qué es, fecha, lugar y quién aparece, en 2-4 frases.','## Transcripción','El texto literal, respetando la ortografía antigua. Pon [?] en lo dudoso y [ilegible] si no se lee. Separa las páginas con «**Página N**». Si el documento es muy largo, transcribe solo las páginas donde aparecen personas y dilo.','','Reglas: no inventes nada ni completes lo que falta; copia los nombres tal como están escritos.'].join('\n');
-async function trRevoca(ids){const L=await readJson('enlaces.json',[]),quedan=[];
-  for(const x of L){if(!ids.includes(x.id)&&x.hasta>Date.now()){quedan.push(x);continue}
-    try{const P=(await(await g(`${API}/${x.id}/permissions?fields=permissions(id,type)`)).json()).permissions||[];for(const p of P)if(p.type==='anyone')await g(`${API}/${x.id}/permissions/${p.id}`,{method:'DELETE'})}catch(e){if(!/404/.test(e.message)){quedan.push(x)}}}
-  await writeFile(S.dir,'enlaces.json',JSON.stringify(quedan,null,1))}
-const trCaducados=()=>S.dir&&!S.sample?trRevoca([]).catch(()=>{}):0;
-async function trEnlace(d){const id=(await(await dirOf(['Documentos'])).getFileHandle(d.name)).id;
-  await g(`${API}/${id}/permissions`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'anyone',role:'reader',allowFileDiscovery:false})});
-  const L=await readJson('enlaces.json',[]);L.push({name:d.name,id,hasta:Date.now()+864e5});await writeFile(S.dir,'enlaces.json',JSON.stringify(L,null,1));return id}
+/* ---------- transcribir con la IA de cada uno: se descarga el documento para adjuntarlo y se copia el texto; luego se pega la transcripción ---------- */
+const TRPROMPT=['Te adjunto un documento de una familia (acta, carta, padrón, recorte de prensa…). Transcríbelo.','','Responde SOLO con un archivo Markdown con este formato:','# Título corto del documento','## Descripción','Qué es, fecha, lugar y quién aparece, en 2-4 frases.','## Transcripción','El texto literal, respetando la ortografía antigua. Pon [?] en lo dudoso y [ilegible] si no se lee. Separa las páginas con «**Página N**». Si el documento es muy largo, transcribe solo las páginas donde aparecen personas y dilo.','','Reglas: no inventes nada ni completes lo que falta; copia los nombres tal como están escritos.'].join('\n');
+/* limpieza de enlaces públicos temporales de una versión anterior (se pueden quitar estas dos líneas en unos días) */
+async function trCaducados(){if(!S.dir||S.sample)return;try{const L=await readJson('enlaces.json',[]);if(!L.length)return;for(const x of L)try{const P=(await(await g(`${API}/${x.id}/permissions?fields=permissions(id,type)`)).json()).permissions||[];for(const p of P)if(p.type==='anyone')await g(`${API}/${x.id}/permissions/${p.id}`,{method:'DELETE'})}catch{}await writeFile(S.dir,'enlaces.json','[]')}catch{}}
 /* ---------- render general ---------- */
 const VIEWS={arbol:vArbol,docs:vDocs,lugares:vLugares,time:vTime,prog:vProg,fuentes:vHuecos,avisos:vHuecos,prop:vProp,ind:vInd};
 async function render(){
@@ -1330,7 +1323,7 @@ async function openDoc0(i,hl={}){
     <div style="display:flex;gap:6px;margin:6px 0 6px;flex-wrap:wrap"><input type="date" id="vdf" value="${toIso((S.dd[d.name]||{}).fecha)}" style="margin:0;width:150px"><input type="text" id="vdl" placeholder="Lugar (ej. Illa Pancha, Ribadeo)" value="${esc((S.dd[d.name]||{}).lugar||'')}" style="margin:0;flex:1;min-width:140px"></div>
     <button class="b" data-act="vdsave" style="margin:0 0 14px">Guardar comentario, fecha y lugar</button>
     <h2>${esc(title)}</h2>${nd?`<div class="dudn">${ic('warning-outline')} ${nd} ${nd===1?'lectura dudosa o ilegible':'lecturas dudosas o ilegibles'} (resaltadas)</div>`:''}`+
-    (body.trim()?secciones(body).map(x=>x.h?`<h3 class="sec">${esc(x.h)}</h3>`:`<p>${mark(x.p)}</p>`).join(''):`<p>La IA aún no ha leído este documento: lo hará en su próxima pasada, o puedes transcribirlo con tu IA.</p><button class="b o" data-act="trcopia">Transcribir con mi IA</button><textarea id="trresp" rows="5" placeholder="Pega aquí la transcripción que te dé la IA" style="width:100%;margin-top:8px"></textarea><button class="b" data-act="trguarda">Guardar la transcripción</button>`);
+    (body.trim()?secciones(body).map(x=>x.h?`<h3 class="sec">${esc(x.h)}</h3>`:`<p>${mark(x.p)}</p>`).join(''):`<p>La IA aún no ha leído este documento: lo hará en su próxima pasada, o puedes transcribirlo con tu IA (se descarga el archivo para que lo adjuntes).</p><button class="b o" data-act="trcopia">Transcribir con mi IA</button><textarea id="trresp" rows="5" placeholder="Pega aquí la transcripción que te dé la IA" style="width:100%;margin-top:8px"></textarea><button class="b" data-act="trguarda">Guardar la transcripción</button>`);
   $('#viewer').classList.add('on');
 }
 /* zoom del visor: rueda / pellizco / doble clic / botones; con zoom se arrastra para moverse */
@@ -1375,15 +1368,14 @@ document.addEventListener('click',async e=>{
     if(act==='zin')return S.lmap&&S.view==='lugares'?S.lmap.zoomIn():zoomAt(1.25,innerWidth/2,innerHeight/2);
     if(act==='pruebas'){S.pruebas=!S.pruebas;return render()}
     if(act==='era'){S.era=!S.era;return render()}
-    if(act==='trcopia'){const d=S.D[S.vi];if(!d||d.demo||S.sample||!S.dir)return toast('Para esto entra primero con Google');
-      if(pids(d).some(viva))return toast('Este documento nombra a una persona viva: no se crea enlace; adjúntalo tú a mano a tu IA');
-      busy('Preparando el enlace…');try{const id=await trEnlace(d);const t=TRPROMPT('https://drive.google.com/uc?export=view&id='+id+'\n(o, si no abre: https://drive.google.com/file/d/'+id+'/view)');
-        try{await navigator.clipboard.writeText(t);toast('Copiado: pégalo en tu IA. El enlace caduca en 24 horas')}catch{$('#trresp').value=t;$('#trresp').select();toast('Cópialo de la caja y pégalo en tu IA')}}catch(e){toast('No he podido crear el enlace: '+e.message)}finally{busy(false)}return}
+    if(act==='trcopia'){const d=S.D[S.vi];if(!d||d.demo||!S.dir)return toast('Para esto entra primero con Google');
+      busy('Preparando…');try{const fl=await readFile(await dirOf(['Documentos']),d.name),u=URL.createObjectURL(fl),e=document.createElement('a');e.href=u;e.download=d.name;document.body.appendChild(e);e.click();e.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4);
+        try{await navigator.clipboard.writeText(TRPROMPT);toast('Descargado: adjúntalo a tu IA y pega el texto copiado')}catch{$('#trresp').value=TRPROMPT;$('#trresp').select();toast('Cópialo de la caja y pégalo en tu IA con el archivo descargado')}}catch(e){toast('No he podido preparar el documento: '+e.message)}finally{busy(false)}return}
     if(act==='trguarda'){const d=S.D[S.vi];let t=($('#trresp').value||'').trim().replace(/^```\w*\n?/,'').replace(/\n?```$/,'').trim();
       if(!d||!/^# .+/.test(t)||t.length>2e5)return toast('La respuesta tiene que empezar por «# Título», como pide el texto');
       busy('Guardando…');try{const D=await dirOf(['Documentos']);if(await readFile(D,d.name+'.md'))return toast('Este documento ya tiene transcripción');
         t+=`\n\n## Nota\nTranscripción hecha con una IA externa por un familiar el ${new Date().toISOString().slice(0,10)}. Pendiente de segunda lectura.\n`;
-        await writeFile(D,d.name+'.md',t);d.title=t.match(/^# (.+)/)[1];await trRevoca((await readJson('enlaces.json',[])).filter(x=>x.name===d.name).map(x=>x.id));toast('Guardada. La IA la revisará en su próxima pasada')}catch(e){toast('No se pudo guardar: '+e.message)}finally{busy(false)}return openDoc(S.vi)}
+        await writeFile(D,d.name+'.md',t);d.title=t.match(/^# (.+)/)[1];toast('Guardada. La IA la revisará en su próxima pasada')}catch(e){toast('No se pudo guardar: '+e.message)}finally{busy(false)}return openDoc(S.vi)}
     if(act==='mas'){const m=$('#mas'),ar=S.view==='arbol'&&S.root;m.innerHTML=`<button data-view="prog">Progreso</button>${ar?`<button data-act="pruebas">${S.pruebas?ic('checkmark-outline')+' ':''}Resaltar lo que falta por demostrar</button><button data-act="era">${S.era?ic('checkmark-outline')+' ':''}Escala de años en el árbol</button>`:''}`;m.style.display=m.style.display==='flex'?'none':'flex';return}
     if(act==='zout')return S.lmap&&S.view==='lugares'?S.lmap.zoomOut():zoomAt(.8,innerWidth/2,innerHeight/2);
     if(act==='exportar'){const u=URL.createObjectURL(new Blob([exportText()],{type:'text/plain'})),l=document.createElement('a');l.href=u;l.download='arbol.ged';l.click();return}
