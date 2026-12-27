@@ -1367,7 +1367,10 @@ document.addEventListener('click',async e=>{
     if(act==='zin')return S.lmap&&S.view==='lugares'?S.lmap.zoomIn():zoomAt(1.25,innerWidth/2,innerHeight/2);
     if(act==='pruebas'){S.pruebas=!S.pruebas;return render()}
     if(act==='era'){S.era=!S.era;return render()}
-    if(act==='guia'){window.open('https://github.com/jorgerodpen/arbol-familiar/blob/main/ia/app/INSTALAR.md','_blank','noopener');return}
+    if(act==='guia'){const w=/Win/.test(navigator.platform),R='https://raw.githubusercontent.com/jorgerodpen/arbol-familiar/main/ia/app/',
+      t=w?`@echo off\r\npowershell -NoExit -Command "irm ${R}instalar.ps1 | iex"\r\n`:`#!/bin/bash\ncurl -fsSL ${R}instalar.sh | bash\necho; read -n1 -p "Pulsa una tecla para cerrar"\n`,
+      l=document.createElement('a');l.href=URL.createObjectURL(new Blob([t]));l.download=w?'Instalar-IA-arbol.bat':'Instalar-IA-arbol.command';l.click();
+      toast(w?'Ábrelo con doble clic desde Descargas. Antes: Drive para escritorio con la carpeta sincronizada.':'Ábrelo desde Descargas (clic derecho → Abrir). Antes: Drive para escritorio con la carpeta sincronizada.');return}
     if(act==='pasada'||act==='tdoc'){if(!S.dir||S.sample)return toast('Para esto entra primero con Google');
       const x=await readJson('pasada-en-curso.json',null);if(x&&Date.now()-new Date(x.desde)<3*36e5)return toast(`Ya hay un análisis en curso (${x.quien}, desde las ${String(x.desde).slice(11,16)}). Espera a que acabe.`);
       const d=S.D[S.vi];location.href='arbolfamiliar://'+(act==='tdoc'&&d?'doc/'+encodeURIComponent(d.name):'analizar');toast('Si no se abre nada, instálalo primero: Más → Instalar la IA de análisis en mi ordenador');return}

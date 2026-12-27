@@ -9,16 +9,10 @@ Necesitas una cuenta de Claude de pago (Pro o superior). Cada análisis gasta pa
 2. En Drive web, «Compartido conmigo» → abre «Arbol familiar» → pulsa el nombre → **Organizar → Añadir acceso directo → Mi unidad**.
 3. En tu ordenador, clic derecho sobre la carpeta «Arbol familiar» → **Drive → Disponible sin conexión**. Espera a que termine de descargar.
 
-## Paso 2. Instalar Claude Code e iniciar sesión
-Sigue la guía oficial (busca «Claude Code install» en docs.claude.com). Después abre una terminal, escribe `claude` e inicia sesión con tu cuenta. Sal con `/exit`.
+## Paso 2. Descargar e abrir el instalador
+En la web: **Más → Instalar la IA de análisis en mi ordenador**. Se descarga un fichero; ábrelo (Mac: clic derecho → Abrir; Windows: doble clic). Instala Claude Code si falta, te pide iniciar sesión con tu cuenta de Claude (al terminar escribe `/exit`), prepara el enlace con la web y busca la carpeta de Drive (si no la encuentra, te deja elegirla).
 
-## Paso 3. Pegar un comando
-- **Mac** (terminal):
-  `curl -fsSL https://raw.githubusercontent.com/jorgerodpen/arbol-familiar/main/ia/app/instalar.sh | bash`
-- **Windows** (PowerShell):
-  `irm https://raw.githubusercontent.com/jorgerodpen/arbol-familiar/main/ia/app/instalar.ps1 | iex`
-
-Instala lo que falta (uv, que trae Python), baja los ficheros, prepara el enlace con la web y busca la carpeta de Drive (si no la encuentra, te deja elegirla).
+(Sin web: Mac `curl -fsSL https://raw.githubusercontent.com/jorgerodpen/arbol-familiar/main/ia/app/instalar.sh | bash`; Windows, en PowerShell: `irm https://raw.githubusercontent.com/jorgerodpen/arbol-familiar/main/ia/app/instalar.ps1 | iex`)
 
 ## Usarla
 En la web: **Más → Lanzar la IA de análisis en este ordenador** (o, en un documento sin leer, **Transcribirlo ahora en este ordenador**). El navegador pregunta si abrir «Arbol familiar»: acepta. En Mac, la primera vez puede pedir permiso para controlar Terminal: acepta.
@@ -28,7 +22,6 @@ En la web: **Más → Lanzar la IA de análisis en este ordenador** (o, en un do
 - Sin la web: `uv run ~/.arbol-familiar-ia/arbol.py analizar`
 
 ## Si algo falla
-- «Falta Claude Code»: repite el paso 2 y abre una terminal nueva.
 - «Esa carpeta no tiene arbol.ged»: la carpeta no se ha sincronizado todavía (paso 1.3).
 - La IA no escribe nada: comprueba que sigues con sesión iniciada (`claude`).
 - Cualquier otro mensaje: cópialo y mándaselo a quien administra la web.
