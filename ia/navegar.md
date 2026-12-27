@@ -1,4 +1,4 @@
-# Navegar con Chrome (solo los miércoles, con permiso del administrador)
+# Navegar con Chrome (cuando el administrador lo lanza, con su permiso)
 
 **Esta es una sesión interactiva: el administrador está delante.** Pregúntale cuando haga falta decidir algo (qué fuente priorizar, si un documento dudoso se descarga, qué hacer con un sitio que pide sesión o comprobación, si una pista merece seguir) y espera su respuesta antes de seguir; no le preguntes por cosas que las reglas ya resuelven. Al empezar, dile en pocas líneas tu plan y los pasos de hojas de ruta que vas a intentar.
 
