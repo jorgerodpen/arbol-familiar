@@ -1059,7 +1059,7 @@ function vHuecos(){
 const idc=x=>/^[fi]\d+$/.test(x.id||'')?` <span class="sub" style="font-size:12px;margin:0">${esc(x.id)}</span>`:'';
 /* con el filtro de rama, los avisos también se limitan a esa rama (los de la IA no llevan personas: solo salen en «Ambas ramas») */
 const notasDup=()=>(S.rv?.notas||[]).filter(n=>enRama(n.par));
-const ETQ={'BIRT.DATE':'Fecha de nacimiento','BIRT.PLAC':'Lugar de nacimiento','DEAT.DATE':'Fecha de defunción','DEAT.PLAC':'Lugar de defunción',NAME:'Nombre',NOTE:'Nota'};
+const ETQ={'BIRT.DATE':'Fecha de nacimiento','BIRT.PLAC':'Lugar de nacimiento','DEAT.DATE':'Fecha de defunción','DEAT.PLAC':'Lugar de defunción','MARR.DATE':'Fecha de la boda',NAME:'Nombre',NOTE:'Nota'};
 const RTV=['prop','ind','fuentes','avisos'];
 const revHead=()=>{const c=S.cnt||{},T=[['prop','Propuestas'],['ind','Indicios'],['fuentes','Fuentes'],['avisos','Avisos']];
   return `<h1>Revisar</h1><div class="seg" role="tablist">${T.map(([v,n])=>`<button role="tab" data-view="${v}" class="${S.view===v?'on':''}">${n}${c[v]?` <span class="n">${c[v]}</span>`:''}</button>`).join('')}</div>`};
@@ -1095,7 +1095,7 @@ function vProp(){
     else if(p.campo==='NAME'){const[g0,s0]=S.indi[p.persona]?split(p.persona):['',''];h=`Cambiar el nombre de <b>${esc(who)}</b>`;b=`<div class="chg"><span class="old">${esc([g0,s0].filter(Boolean).join(' ')||'(sin nombre)')}</span> ${ic('arrow-forward-outline')} <span class="new">${esc(String(p.valor||'').replace(/\//g,''))}</span></div>`}
     else if(p.campo==='NOTE'){h=`Añadir una nota a la ficha de <b>${esc(who)}</b>`;b=`<div class="chg"><span class="new">${esc(p.valor)}</span></div>`}
     else{
-      const cur=S.indi[p.persona]?fd(get(S.indi[p.persona],p.campo)):'',et=(ETQ[p.campo]||p.campo).toLowerCase();
+      const cur=p.campo==='MARR.DATE'?fd(get(S.fam[p.familia]||{kids:[]},'MARR.DATE')):S.indi[p.persona]?fd(get(S.indi[p.persona],p.campo)):'',et=(ETQ[p.campo]||p.campo).toLowerCase();
       h=`${cur?'Cambiar':'Completar'} el ${et} de <b>${esc(who)}</b>`;
       b=`<div class="chg"><span class="old">${esc(cur||'(sin dato)')}</span> ${ic('arrow-forward-outline')} <span class="new">${esc(fd(p.valor))}</span></div>`;
     }
@@ -1529,6 +1529,7 @@ document.addEventListener('click',async e=>{
             for(const x of p.indicios||[])(S.ind=S.ind||[]).push({comentarios:[],...x,id:'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),fuente:x.fuente||p.fuente||'',estado:'abierto'});
             await saveInd();
           }
+          else if(p.campo==='MARR.DATE'){const fm=S.fam[p.familia];if(!fm)return toast('Esa familia ya no existe');set(fm,'MARR.DATE',p.valor);if(p.lugar)set(fm,'MARR.PLAC',p.lugar);if(p.fuente)fm.kids.push({tag:'NOTE',val:`Fecha de la boda: ${fd(p.valor)}. Fuente: ${p.fuente}`,kids:[]});await save()}
           else{if(!S.indi[p.persona])return toast('Esa persona ya no existe');if(p.campo==='NAME'&&!/\/.+\//.test(p.valor||''))return toast('Esta propuesta no trae los apellidos entre barras: rechazadla');applyField(p.persona,p.campo,p.valor,p.fuente);await save()}
           if(await scConfirma(p))await save();
           (S.acep=S.acep||[]).push({...p,aceptada:new Date().toISOString().slice(0,10)});await saveAcep();
