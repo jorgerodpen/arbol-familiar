@@ -1,9 +1,13 @@
 #!/usr/bin/env python3
-"""Árbol familiar: la pasada de la IA en este ordenador (Mac o Windows).
-Uso:  python arbol.py config            busca y enlaza la carpeta de Drive (una sola vez)
-      python arbol.py pasada            hace la pasada completa (sin Chrome)
-      python arbol.py doc NOMBRE        transcribe y analiza solo ese documento
-      python arbol.py url arbolfamiliar://pasada   lo que llama la web (acepta solo «pasada» y «doc/NOMBRE»)
+# /// script
+# requires-python = ">=3.10"
+# dependencies = ["pymupdf"]
+# ///
+"""Árbol familiar: la IA de análisis en este ordenador (Mac o Windows).
+Uso:  uv run arbol.py config            busca y enlaza la carpeta de Drive (una sola vez)
+      uv run arbol.py analizar          hace el análisis completo con la IA (sin Chrome)
+      uv run arbol.py doc NOMBRE        transcribe y analiza solo ese documento
+      uv run arbol.py url arbolfamiliar://analizar   lo que llama la web (acepta solo «analizar» y «doc/NOMBRE»)
 """
 import os, sys, json, re, subprocess, shutil, hashlib, unicodedata, datetime, getpass, platform, glob, urllib.request, urllib.parse
 from pathlib import Path
@@ -29,7 +33,7 @@ def valida(p): return (Path(p) / "arbol.ged").is_file()
 def carpeta():
     c = lee(APP / "config.json", {}).get("carpeta")
     if c and valida(c): return Path(c)
-    sys.exit("Todavía no está enlazada la carpeta. Ejecuta primero:  python arbol.py config")
+    sys.exit("Todavía no está enlazada la carpeta. Ejecuta primero:  uv run arbol.py config")
 def cmd_config():
     for p in candidatas():
         if valida(p):
@@ -42,7 +46,7 @@ def cmd_config():
         p = p or input("No la encuentro. Escribe o pega la ruta de la carpeta «Arbol familiar» de Drive: ").strip().strip('"')
         if not valida(p): sys.exit("Esa carpeta no tiene arbol.ged dentro. ¿Está sincronizada con «Disponible sin conexión»? Mira la guía.")
     json.dump({"carpeta": str(p)}, open(APP / "config.json", "w", encoding="utf-8"))
-    dime("Enlazada. Ya puedes lanzar la pasada desde la web o con:  python arbol.py pasada")
+    dime("Enlazada. Ya puedes lanzar la IA de análisis desde la web o con:  uv run arbol.py analizar")
 
 # ---------- Claude ----------
 def claude():
@@ -63,7 +67,7 @@ def candado(d, quien, cosa):
     if x:
         try: edad = (datetime.datetime.now() - datetime.datetime.fromisoformat(x["desde"])).total_seconds()
         except Exception: edad = 1e9
-        if edad < 3 * 3600: sys.exit(f"Ya hay una pasada en curso ({x.get('quien')}, desde {x.get('desde')[11:16]}). Espera a que acabe.")
+        if edad < 3 * 3600: sys.exit(f"Ya hay un análisis en curso ({x.get('quien')}, desde {x.get('desde')[11:16]}). Espera a que acabe.")
     json.dump({"quien": quien, "cosa": cosa, "desde": datetime.datetime.now().isoformat(timespec="seconds")}, open(f, "w", encoding="utf-8"))
     return f
 
@@ -127,10 +131,10 @@ def sub(script, d):
     f = Path(__file__).with_name(script)
     if f.exists(): subprocess.run([sys.executable, "-I", str(f)], cwd=d, env={**os.environ, "ARBOL_APP": str(APP)})
 
-SIN_PREGUNTAR = "Nadie te va a contestar durante la pasada: no pidas confirmación ni preguntes si continúas; ejecuta cada caso completo, con sus búsquedas en línea, y apunta cada búsqueda en busquedas.json."
+SIN_PREGUNTAR = "Nadie te va a contestar durante el análisis: no pidas confirmación ni preguntes si continúas; ejecuta cada caso completo, con sus búsquedas en línea, y apunta cada búsqueda en busquedas.json."
 def cmd_pasada(solo=None):
     d = carpeta(); quien = f"{getpass.getuser()} en {platform.node()}"
-    cand = candado(d, quien, "documento " + solo if solo else "pasada")
+    cand = candado(d, quien, "documento " + solo if solo else "análisis")
     try:
         fresca(d, "procesar.md")
         if not (d / "procesar.md").exists(): sys.exit("Falta procesar.md")
@@ -148,18 +152,18 @@ def cmd_pasada(solo=None):
         l2 = lectura2(d) if not solo else []
         if l2: llama("Del fichero procesar.md de esta carpeta aplica SOLO la regla «Segunda lectura ciega» (y «Páginas ampliadas»): abre cada imagen otra vez, léela desde cero, compara con la transcripción y añade a cada .md la sección «## Diferencias entre lecturas». Documentos: " + "; ".join(l2) + ". No hagas nada más y nadie te va a contestar. Termina con una frase de resumen.", d, [sal])
         sub("comprobar.py", d)
-        dime("Pasada terminada." if ok else "La IA terminó con error: mira el aviso de arriba.")
+        dime("Análisis terminado." if ok else "La IA terminó con error: mira el aviso de arriba.")
     finally:
         try: cand.unlink()
         except Exception: pass
 
 def cmd_url(u):
     p = urllib.parse.urlparse(u); x = urllib.parse.unquote((p.netloc + p.path).strip("/"))
-    if x == "pasada": return cmd_pasada()
+    if x in ("analizar", "pasada"): return cmd_pasada()
     m = re.fullmatch(r"doc/([^/\\]{1,200})", x)
     if m and not m[1].startswith("."): return cmd_pasada(NFC(m[1]))
     sys.exit("Orden no permitida.")
 
 if __name__ == "__main__":
     a = sys.argv[1:] or ["ayuda"]
-    {"config": cmd_config, "pasada": cmd_pasada}.get(a[0], lambda: cmd_url(a[1]) if a[0] == "url" and len(a) > 1 else cmd_pasada(a[1]) if a[0] == "doc" and len(a) > 1 else dime(__doc__))()
+    {"config": cmd_config, "analizar": cmd_pasada, "pasada": cmd_pasada}.get(a[0], lambda: cmd_url(a[1]) if a[0] == "url" and len(a) > 1 else cmd_pasada(a[1]) if a[0] == "doc" and len(a) > 1 else dime(__doc__))()
