@@ -101,13 +101,15 @@ for n in sorted(docs):
                 d = n[:-3]
                 if i in ind and i not in _vinc.get(d, set()) and not any(p.get("persona") == i and d in str(p.get("fuente", "")) for p in _pend):
                     A("vínculos", f"El documento {d} dice que coincide con {nom(i)} ({i}) pero no está vinculado a esa persona.")
-# 7b. el mismo apellido escrito de dos formas (Pérez / Perez)
+# 7b. el mismo apellido escrito de dos formas: dice cuántas personas tiene cada forma y qué hacer
 _ap = {}
 for i, b in ind.items():
     m = re.search(r"^1 NAME [^/\n]*/([^/\n]*)/", b, re.M)
-    for w in re.findall(r"[^\s/]{4,}", m.group(1) if m else ""): _ap.setdefault(_plano(w).rstrip("s"), set()).add(w)
+    for w in re.findall(r"[^\s/]{4,}", m.group(1) if m else ""): _ap.setdefault(_plano(w).rstrip("s"), {}).setdefault(w, []).append(i)
 for k, v in _ap.items():
-    if len(v) > 1: A("apellidos", f"El apellido está escrito de dos formas en el árbol: {' / '.join(sorted(v))}. Decide cuál es la correcta (los documentos oficiales dicen cuál).")
+    if len(v) > 1:
+        cuenta = "; ".join(f"«{w}»: {len(ids)} persona{'s' if len(ids) > 1 else ''} ({', '.join(nom(x) for x in ids[:3])}{'…' if len(ids) > 3 else ''})" for w, ids in sorted(v.items()))
+        A("apellidos", f"El apellido está escrito de dos formas en el árbol: {' / '.join(sorted(v))}. {cuenta}. Si una forma es errónea, corrígela en la ficha de esas personas (Editar ficha → nombre); si las dos son válidas, pulsa «Está bien así».")
 # 7d. avisos ya revisados (avisos-ignorados.json): lista de textos sueltos (siempre ignorados) o de {"texto","desde":"AAAA-MM-DD","motivo"}.
 # Un aviso ignorado con fecha VUELVE A SALIR si, después de esa fecha, hay un documento nuevo o cambiado que mencione a alguna de las personas del aviso.
 import datetime as _dt
