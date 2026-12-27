@@ -176,7 +176,54 @@ def cmd_pasada(solo=None):
         try: cand.unlink()
         except Exception: pass
 
-FOCO = "FOCO DE ESTA SESIÓN: las dos ramas por igual (50/50). Reparte el presupuesto a partes iguales entre la rama paterna y la materna de la persona raíz y busca documentos oficiales (bautismos, matrimonios, defunciones, padrones, expedientes, prensa) que aporten NUEVAS GENERACIONES: los padres y abuelos de los antepasados fallecidos que aún no los tienen en el árbol, empezando por los más cercanos. No busques nada sobre personas vivas. Empieza por la rama que lleve más tiempo sin búsquedas. Las reglas de siempre siguen en vigor (solo fallecidos, solo documentos oficiales, nada de árboles ajenos como prueba)."
+def objetivos(d, n=4):
+    """Elige solos los objetivos de la sesión: extremos de línea directa (antepasados sin padre o sin madre en el árbol), por prioridad y facilidad.
+    Puntúa: indicio abierto con paso pendiente (+3), cualquier indicio abierto (+2), nacido entre 1790 y 1880 (+2), con lugar de nacimiento (+1), menos las veces que ya se buscó este mes."""
+    try: g = (d / "arbol.ged").read_text(encoding="utf-8", errors="replace")
+    except OSError: return ""
+    I, F = {}, {}
+    for m in re.finditer(r"^0 @([^@]+)@ (INDI|FAM)\n((?:[1-9].*\n?)*)", g, re.M): (I if m[2] == "INDI" else F)[m[1]] = m[3]
+    def val(b, pat):
+        m = re.search(pat, b, re.M); return m[1].strip() if m else ""
+    def nom(i): return val(I[i], r"^1 NAME (.*)").replace("/", "")
+    def padres(i):
+        fc = val(I[i], r"^1 FAMC @([^@]+)@"); b = F.get(fc, "")
+        return [val(b, r"^1 HUSB @([^@]+)@"), val(b, r"^1 WIFE @([^@]+)@")]
+    raiz = "I1" if "I1" in I else (next(iter(I)) if I else "")
+    if not raiz: return ""
+    rama = {}; pila = [(p, k) for k, p in enumerate(padres(raiz)) if p in I]
+    while pila:
+        i, k = pila.pop()
+        if i in rama: continue
+        rama[i] = k; pila += [(p, k) for p in padres(i) if p in I]
+    ind = [x for x in lee(d / "indicios.json", []) if x.get("estado", "abierto") == "abierto"]
+    hoy = datetime.date.today(); rec = []
+    for b in lee(d / "busquedas.json", []):
+        try:
+            if (hoy - datetime.date.fromisoformat(b.get("fecha", ""))).days <= 30: rec.append(unicodedata.normalize("NFD", (str(b.get("termino", "")) + " " + str(b.get("detalle", ""))).lower()))
+        except ValueError: pass
+    quitar = lambda t: "".join(c for c in unicodedata.normalize("NFD", t.lower()) if unicodedata.category(c) != "Mn")
+    pts = []
+    for i, k in rama.items():
+        p = padres(i)
+        if all(p[j] in I for j in (0, 1)): continue
+        mi = [x for x in ind if i in (x.get("personas") or [])]
+        sc = (3 if any(h.get("estado") == "pendiente" for x in mi for h in (x.get("hoja") or [])) else 2 if mi else 0)
+        y = re.search(r"1 BIRT\n(?:2 .*\n)*?2 DATE .*?(\d{4})", I[i]); y = int(y[1]) if y else 0
+        sc += 2 if 1790 <= y <= 1880 else 0
+        sc += 1 if re.search(r"1 BIRT\n(?:2 .*\n)*?2 PLAC", I[i]) else 0
+        ap = quitar(nom(i)).split(); ap = ap[-2] if len(ap) > 1 else (ap[0] if ap else "")
+        sc -= sum(1 for t in rec if ap and ap in t) // 15
+        pts.append((sc, k, i, y, [x.get("id") for x in mi], [j for j in (0, 1) if p[j] not in I]))
+    por = [sorted((x for x in pts if x[1] == k), key=lambda x: -x[0])[: n // 2] for k in (0, 1)]
+    out = []
+    for sc, k, i, y, ids, falta in [x for par in zip(*por) for x in par] + [x for l in por for x in l[min(map(len, por)):]]:
+        if True:
+            out.append(f"{nom(i)} ({i}, {'rama paterna' if k == 0 else 'rama materna'}{', nacido hacia ' + str(y) if y else ''}; falta: {' y '.join(['padre', 'madre'][j] for j in falta)}{'; indicios: ' + ', '.join(ids) if ids else ''})")
+    return "; ".join(out)
+def foco(d):
+    o = objetivos(d)
+    return ("FOCO DE ESTA SESIÓN: tu objetivo es SIEMPRE ampliar generaciones: encontrar los padres de los antepasados que aún no los tienen. Estos son los objetivos que el lanzador ha elegido por prioridad y facilidad, en este orden alterno entre ramas: " + o + ". Dedica la sesión a ellos, uno tras otro, y no pases al siguiente hasta recorrer la escalera de insistencia (3-ter) con el actual; si te sobra presupuesto, elige tú el siguiente extremo de línea. " if o else "FOCO DE ESTA SESIÓN: tu objetivo es SIEMPRE ampliar generaciones: encontrar los padres de los antepasados que aún no los tienen, alternando entre la rama paterna y la materna. ") + "No busques nada sobre personas vivas. Las reglas de siempre siguen en vigor (solo fallecidos, solo documentos oficiales, nada de árboles de terceros)."
 def recoge_descargas(d, antes, t0):  # lo que la IA descargó con Chrome pasa de Descargas a Documentos (solo PDF/imagen, ≤25 MB, nombres sencillos, nada idéntico a lo que ya hay)
     dl = Path.home() / "Downloads"; ok = []
     for f in sorted(dl.iterdir()) if dl.is_dir() else []:
@@ -214,7 +261,7 @@ def cmd_chrome():
             except OSError: pass
         dl = Path.home() / "Downloads"; antes = {f.name for f in dl.iterdir()} if dl.is_dir() else set(); t0 = datetime.datetime.now().timestamp(); listo = True
         m = os.environ.get("ARBOL_MODELO") or lee(APP / "config.json", {}).get("modelo")
-        subprocess.run([claude(), "Sigue al pie de la letra las instrucciones del fichero navegar.md de esta carpeta. Esta sesión es interactiva: el administrador está delante, pregúntale lo que haga falta decidir y espera su respuesta. Empieza diciéndole tu plan. Cuando termines, dile al administrador que, si está conforme, escriba /exit para cerrar la sesión (así se recogen las descargas). " + FOCO, "--chrome", *(["--model", m] if m else []), "--permission-mode", "acceptEdits", "--allowedTools"] + "Read,Write,Edit,Glob,Grep,mcp__claude-in-chrome__tabs_context_mcp,mcp__claude-in-chrome__tabs_create_mcp,mcp__claude-in-chrome__tabs_close_mcp,mcp__claude-in-chrome__navigate,mcp__claude-in-chrome__get_page_text,mcp__claude-in-chrome__read_page,mcp__claude-in-chrome__find,mcp__claude-in-chrome__computer,mcp__claude-in-chrome__form_input".split(","), cwd=d)
+        subprocess.run([claude(), "Sigue al pie de la letra las instrucciones del fichero navegar.md de esta carpeta. Esta sesión es interactiva: el administrador está delante, pregúntale lo que haga falta decidir y espera su respuesta. Empieza diciéndole tu plan. Cuando termines, dile al administrador que, si está conforme, escriba /exit para cerrar la sesión (así se recogen las descargas). " + foco(d), "--chrome", *(["--model", m] if m else []), "--permission-mode", "acceptEdits", "--allowedTools"] + "Read,Write,Edit,Glob,Grep,mcp__claude-in-chrome__tabs_context_mcp,mcp__claude-in-chrome__tabs_create_mcp,mcp__claude-in-chrome__tabs_close_mcp,mcp__claude-in-chrome__navigate,mcp__claude-in-chrome__get_page_text,mcp__claude-in-chrome__read_page,mcp__claude-in-chrome__find,mcp__claude-in-chrome__computer,mcp__claude-in-chrome__form_input".split(","), cwd=d)
         dime("Sesión terminada.")
     finally:   # también si se cierra la ventana
         if listo:
