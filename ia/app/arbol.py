@@ -6,6 +6,7 @@
 """Árbol familiar: la IA de análisis en este ordenador (Mac o Windows).
 Uso:  uv run arbol.py config            busca y enlaza la carpeta de Drive (una sola vez)
       uv run arbol.py analizar          hace el análisis completo con la IA (sin Chrome)
+      uv run arbol.py chrome            sesión interactiva con Chrome para buscar documentos oficiales
       uv run arbol.py doc NOMBRE        transcribe y analiza solo ese documento
       uv run arbol.py url arbolfamiliar://analizar   lo que llama la web (acepta solo «analizar» y «doc/NOMBRE»)
 """
@@ -37,7 +38,7 @@ def carpeta():
 def actualiza():  # baja la versión nueva de sus propios ficheros y se relanza si cambió
     if os.environ.get("ARBOL_SIN_ACTUALIZAR"): return
     aqui = Path(__file__).resolve().parent; cambio = False
-    for n in ("arbol.py", "comprobar.py", "recortar.py"):
+    for n in ("arbol.py", "comprobar.py", "recortar.py", "unir.py"):
         try:
             with urllib.request.urlopen(RAW + "app/" + n, timeout=20) as r: t = r.read()
             if len(t) > 1000 and t != (aqui / n).read_bytes(): (aqui / n).write_bytes(t); cambio = cambio or n == "arbol.py"
@@ -166,9 +167,56 @@ def cmd_pasada(solo=None):
         try: cand.unlink()
         except Exception: pass
 
+FOCO = "FOCO DE ESTA SESIÓN: las dos ramas por igual (50/50). Reparte el presupuesto a partes iguales entre la rama paterna y la materna de la persona raíz y busca documentos oficiales (bautismos, matrimonios, defunciones, padrones, expedientes, prensa) que aporten NUEVAS GENERACIONES: los padres y abuelos de los antepasados fallecidos que aún no los tienen en el árbol, empezando por los más cercanos. No busques nada sobre personas vivas. Empieza por la rama que lleve más tiempo sin búsquedas. Las reglas de siempre siguen en vigor (solo fallecidos, solo documentos oficiales, nada de árboles ajenos como prueba)."
+TIPOS = (".pdf", ".jpg", ".jpeg", ".png", ".tif", ".tiff")
+def recoge_descargas(d, antes, t0):  # lo que la IA descargó con Chrome pasa de Descargas a Documentos (solo PDF/imagen, ≤25 MB, nombres sencillos, nada idéntico a lo que ya hay)
+    dl = Path.home() / "Downloads"; ok = []
+    for f in sorted(dl.iterdir()) if dl.is_dir() else []:
+        if f.name in antes or not f.is_file() or f.suffix.lower() not in TIPOS or f.stat().st_size > 25 * 2**20 or f.stat().st_mtime < t0: continue
+        if not re.fullmatch(r"[A-Za-z0-9ÁÉÍÓÚÜÑáéíóúüñ _.,()-]+", f.name) or (d / "Documentos" / f.name).exists(): continue
+        h = hashlib.sha256(f.read_bytes()).hexdigest()
+        if any(g.is_file() and g.stat().st_size == f.stat().st_size and hashlib.sha256(g.read_bytes()).hexdigest() == h for g in (d / "Documentos").iterdir()): continue
+        ok.append(f)
+    if len(ok) > 40: dime(f"Descargas: {len(ok)} archivos nuevos (demasiados), no se mueve nada"); return
+    L = lee(d / "descargas.json", []); P = lee(d / "propuestas.json", [])
+    for f in ok:
+        shutil.move(str(f), str(d / "Documentos" / f.name))
+        L = [x for x in L if x.get("archivo") != f.name]; L.append({"archivo": f.name, "fecha": HOY, "origen": "IA con Chrome", "estado": "pendiente"})
+        if not any(str(p.get("fuente", "")).endswith("/" + f.name) for p in P):  # red de seguridad: si la IA no creó la propuesta, se crea una básica
+            u = t = ""
+            try:
+                for l in (d / "Pistas.md").read_text(encoding="utf-8").splitlines():
+                    m = re.search(r"Descargado: " + re.escape(f.name) + r"\s*←\s*(\S+?),\s*(.*)", l.strip())
+                    if m: u, t = m[1], m[2]
+            except Exception: pass
+            P.append({"url": u, "persona": "", "campo": "DOCUMENTO", "valor": "", "fuente": "Documentos/" + f.name, "descargado": True, "titulo": f.name, "menciona": "", "motivo": ("Descargado con Chrome. Según las notas de la IA: " + t + " Aún no se ha leído.") if t else "La IA lo descargó de un archivo oficial con Chrome, pero no dejó explicación. Ábrelo para ver de qué trata."})
+        dime("Descargado y movido a Documentos:", f.name)
+    json.dump(L, open(d / "descargas.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1); json.dump(P, open(d / "propuestas.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+def cmd_chrome():
+    d = carpeta(); n = sum(1 for x in lee(d / "fuentes.json", []) if x.get("estado") != "consultada" and str(x.get("url", "")).startswith("http"))
+    if not n: sys.exit("No hay fuentes pendientes de revisar con Chrome.")
+    dime(f"Hay {n} fuente(s) pendientes. La sesión revisará unas 6, por orden de prioridad. Es interactiva: la IA te preguntará lo que necesite y NO inicia sesión por ti. Necesitas Chrome con la extensión de Claude, y estar delante.")
+    if input("¿Empezar? (s/n) ").strip().lower() not in ("s", "si", "sí"): sys.exit("No se ha hecho nada.")
+    cand = candado(d, f"{getpass.getuser()} en {platform.node()}", "sesión con Chrome")
+    try:
+        fresca(d, "navegar.md")
+        if not (d / "navegar.md").exists(): sys.exit("Falta navegar.md")
+        for x in ("chrome-bloqueos.json", "chrome-bloqueos.txt"):
+            try: (d / x).unlink()
+            except OSError: pass
+        dl = Path.home() / "Downloads"; antes = {f.name for f in dl.iterdir()} if dl.is_dir() else set(); t0 = datetime.datetime.now().timestamp()
+        m = os.environ.get("ARBOL_MODELO") or lee(APP / "config.json", {}).get("modelo")
+        subprocess.run([claude(), "Sigue al pie de la letra las instrucciones del fichero navegar.md de esta carpeta. Esta sesión es interactiva: el administrador está delante, pregúntale lo que haga falta decidir y espera su respuesta. Empieza diciéndole tu plan. " + FOCO, "--chrome", *(["--model", m] if m else []), "--permission-mode", "acceptEdits", "--allowedTools"] + "Read,Write,Edit,Glob,Grep,mcp__claude-in-chrome__tabs_context_mcp,mcp__claude-in-chrome__tabs_create_mcp,mcp__claude-in-chrome__tabs_close_mcp,mcp__claude-in-chrome__navigate,mcp__claude-in-chrome__get_page_text,mcp__claude-in-chrome__read_page,mcp__claude-in-chrome__find,mcp__claude-in-chrome__computer,mcp__claude-in-chrome__form_input".split(","), cwd=d)
+        recoge_descargas(d, antes, t0); sub("unir.py", d); sub("recortar.py", d)
+        dime("Sesión terminada.")
+    finally:
+        try: cand.unlink()
+        except Exception: pass
+
 def cmd_url(u):
     p = urllib.parse.urlparse(u); x = urllib.parse.unquote((p.netloc + p.path).strip("/"))
     if x in ("analizar", "pasada"): return cmd_pasada()
+    if x == "chrome": return cmd_chrome()
     m = re.fullmatch(r"doc/([^/\\]{1,200})", x)
     if m and not m[1].startswith("."): return cmd_pasada(NFC(m[1]))
     sys.exit("Orden no permitida.")
@@ -176,4 +224,4 @@ def cmd_url(u):
 if __name__ == "__main__":
     a = sys.argv[1:] or ["ayuda"]
     if a[0] != "ayuda": actualiza()
-    {"config": cmd_config, "analizar": cmd_pasada, "pasada": cmd_pasada}.get(a[0], lambda: cmd_url(a[1]) if a[0] == "url" and len(a) > 1 else cmd_pasada(a[1]) if a[0] == "doc" and len(a) > 1 else dime(__doc__))()
+    {"config": cmd_config, "chrome": cmd_chrome, "analizar": cmd_pasada, "pasada": cmd_pasada}.get(a[0], lambda: cmd_url(a[1]) if a[0] == "url" and len(a) > 1 else cmd_pasada(a[1]) if a[0] == "doc" and len(a) > 1 else dime(__doc__))()

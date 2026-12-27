@@ -5,7 +5,7 @@ $dir = "$env:USERPROFILE\.arbol-familiar-ia"; New-Item -ItemType Directory -Forc
 if (-not (Get-Command claude -ErrorAction SilentlyContinue)) { irm https://claude.ai/install.ps1 | iex; $env:Path += ";$env:USERPROFILE\.local\bin" }
 Write-Host "Inicia sesión con tu cuenta de Claude; cuando termines, escribe /exit."; claude
 if (-not (Get-Command uv -ErrorAction SilentlyContinue)) { irm https://astral.sh/uv/install.ps1 | iex; $env:Path += ";$env:USERPROFILE\.local\bin" }
-foreach ($f in "arbol.py","comprobar.py","recortar.py") { Invoke-WebRequest "$base/$f" -OutFile "$dir\$f" }
+foreach ($f in "arbol.py","comprobar.py","recortar.py","unir.py") { Invoke-WebRequest "$base/$f" -OutFile "$dir\$f" }
 $uv = (Get-Command uv).Source
 $k = "HKCU:\Software\Classes\arbolfamiliar"
 New-Item -Force $k | Out-Null; Set-ItemProperty $k "(default)" "URL:Arbol familiar"; Set-ItemProperty $k "URL Protocol" ""

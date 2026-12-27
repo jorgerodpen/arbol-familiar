@@ -17,6 +17,7 @@ En la web: **Más → Instalar la IA de análisis en mi ordenador**. Se descarga
 ## Usarla
 En la web: **Más → Lanzar la IA de análisis en este ordenador** (o, en un documento sin leer, **Transcribirlo ahora en este ordenador**). El navegador pregunta si abrir «Arbol familiar»: acepta. En Mac, la primera vez puede pedir permiso para controlar Terminal: acepta.
 - No cierres la ventana ni apagues el ordenador hasta que ponga «Análisis terminado».
+- **Más → Buscar documentos en línea con Chrome** abre una sesión interactiva (dura cerca de una hora): la IA busca documentos oficiales en archivos y prensa, te pregunta lo que necesite y **no inicia sesión por ti**. Necesitas **Chrome con la extensión de Claude** instalada, y estar delante para aceptar permisos. Lo que descargue queda como propuesta en **Revisar**.
 - Solo puede haber **un análisis a la vez**; si hay otro en curso, la web lo avisa.
 - Se actualiza sola: no hay que reinstalar nada.
 - Sin la web: `uv run ~/.arbol-familiar-ia/arbol.py analizar`
