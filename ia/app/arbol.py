@@ -224,7 +224,7 @@ def objetivos(d, n=4):
 def foco(d):
     o = objetivos(d)
     return ("FOCO DE ESTA SESIÓN: tu objetivo es SIEMPRE ampliar generaciones: encontrar los padres de los antepasados que aún no los tienen. Estos son los objetivos que el lanzador ha elegido por prioridad y facilidad, en este orden alterno entre ramas: " + o + ". Dedica la sesión a ellos, uno tras otro, y no pases al siguiente hasta recorrer la escalera de insistencia (3-ter) con el actual; si te sobra presupuesto, elige tú el siguiente extremo de línea. " if o else "FOCO DE ESTA SESIÓN: tu objetivo es SIEMPRE ampliar generaciones: encontrar los padres de los antepasados que aún no los tienen, alternando entre la rama paterna y la materna. ") + "No busques nada sobre personas vivas. Las reglas de siempre siguen en vigor (solo fallecidos, solo documentos oficiales, nada de árboles de terceros)."
-def recoge_descargas(d, antes, t0):  # lo que la IA descargó con Chrome pasa de Descargas a Documentos (solo PDF/imagen, ≤25 MB, nombres sencillos, nada idéntico a lo que ya hay)
+def recoge_descargas(d, antes, t0, p0=""):  # lo que la IA descargó con Chrome pasa de Descargas a Documentos (solo PDF/imagen, ≤25 MB, nombres sencillos, nada idéntico a lo que ya hay)
     dl = Path.home() / "Downloads"; ok = []
     for f in sorted(dl.iterdir()) if dl.is_dir() else []:
         if f.name in antes or not f.is_file() or f.suffix.lower() not in TIPOS or f.stat().st_size > 25 * 2**20 or f.stat().st_mtime < t0: continue
@@ -240,11 +240,17 @@ def recoge_descargas(d, antes, t0):  # lo que la IA descargó con Chrome pasa de
         if not any(str(p.get("fuente", "")).endswith("/" + f.name) for p in P):  # red de seguridad: si la IA no creó la propuesta, se crea una básica
             u = t = ""
             try:
-                for l in (d / "Pistas.md").read_text(encoding="utf-8").splitlines():
-                    m = re.search(r"Descargado: " + re.escape(f.name) + r"\s*←\s*(\S+?),\s*(.*)", l.strip())
+                pis = (d / "Pistas.md").read_text(encoding="utf-8"); nuevo = pis[len(p0):] if p0 and pis.startswith(p0[:2000]) else pis
+                quita = lambda x: re.sub(r"[^a-z0-9]+", " ", "".join(c for c in unicodedata.normalize("NFD", x.lower()) if unicodedata.category(c) != "Mn")).strip()
+                cl = quita(f.stem); ls = [l.strip() for l in nuevo.splitlines()]
+                for l in ls:   # 1) la línea «Descargado: nombre ← url, institución» (formato pedido a la IA)
+                    m = re.search(r"Descargado: " + re.escape(f.name) + r"\s*←\s*(\S+?),\s*(.*)", l)
                     if m: u, t = m[1], m[2]
+                if not t and cl:   # 2) si no, la línea de las notas de esta sesión que nombra el archivo
+                    for l in ls:
+                        if cl in quita(l): t = re.sub(r"^[-*\s]+", "", l)[:500]; u = (re.search(r"https?://[^\s)»]+", l) or [""])[0]; break
             except Exception: pass
-            P.append({"url": u, "persona": "", "campo": "DOCUMENTO", "valor": "", "fuente": "Documentos/" + f.name, "descargado": True, "titulo": f.name, "menciona": "", "motivo": ("Descargado con Chrome. Según las notas de la IA: " + t + " Aún no se ha leído.") if t else "La IA lo descargó de un archivo oficial con Chrome, pero no dejó explicación. Ábrelo para ver de qué trata."})
+            P.append({"url": u, "persona": "", "campo": "DOCUMENTO", "valor": "", "fuente": "Documentos/" + f.name, "descargado": True, "titulo": re.sub(r"[_ ]+", " ", f.stem).strip() or f.name, "menciona": "", "motivo": ("Descargado con Chrome. Según las notas de la IA: " + t + " Aún no se ha leído.") if t else "La IA lo descargó de un archivo oficial con Chrome, pero no dejó explicación. Ábrelo para ver de qué trata."})
         dime("Descargado y movido a Documentos:", f.name)
     json.dump(L, open(d / "descargas.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1); json.dump(P, open(d / "propuestas.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 def cmd_chrome():
@@ -259,13 +265,13 @@ def cmd_chrome():
         for x in ("chrome-bloqueos.json", "chrome-bloqueos.txt"):
             try: (d / x).unlink()
             except OSError: pass
-        dl = Path.home() / "Downloads"; antes = {f.name for f in dl.iterdir()} if dl.is_dir() else set(); t0 = datetime.datetime.now().timestamp(); listo = True
+        p0 = (d / "Pistas.md").read_text(encoding="utf-8") if (d / "Pistas.md").exists() else ""; dl = Path.home() / "Downloads"; antes = {f.name for f in dl.iterdir()} if dl.is_dir() else set(); t0 = datetime.datetime.now().timestamp(); listo = True
         m = os.environ.get("ARBOL_MODELO") or lee(APP / "config.json", {}).get("modelo")
         subprocess.run([claude(), "Sigue al pie de la letra las instrucciones del fichero navegar.md de esta carpeta. Esta sesión es interactiva: el administrador está delante, pregúntale lo que haga falta decidir y espera su respuesta. Empieza diciéndole tu plan. Cuando termines, dile al administrador que, si está conforme, escriba /exit para cerrar la sesión (así se recogen las descargas). " + foco(d), "--chrome", *(["--model", m] if m else []), "--permission-mode", "acceptEdits", "--allowedTools"] + "Read,Write,Edit,Glob,Grep,mcp__claude-in-chrome__tabs_context_mcp,mcp__claude-in-chrome__tabs_create_mcp,mcp__claude-in-chrome__tabs_close_mcp,mcp__claude-in-chrome__navigate,mcp__claude-in-chrome__get_page_text,mcp__claude-in-chrome__read_page,mcp__claude-in-chrome__find,mcp__claude-in-chrome__computer,mcp__claude-in-chrome__form_input".split(","), cwd=d)
         dime("Sesión terminada.")
     finally:   # también si se cierra la ventana
         if listo:
-            try: recoge_descargas(d, antes, t0); sub("unir.py", d); sub("recortar.py", d)
+            try: recoge_descargas(d, antes, t0, p0); sub("unir.py", d); sub("recortar.py", d)
             except BaseException as e: dime("No pude recoger las descargas:", e)
         try: cand.unlink()
         except Exception: pass
