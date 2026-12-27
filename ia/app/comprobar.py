@@ -84,6 +84,33 @@ for x in lee("indicios.json", []):
 for n in lee("procesados.json", []):
     if NFC(n) not in docs: A("procesados", f"Consta como transcrito un documento que ya no existe: {n}")
     elif not os.path.exists(os.path.join("Documentos", n + ".md")): A("procesados", f"Consta como transcrito pero no tiene su .md: {n}")
+# 7. AUDITORÍA: cosas que parecen estar bien pero no cuadran (la IA las repasa en la siguiente pasada; ver «Avisos de la comprobación» en procesar.md)
+import unicodedata as _u
+_plano = lambda s: "".join(ch for ch in _u.normalize("NFD", s.lower()) if _u.category(ch) != "Mn")
+# 7a. documento que dice «coincide» con una persona pero no está vinculado a ella (y no hay ya una propuesta VINCULAR pendiente)
+_vinc = {NFC(k): set(v) for k, v in lee("vinculos.json", {}).items()}
+_pend = [p for p in lee("propuestas.json", []) if p.get("campo") == "VINCULAR"]
+for n in sorted(docs):
+    if not n.endswith(".md"): continue
+    try: t = open(os.path.join("Documentos", n), encoding="utf-8").read()
+    except OSError: continue
+    m = re.search(r"## Personas mencionadas\n(.*?)(?=\n## |\Z)", t, re.S)
+    for l in (m.group(1).splitlines() if m else []):
+        if re.search(r"\bcoincide\b", l, re.I) and "no coincide" not in l.lower():
+            for i in set(re.findall(r"\b(I\d+|Im[a-z0-9]{9,11})\b", l)):
+                d = n[:-3]
+                if i in ind and i not in _vinc.get(d, set()) and not any(p.get("persona") == i and d in str(p.get("fuente", "")) for p in _pend):
+                    A("vínculos", f"El documento {d} dice que coincide con {nom(i)} ({i}) pero no está vinculado a esa persona.")
+# 7b. el mismo apellido escrito de dos formas (Pérez / Perez)
+_ap = {}
+for i, b in ind.items():
+    m = re.search(r"^1 NAME [^/\n]*/([^/\n]*)/", b, re.M)
+    for w in re.findall(r"[^\s/]{4,}", m.group(1) if m else ""): _ap.setdefault(_plano(w).rstrip("s"), set()).add(w)
+for k, v in _ap.items():
+    if len(v) > 1: A("apellidos", f"El apellido está escrito de dos formas en el árbol: {' / '.join(sorted(v))}. Decide cuál es la correcta (los documentos oficiales dicen cuál).")
+# 7d. avisos que la familia o la IA ya han revisado y no hay que arreglar (avisos-ignorados.json: lista de textos)
+_ign = [s for s in lee("avisos-ignorados.json", []) if s]
+av = [a for a in av if not any(s in a["msg"] for s in _ign)]
 # sin repetidos y a fichero
 vistos, out = set(), []
 for a in av:

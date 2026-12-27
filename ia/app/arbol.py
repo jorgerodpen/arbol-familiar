@@ -163,6 +163,7 @@ def cmd_pasada(solo=None):
         sal = ampliar(d, set(lt), hechos, bool(solo))
         dime("Lote:", len(lt), "documentos")
         extra = (f" LOTE de esta pasada para el caso A (máximo {len(lt)}): {'; '.join(lt)}. Los demás documentos nuevos quedan para otra pasada y NO los toques." if lt else " Caso A: esta pasada no hay documentos nuevos que transcribir.")
+        extra += " " + os.environ.get("ARBOL_EXTRA", "")   # encargo puntual del administrador (solo si se lanza con esta variable)
         if solo: extra += " En esta llamada SOLO haces el caso A con ese documento (transcripción, personas, propuestas e historias de ese documento) y nada más."
         ok = llama(f"Sigue al pie de la letra las instrucciones del fichero procesar.md de esta carpeta.{extra} {SIN_PREGUNTAR} No hagas segundas lecturas en esta llamada y NO escribas la sección «Diferencias entre lecturas» (ni siquiera como pendiente): se hacen aparte. Termina con una frase de resumen.", d, [sal]) == 0
         if ok and not solo: shutil.copyfile(d / "arbol.ged", d / "arbol-visto.ged")
