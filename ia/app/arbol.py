@@ -178,7 +178,7 @@ def cmd_pasada(solo=None):
 
 def objetivos(d, n=4):
     """Elige solos los objetivos de la sesión: extremos de línea directa (antepasados sin padre o sin madre en el árbol).
-    Puntos: cercanía (generación más lejana del árbol menos la suya) + 1 si consta el lugar de nacimiento + 1 si consta el año + cada indicio abierto según su prioridad (1 vale 3, 2 vale 2, 3 vale 1). La rotación evita repetir."""
+    Puntos: cercanía (generación más lejana del árbol menos la suya) + 1 si consta el lugar de nacimiento + 1 si consta el año + cada indicio abierto según su prioridad (1 vale 1 punto, 2 vale 0,6, 3 vale 0,3). La rotación evita repetir."""
     try: g = (d / "arbol.ged").read_text(encoding="utf-8", errors="replace")
     except OSError: return ""
     I, F = {}, {}
@@ -208,7 +208,7 @@ def objetivos(d, n=4):
         sc = (maxgen - gen[i])                                                       # cercanía: generación más lejana del árbol menos la suya
         sc += 1 if re.search(r"1 BIRT\n(?:2 .*\n)*?2 PLAC", I[i]) else 0           # consta el lugar de nacimiento
         sc += 1 if y else 0                                                          # consta al menos el año de nacimiento
-        sc += sum({1: 3, 2: 2, 3: 1}.get(x.get("prioridad"), 1) for x in mi)         # cada indicio abierto por su prioridad (1 vale 3, 2 vale 2, 3 vale 1)
+        sc += sum({1: 1.0, 2: 0.6, 3: 0.3}.get(x.get("prioridad"), 0.5) for x in mi)         # cada indicio abierto por su prioridad (1 vale 1 punto, 2 vale 0,6, 3 vale 0,3)
         pts.append((sc, k, i, y, [x.get("id") for x in mi], [j for j in (0, 1) if p[j] not in I]))
     # rotación: los que ya se han investigado en esta ronda no vuelven hasta que se hayan investigado todos los demás
     hechos = lee(d / "objetivos-hechos.json", {}).get("hechos", {})
