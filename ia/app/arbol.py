@@ -249,11 +249,17 @@ def foco_uno(o, k, n):
 def foco(d):
     o = "; ".join(objetivos(d))
     return ("FOCO DE ESTA SESIÓN: tu objetivo es SIEMPRE ampliar generaciones: encontrar los padres de los antepasados que aún no los tienen. Estos son los objetivos que el lanzador ha elegido por prioridad y facilidad, en este orden alterno entre ramas: " + o + ". Dedica la sesión a ellos, uno tras otro, y no pases al siguiente hasta recorrer la escalera de insistencia (3-ter) con el actual; si te sobra presupuesto, elige tú el siguiente extremo de línea. " if o else "FOCO DE ESTA SESIÓN: tu objetivo es SIEMPRE ampliar generaciones: encontrar los padres de los antepasados que aún no los tienen, alternando entre la rama paterna y la materna. ") + "No busques nada sobre personas vivas. Las reglas de siempre siguen en vigor (solo fallecidos, solo documentos oficiales, nada de árboles de terceros)."
+MAGIA = {".pdf": (b"%PDF",), ".jpg": (b"\xff\xd8\xff",), ".jpeg": (b"\xff\xd8\xff",), ".png": (b"\x89PNG",), ".tif": (b"II*\x00", b"MM\x00*"), ".tiff": (b"II*\x00", b"MM\x00*")}
+def es_real(f):   # el contenido tiene que ser lo que dice la extensión (una página web de error guardada como .pdf no vale)
+    m = MAGIA.get(f.suffix.lower())
+    try: return not m or f.read_bytes()[:8].startswith(m)
+    except OSError: return False
 def recoge_descargas(d, antes, t0, p0=""):  # lo que la IA descargó con Chrome pasa de Descargas a Documentos (solo PDF/imagen, ≤25 MB, nombres sencillos, nada idéntico a lo que ya hay)
     dl = Path.home() / "Downloads"; ok = []
     for f in sorted(dl.iterdir()) if dl.is_dir() else []:
         if f.name in antes or not f.is_file() or f.suffix.lower() not in TIPOS or f.stat().st_size > 25 * 2**20 or f.stat().st_mtime < t0: continue
         if not re.fullmatch(r"[A-Za-z0-9ÁÉÍÓÚÜÑáéíóúüñ _.,()-]+", f.name) or (d / "Documentos" / f.name).exists(): continue
+        if not es_real(f): dime("No se mueve (su contenido no es", f.suffix.lower(), "de verdad, parece una página de error):", f.name); continue
         h = hashlib.sha256(f.read_bytes()).hexdigest()
         if any(g.is_file() and g.stat().st_size == f.stat().st_size and hashlib.sha256(g.read_bytes()).hexdigest() == h for g in (d / "Documentos").iterdir()): continue
         ok.append(f)
@@ -311,6 +317,8 @@ def cmd_chrome():
                 except BaseException as e: dime("No pude recoger las descargas:", e)
                 if not o: break
                 marca_hecho(d, o, len(nuevas), any(b.get("resultado") == "algo" for b in nuevas))
+                sin = sum(1 for b in nuevas if b.get("resultado") == "nada" and not b.get("control"))
+                if sin: dime(f"Aviso: {sin} búsqueda(s) sin resultado no tienen «control» (comprobación de que el buscador encuentra a alguien que sí existe): no las des por descartadas.")
                 dime(f"Objetivo {k} terminado: {len(nuevas)} búsquedas registradas" + (f", {sum(1 for b in nuevas if b.get('resultado') == 'algo')} con algo." if nuevas else "."))
                 if len(nuevas) >= MIN or input(f"Solo se registraron {len(nuevas)} búsquedas (lo normal son {MIN} o más). ¿Repetir este objetivo ahora? (s/n) ").strip().lower() not in ("s", "si", "sí"): break
         dime("Sesión terminada.")
