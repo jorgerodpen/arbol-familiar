@@ -178,7 +178,7 @@ def cmd_pasada(solo=None):
 
 def objetivos(d, n=4):
     """Elige solos los objetivos de la sesión: extremos de línea directa (antepasados sin padre o sin madre en el árbol), por prioridad y facilidad.
-    Puntúa: indicio abierto con paso pendiente (+3), cualquier indicio abierto (+2), nacido entre 1790 y 1880 (+2), con lugar de nacimiento (+1), menos las veces que ya se buscó este mes."""
+    Puntúa: indicio abierto con paso pendiente (+3), cualquier indicio abierto (+2), nacido entre 1790 y 1880 (+2), con lugar de nacimiento (+1), cercanía a la persona raíz (+1 por generación) y prioridad de sus indicios. La rotación evita repetir."""
     try: g = (d / "arbol.ged").read_text(encoding="utf-8", errors="replace")
     except OSError: return ""
     I, F = {}, {}
@@ -197,11 +197,6 @@ def objetivos(d, n=4):
         if i in rama: continue
         rama[i] = k; gen[i] = g; pila += [(p, k, g + 1) for p in padres(i) if p in I]
     ind = [x for x in lee(d / "indicios.json", []) if x.get("estado", "abierto") == "abierto"]
-    hoy = datetime.date.today(); rec = []
-    for b in lee(d / "busquedas.json", []):
-        try:
-            if (hoy - datetime.date.fromisoformat(b.get("fecha", ""))).days <= 30: rec.append(unicodedata.normalize("NFD", (str(b.get("termino", "")) + " " + str(b.get("detalle", ""))).lower()))
-        except ValueError: pass
     quitar = lambda t: "".join(c for c in unicodedata.normalize("NFD", t.lower()) if unicodedata.category(c) != "Mn")
     pts = []
     for i, k in rama.items():
@@ -213,8 +208,6 @@ def objetivos(d, n=4):
         sc += 2 if 1790 <= y <= 1880 else 0
         sc += max(0, 8 - gen[i]) + sum({1: 1.0, 2: 0.6, 3: 0.3}.get(x.get("prioridad"), 0.5) for x in mi)   # más cercano a la persona raíz = más puntos (1 por generación); cada indicio abierto suma según su prioridad (1: un punto, 2: 0,6, 3: 0,3), así que uno más lejano solo gana si tiene muchísimos más indicios
         sc += 1 if re.search(r"1 BIRT\n(?:2 .*\n)*?2 PLAC", I[i]) else 0
-        ap = quitar(nom(i)).split(); ap = ap[-2] if len(ap) > 1 else (ap[0] if ap else "")
-        sc -= sum(1 for t in rec if ap and ap in t) // 15
         pts.append((sc, k, i, y, [x.get("id") for x in mi], [j for j in (0, 1) if p[j] not in I]))
     # rotación: los que ya se han investigado en esta ronda no vuelven hasta que se hayan investigado todos los demás
     hechos = lee(d / "objetivos-hechos.json", {}).get("hechos", {})
