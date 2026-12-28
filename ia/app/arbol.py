@@ -216,12 +216,29 @@ def objetivos(d, n=4):
         ap = quitar(nom(i)).split(); ap = ap[-2] if len(ap) > 1 else (ap[0] if ap else "")
         sc -= sum(1 for t in rec if ap and ap in t) // 15
         pts.append((sc, k, i, y, [x.get("id") for x in mi], [j for j in (0, 1) if p[j] not in I]))
-    por = [sorted((x for x in pts if x[1] == k), key=lambda x: -x[0])[: n // 2] for k in (0, 1)]
+    # rotación: los que ya se han investigado en esta ronda no vuelven hasta que se hayan investigado todos los demás
+    hechos = lee(d / "objetivos-hechos.json", {}).get("hechos", {})
+    cand = [x for x in pts if x[2] not in hechos]
+    if not cand and pts:
+        hechos = {}; cand = pts
+        try: json.dump({"hechos": {}}, open(d / "objetivos-hechos.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+        except OSError: pass
+    por = [sorted((x for x in cand if x[1] == k), key=lambda x: -x[0]) for k in (0, 1)]
+    elegidos = []
+    while len(elegidos) < n and (por[0] or por[1]):   # alterna entre ramas; si una se agota, sigue con la otra
+        for l in por:
+            if l and len(elegidos) < n: elegidos.append(l.pop(0))
     out = []
-    for sc, k, i, y, ids, falta in [x for par in zip(*por) for x in par] + [x for l in por for x in l[min(map(len, por)):]]:
+    for sc, k, i, y, ids, falta in elegidos:
         if True:
             out.append(f"{nom(i)} ({i}, {'rama paterna' if k == 0 else 'rama materna'}{', nacido hacia ' + str(y) if y else ''}; falta: {' y '.join(['padre', 'madre'][j] for j in falta)}{'; indicios: ' + ', '.join(ids) if ids else ''})")
     return out
+def marca_hecho(d, o):
+    m = re.search(r"\((\S+?),", o or "")
+    if not m: return
+    f = d / "objetivos-hechos.json"; h = lee(f, {}).get("hechos", {}); h[m[1]] = HOY
+    try: json.dump({"hechos": h}, open(f, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    except OSError: pass
 def foco_uno(o, k, n):
     return f"FOCO DE ESTA SESIÓN (objetivo {k} de {n}): tu ÚNICO objetivo es encontrar los padres de este antepasado, que aún no los tiene en el árbol: {o}. Dedica toda la sesión a él (todo el presupuesto) y recorre la escalera de insistencia (3-ter) completa antes de darlo por sin resultado; no cierres la sesión hasta haberla recorrido o hasta que el administrador te lo pida. No busques nada sobre personas vivas. Las reglas de siempre siguen en vigor (solo fallecidos, solo documentos oficiales, nada de árboles de terceros)."
 def foco(d):
@@ -277,6 +294,7 @@ def cmd_chrome():
                 p0 = (d / "Pistas.md").read_text(encoding="utf-8") if (d / "Pistas.md").exists() else ""; antes = {f.name for f in dl.iterdir()} if dl.is_dir() else set(); t0 = datetime.datetime.now().timestamp()
             dime(f"Objetivo {k} de {len(objs)}: {o}" if o else "Plan general")
             subprocess.run([claude(), "Sigue al pie de la letra las instrucciones del fichero navegar.md de esta carpeta. Esta sesión es interactiva: el administrador está delante, pregúntale lo que haga falta decidir y espera su respuesta. Empieza diciéndole tu plan. Cuando termines, dile al administrador que, si está conforme, escriba /exit para cerrar la sesión (así se recogen las descargas). " + (foco_uno(o, k, len(objs)) if o else foco(d)), "--chrome", *(["--model", m] if m else []), "--permission-mode", "acceptEdits", "--allowedTools"] + "Read,Write,Edit,Glob,Grep,mcp__claude-in-chrome__tabs_context_mcp,mcp__claude-in-chrome__tabs_create_mcp,mcp__claude-in-chrome__tabs_close_mcp,mcp__claude-in-chrome__navigate,mcp__claude-in-chrome__get_page_text,mcp__claude-in-chrome__read_page,mcp__claude-in-chrome__find,mcp__claude-in-chrome__computer,mcp__claude-in-chrome__form_input".split(","), cwd=d)
+            if o: marca_hecho(d, o)
             dime(f"Objetivo {k} terminado.")
             try: recoge_descargas(d, antes, t0, p0)
             except BaseException as e: dime("No pude recoger las descargas:", e)
