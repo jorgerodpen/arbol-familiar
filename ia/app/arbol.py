@@ -313,7 +313,7 @@ def cmd_chrome():
                 dime(f"Objetivo {k} de {len(objs)}: {o}" if o else "Plan general")
                 subprocess.run(CMD(o, k, len(objs)), cwd=d)
                 nuevas = lee(d / "busquedas.json", [])[b0:]
-                try: recoge_descargas(d, antes, t0, p0)
+                try: recoge_descargas(d, antes, t0, p0); sub("unir.py", d); sub("recortar.py", d)   # recortar: los PDF largos se quedan solo con las páginas marcadas, tras cada objetivo
                 except BaseException as e: dime("No pude recoger las descargas:", e)
                 if not o: break
                 marca_hecho(d, o, len(nuevas), any(b.get("resultado") == "algo" for b in nuevas))
