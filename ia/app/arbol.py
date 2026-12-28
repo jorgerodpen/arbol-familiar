@@ -214,7 +214,10 @@ def objetivos(d, n=4):
         pts.append((sc, k, i, y, [x.get("id") for x in mi], [j for j in (0, 1) if p[j] not in I]))
     # rotación: los que ya se han investigado en esta ronda no vuelven hasta que se hayan investigado todos los demás
     hechos = lee(d / "objetivos-hechos.json", {}).get("hechos", {})
-    cand = [x for x in pts if x[2] not in hechos]
+    def nuevo(i):   # ya investigado y sin novedades desde entonces = no vuelve
+        h = hechos.get(i)
+        return not h or (isinstance(h, dict) and h.get("huella") and h["huella"] != huella(d, i))
+    cand = [x for x in pts if nuevo(x[2])]
     if not cand and pts:
         hechos = {}; cand = pts
         try: json.dump({"hechos": {}}, open(d / "objetivos-hechos.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
@@ -229,10 +232,16 @@ def objetivos(d, n=4):
         if True:
             out.append(f"{nom(i)} ({i}, {'rama paterna' if k == 0 else 'rama materna'}{', nacido hacia ' + str(y) if y else ''}; falta: {' y '.join(['padre', 'madre'][j] for j in falta)}{'; indicios: ' + ', '.join(ids) if ids else ''})")
     return out
-def marca_hecho(d, o):
+def huella(d, i):  # lo que se sabe de una persona: indicios abiertos, tarjetas de fuentes y documentos vinculados. Si cambia, hay información nueva
+    ind = sum(1 for x in lee(d / "indicios.json", []) if x.get("estado", "abierto") == "abierto" and i in (x.get("personas") or []))
+    fue = sum(1 for x in lee(d / "fuentes.json", []) if i in (x.get("personas") or []))
+    doc = sum(1 for v in lee(d / "vinculos.json", {}).values() if i in v)
+    return [ind, fue, doc]
+def marca_hecho(d, o, busquedas=0, algo=False):
     m = re.search(r"\((\S+?),", o or "")
     if not m: return
-    f = d / "objetivos-hechos.json"; h = lee(f, {}).get("hechos", {}); h[m[1]] = HOY
+    f = d / "objetivos-hechos.json"; h = lee(f, {}).get("hechos", {})
+    h[m[1]] = {"fecha": HOY, "busquedas": busquedas, "resultado": "algo" if algo else "nada", "huella": huella(d, m[1])}
     try: json.dump({"hechos": h}, open(f, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     except OSError: pass
 def foco_uno(o, k, n):
@@ -269,6 +278,9 @@ def recoge_descargas(d, antes, t0, p0=""):  # lo que la IA descargó con Chrome 
             P.append({"url": u, "persona": "", "campo": "DOCUMENTO", "valor": "", "fuente": "Documentos/" + f.name, "descargado": True, "titulo": re.sub(r"[_ ]+", " ", f.stem).strip() or f.name, "menciona": "", "motivo": ("Descargado con Chrome. Según las notas de la IA: " + t + " Aún no se ha leído.") if t else "La IA lo descargó de un archivo oficial con Chrome, pero no dejó explicación. Ábrelo para ver de qué trata."})
         dime("Descargado y movido a Documentos:", f.name)
     json.dump(L, open(d / "descargas.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1); json.dump(P, open(d / "propuestas.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+def CMD(o, k, n):   # orden que lanza la sesión de Claude con Chrome para un objetivo
+    d = carpeta(); m = os.environ.get("ARBOL_MODELO") or lee(APP / "config.json", {}).get("modelo")
+    return [claude(), "Sigue al pie de la letra las instrucciones del fichero navegar.md de esta carpeta. Esta sesión es interactiva: el administrador está delante, pregúntale lo que haga falta decidir y espera su respuesta. Empieza diciéndole tu plan. Cuando termines, dile al administrador que, si está conforme, escriba /exit para cerrar la sesión (así se recogen las descargas). " + (foco_uno(o, k, n) if o else foco(d)), "--chrome", *(["--model", m] if m else []), "--permission-mode", "acceptEdits", "--allowedTools"] + "Read,Write,Edit,Glob,Grep,mcp__claude-in-chrome__tabs_context_mcp,mcp__claude-in-chrome__tabs_create_mcp,mcp__claude-in-chrome__tabs_close_mcp,mcp__claude-in-chrome__navigate,mcp__claude-in-chrome__get_page_text,mcp__claude-in-chrome__read_page,mcp__claude-in-chrome__find,mcp__claude-in-chrome__computer,mcp__claude-in-chrome__form_input".split(",")
 def cmd_chrome():
     d = carpeta(); n = sum(1 for x in lee(d / "fuentes.json", []) if x.get("estado") != "consultada" and str(x.get("url", "")).startswith("http"))
     if not n and not objetivos(d): sys.exit("No hay nada que buscar con Chrome.")
@@ -283,18 +295,24 @@ def cmd_chrome():
             except OSError: pass
         p0 = (d / "Pistas.md").read_text(encoding="utf-8") if (d / "Pistas.md").exists() else ""; dl = Path.home() / "Downloads"; antes = {f.name for f in dl.iterdir()} if dl.is_dir() else set(); t0 = datetime.datetime.now().timestamp(); listo = True
         m = os.environ.get("ARBOL_MODELO") or lee(APP / "config.json", {}).get("modelo")
-        objs = objetivos(d) or [None]
-        for k, o in enumerate(objs, 1):
+        objs = objetivos(d) or [None]; MIN = 10   # búsquedas mínimas que debe registrar una sesión por objetivo
+        k = 0
+        while k < len(objs):
+            o = objs[k]; k += 1
             if k > 1:
                 if input(f"\nObjetivo {k} de {len(objs)}: {o}\nPulsa Enter para empezarlo, o escribe n para terminar: ").strip().lower() in ("n", "no"): break
+            while True:
                 p0 = (d / "Pistas.md").read_text(encoding="utf-8") if (d / "Pistas.md").exists() else ""; antes = {f.name for f in dl.iterdir()} if dl.is_dir() else set(); t0 = datetime.datetime.now().timestamp()
-            dime(f"Objetivo {k} de {len(objs)}: {o}" if o else "Plan general")
-            subprocess.run([claude(), "Sigue al pie de la letra las instrucciones del fichero navegar.md de esta carpeta. Esta sesión es interactiva: el administrador está delante, pregúntale lo que haga falta decidir y espera su respuesta. Empieza diciéndole tu plan. Cuando termines, dile al administrador que, si está conforme, escriba /exit para cerrar la sesión (así se recogen las descargas). " + (foco_uno(o, k, len(objs)) if o else foco(d)), "--chrome", *(["--model", m] if m else []), "--permission-mode", "acceptEdits", "--allowedTools"] + "Read,Write,Edit,Glob,Grep,mcp__claude-in-chrome__tabs_context_mcp,mcp__claude-in-chrome__tabs_create_mcp,mcp__claude-in-chrome__tabs_close_mcp,mcp__claude-in-chrome__navigate,mcp__claude-in-chrome__get_page_text,mcp__claude-in-chrome__read_page,mcp__claude-in-chrome__find,mcp__claude-in-chrome__computer,mcp__claude-in-chrome__form_input".split(","), cwd=d)
-            if o: marca_hecho(d, o)
-            dime(f"Objetivo {k} terminado.")
-            try: recoge_descargas(d, antes, t0, p0)
-            except BaseException as e: dime("No pude recoger las descargas:", e)
-            antes = {f.name for f in dl.iterdir()} if dl.is_dir() else set()
+                b0 = len(lee(d / "busquedas.json", []))
+                dime(f"Objetivo {k} de {len(objs)}: {o}" if o else "Plan general")
+                subprocess.run(CMD(o, k, len(objs)), cwd=d)
+                nuevas = lee(d / "busquedas.json", [])[b0:]
+                try: recoge_descargas(d, antes, t0, p0)
+                except BaseException as e: dime("No pude recoger las descargas:", e)
+                if not o: break
+                marca_hecho(d, o, len(nuevas), any(b.get("resultado") == "algo" for b in nuevas))
+                dime(f"Objetivo {k} terminado: {len(nuevas)} búsquedas registradas" + (f", {sum(1 for b in nuevas if b.get('resultado') == 'algo')} con algo." if nuevas else "."))
+                if len(nuevas) >= MIN or input(f"Solo se registraron {len(nuevas)} búsquedas (lo normal son {MIN} o más). ¿Repetir este objetivo ahora? (s/n) ").strip().lower() not in ("s", "si", "sí"): break
         dime("Sesión terminada.")
     finally:   # también si se cierra la ventana
         if listo:
