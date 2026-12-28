@@ -191,11 +191,11 @@ def objetivos(d, n=4):
         return [val(b, r"^1 HUSB @([^@]+)@"), val(b, r"^1 WIFE @([^@]+)@")]
     raiz = "I1" if "I1" in I else (next(iter(I)) if I else "")
     if not raiz: return ""
-    rama = {}; pila = [(p, k) for k, p in enumerate(padres(raiz)) if p in I]
+    rama = {}; gen = {}; pila = [(p, k, 1) for k, p in enumerate(padres(raiz)) if p in I]
     while pila:
-        i, k = pila.pop()
+        i, k, g = pila.pop(0)
         if i in rama: continue
-        rama[i] = k; pila += [(p, k) for p in padres(i) if p in I]
+        rama[i] = k; gen[i] = g; pila += [(p, k, g + 1) for p in padres(i) if p in I]
     ind = [x for x in lee(d / "indicios.json", []) if x.get("estado", "abierto") == "abierto"]
     hoy = datetime.date.today(); rec = []
     for b in lee(d / "busquedas.json", []):
@@ -211,6 +211,7 @@ def objetivos(d, n=4):
         sc = (3 if any(h.get("estado") == "pendiente" for x in mi for h in (x.get("hoja") or [])) else 2 if mi else 0)
         y = re.search(r"1 BIRT\n(?:2 .*\n)*?2 DATE .*?(\d{4})", I[i]); y = int(y[1]) if y else 0
         sc += 2 if 1790 <= y <= 1880 else 0
+        sc += max(0, 8 - gen[i]) + 0.5 * len(mi)   # más cercano a la persona raíz = más puntos (1 por generación); cada indicio abierto suma medio punto, así que uno más lejano solo gana si tiene muchísimos más indicios
         sc += 1 if re.search(r"1 BIRT\n(?:2 .*\n)*?2 PLAC", I[i]) else 0
         ap = quitar(nom(i)).split(); ap = ap[-2] if len(ap) > 1 else (ap[0] if ap else "")
         sc -= sum(1 for t in rec if ap and ap in t) // 15
