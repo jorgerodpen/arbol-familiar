@@ -211,7 +211,7 @@ def objetivos(d, n=4):
         sc = (3 if any(h.get("estado") == "pendiente" for x in mi for h in (x.get("hoja") or [])) else 2 if mi else 0)
         y = re.search(r"1 BIRT\n(?:2 .*\n)*?2 DATE .*?(\d{4})", I[i]); y = int(y[1]) if y else 0
         sc += 2 if 1790 <= y <= 1880 else 0
-        sc += max(0, 8 - gen[i]) + 0.5 * len(mi)   # más cercano a la persona raíz = más puntos (1 por generación); cada indicio abierto suma medio punto, así que uno más lejano solo gana si tiene muchísimos más indicios
+        sc += max(0, 8 - gen[i]) + sum({1: 1.0, 2: 0.6, 3: 0.3}.get(x.get("prioridad"), 0.5) for x in mi)   # más cercano a la persona raíz = más puntos (1 por generación); cada indicio abierto suma según su prioridad (1: un punto, 2: 0,6, 3: 0,3), así que uno más lejano solo gana si tiene muchísimos más indicios
         sc += 1 if re.search(r"1 BIRT\n(?:2 .*\n)*?2 PLAC", I[i]) else 0
         ap = quitar(nom(i)).split(); ap = ap[-2] if len(ap) > 1 else (ap[0] if ap else "")
         sc -= sum(1 for t in rec if ap and ap in t) // 15
