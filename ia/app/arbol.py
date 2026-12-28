@@ -177,8 +177,8 @@ def cmd_pasada(solo=None):
         except Exception: pass
 
 def objetivos(d, n=4):
-    """Elige solos los objetivos de la sesión: extremos de línea directa (antepasados sin padre o sin madre en el árbol), por prioridad y facilidad.
-    Puntúa: indicio abierto con paso pendiente (+3), cualquier indicio abierto (+2), nacido entre 1790 y 1880 (+2), con lugar de nacimiento (+1), cercanía a la persona raíz (+1 por generación) y prioridad de sus indicios. La rotación evita repetir."""
+    """Elige solos los objetivos de la sesión: extremos de línea directa (antepasados sin padre o sin madre en el árbol).
+    Puntos: cercanía (generación más lejana del árbol menos la suya) + 1 si consta el lugar de nacimiento + 1 si consta el año + cada indicio abierto según su prioridad (1 vale 3, 2 vale 2, 3 vale 1). La rotación evita repetir."""
     try: g = (d / "arbol.ged").read_text(encoding="utf-8", errors="replace")
     except OSError: return ""
     I, F = {}, {}
@@ -196,6 +196,7 @@ def objetivos(d, n=4):
         i, k, g = pila.pop(0)
         if i in rama: continue
         rama[i] = k; gen[i] = g; pila += [(p, k, g + 1) for p in padres(i) if p in I]
+    maxgen = max(gen.values()) if gen else 0
     ind = [x for x in lee(d / "indicios.json", []) if x.get("estado", "abierto") == "abierto"]
     quitar = lambda t: "".join(c for c in unicodedata.normalize("NFD", t.lower()) if unicodedata.category(c) != "Mn")
     pts = []
@@ -203,11 +204,11 @@ def objetivos(d, n=4):
         p = padres(i)
         if all(p[j] in I for j in (0, 1)): continue
         mi = [x for x in ind if i in (x.get("personas") or [])]
-        sc = (3 if any(h.get("estado") == "pendiente" for x in mi for h in (x.get("hoja") or [])) else 2 if mi else 0)
         y = re.search(r"1 BIRT\n(?:2 .*\n)*?2 DATE .*?(\d{4})", I[i]); y = int(y[1]) if y else 0
-        sc += 2 if 1790 <= y <= 1880 else 0
-        sc += max(0, 8 - gen[i]) + sum({1: 1.0, 2: 0.6, 3: 0.3}.get(x.get("prioridad"), 0.5) for x in mi)   # más cercano a la persona raíz = más puntos (1 por generación); cada indicio abierto suma según su prioridad (1: un punto, 2: 0,6, 3: 0,3), así que uno más lejano solo gana si tiene muchísimos más indicios
-        sc += 1 if re.search(r"1 BIRT\n(?:2 .*\n)*?2 PLAC", I[i]) else 0
+        sc = (maxgen - gen[i])                                                       # cercanía: generación más lejana del árbol menos la suya
+        sc += 1 if re.search(r"1 BIRT\n(?:2 .*\n)*?2 PLAC", I[i]) else 0           # consta el lugar de nacimiento
+        sc += 1 if y else 0                                                          # consta al menos el año de nacimiento
+        sc += sum({1: 3, 2: 2, 3: 1}.get(x.get("prioridad"), 1) for x in mi)         # cada indicio abierto por su prioridad (1 vale 3, 2 vale 2, 3 vale 1)
         pts.append((sc, k, i, y, [x.get("id") for x in mi], [j for j in (0, 1) if p[j] not in I]))
     # rotación: los que ya se han investigado en esta ronda no vuelven hasta que se hayan investigado todos los demás
     hechos = lee(d / "objetivos-hechos.json", {}).get("hechos", {})
