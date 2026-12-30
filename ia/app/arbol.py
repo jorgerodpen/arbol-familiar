@@ -289,15 +289,13 @@ def objetivos(d, n=4):
         pts.append((sc, k, i, y, [x.get("id") for x in mi], [j for j in (0, 1) if p[j] not in I]))
     # rotación: los que ya se han investigado en esta ronda no vuelven hasta que se hayan investigado todos los demás
     hechos = lee(d / "objetivos-hechos.json", {}).get("hechos", {})
-    def nuevo(i):   # ya investigado y sin novedades desde entonces = no vuelve
-        h = hechos.get(i)
-        return not h or (isinstance(h, dict) and h.get("huella") and h["huella"] != huella(d, i))
+    def nuevo(i): return i not in hechos   # un objetivo investigado no vuelve hasta que se hayan investigado todos los demás
     cand = [x for x in pts if nuevo(x[2])]
     if not cand and pts:
         hechos = {}; cand = pts
         try: json.dump({"hechos": {}}, open(d / "objetivos-hechos.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
         except OSError: pass
-    por = [sorted((x for x in cand if x[1] == k), key=lambda x: (x[2] in hechos, -x[0])) for k in (0, 1)]   # primero los nunca investigados; los que vuelven por información nueva, solo si no quedan de esos en su rama
+    por = [sorted((x for x in cand if x[1] == k), key=lambda x: -x[0]) for k in (0, 1)]
     elegidos = []
     while len(elegidos) < n and (por[0] or por[1]):   # alterna entre ramas; si una se agota, sigue con la otra
         for l in por:
@@ -307,16 +305,11 @@ def objetivos(d, n=4):
         if True:
             out.append(f"{nom(i)} ({i}, {'rama paterna' if k == 0 else 'rama materna'}{', nacido hacia ' + str(y) if y else ''}; falta: {' y '.join(['padre', 'madre'][j] for j in falta)}{'; indicios: ' + ', '.join(ids) if ids else ''})")
     return out
-def huella(d, i):  # lo que se sabe de una persona: indicios abiertos, tarjetas de fuentes y documentos vinculados. Si cambia, hay información nueva
-    ind = sum(1 for x in lee(d / "indicios.json", []) if x.get("estado", "abierto") == "abierto" and i in (x.get("personas") or []))
-    fue = sum(1 for x in lee(d / "fuentes.json", []) if i in (x.get("personas") or []))
-    doc = sum(1 for v in lee(d / "vinculos.json", {}).values() if i in v)
-    return [ind, fue, doc]
 def marca_hecho(d, o, busquedas=0, algo=False):
     m = re.search(r"\((\S+?),", o or "")
     if not m: return
     f = d / "objetivos-hechos.json"; h = lee(f, {}).get("hechos", {})
-    h[m[1]] = {"fecha": HOY, "busquedas": busquedas, "resultado": "algo" if algo else "nada", "huella": huella(d, m[1])}
+    h[m[1]] = {"fecha": HOY, "busquedas": busquedas, "resultado": "algo" if algo else "nada"}
     try: json.dump({"hechos": h}, open(f, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     except OSError: pass
 def foco_uno(o, k, n):
