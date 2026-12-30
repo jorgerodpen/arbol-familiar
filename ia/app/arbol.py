@@ -297,7 +297,7 @@ def objetivos(d, n=4):
         hechos = {}; cand = pts
         try: json.dump({"hechos": {}}, open(d / "objetivos-hechos.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
         except OSError: pass
-    por = [sorted((x for x in cand if x[1] == k), key=lambda x: -x[0]) for k in (0, 1)]
+    por = [sorted((x for x in cand if x[1] == k), key=lambda x: (x[2] in hechos, -x[0])) for k in (0, 1)]   # primero los nunca investigados; los que vuelven por información nueva, solo si no quedan de esos en su rama
     elegidos = []
     while len(elegidos) < n and (por[0] or por[1]):   # alterna entre ramas; si una se agota, sigue con la otra
         for l in por:
