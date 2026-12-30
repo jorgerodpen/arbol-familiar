@@ -84,8 +84,13 @@ def candado(d, quien, cosa):
     if x:
         try: edad = (datetime.datetime.now() - datetime.datetime.fromisoformat(x["desde"])).total_seconds()
         except Exception: edad = 1e9
-        if edad < 3 * 3600: sys.exit(f"Ya hay un análisis en curso ({x.get('quien')}, desde {x.get('desde')[11:16]}). Espera a que acabe.")
-    json.dump({"quien": quien, "cosa": cosa, "desde": datetime.datetime.now().isoformat(timespec="seconds")}, open(f, "w", encoding="utf-8"))
+        vivo = True
+        if x.get("quien") == quien and x.get("pid"):   # el candado es de este mismo ordenador: si su proceso ya no existe (ventana cerrada, fallo), está huérfano
+            try: os.kill(int(x["pid"]), 0)
+            except ProcessLookupError: vivo = False
+            except Exception: pass
+        if vivo and edad < 3 * 3600: sys.exit(f"Ya hay en curso: {x.get('cosa') or 'un análisis'} ({x.get('quien')}, desde las {x.get('desde')[11:16]}). Espera a que acabe.")
+    json.dump({"quien": quien, "cosa": cosa, "pid": os.getpid(), "desde": datetime.datetime.now().isoformat(timespec="seconds")}, open(f, "w", encoding="utf-8"))
     return f
 
 # ---------- preparación (lote, páginas ampliadas, lectura 2) ----------
