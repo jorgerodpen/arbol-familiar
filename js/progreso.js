@@ -18,7 +18,7 @@ function ramasProg(){
   const st=(gens,x)=>{const todos=gens.flat(),n=gens.slice(0,H).flat().length;let c=0;while(c<gens.length&&gens[c].length===2**c)c++;
     const ys=todos.map(i=>({i,y:+yr(get(S.indi[i],'BIRT.DATE'))||0})).filter(a=>a.y).sort((a,b)=>a.y-b.y)[0];
     return{n,pct:Math.round(100*n/pos),c,ys,doc:todos.filter(doc).length,ndoc:todos.length,
-      nl:todos.filter(i=>get(S.indi[i],'BIRT.DATE')&&get(S.indi[i],'BIRT.PLAC')).length,abiertas:todos.filter(i=>!par(i).length).length}};
+      nl:todos.filter(i=>get(S.indi[i],'BIRT.DATE')&&get(S.indi[i],'BIRT.PLAC')).length,abiertas:todos.filter(i=>!parc(i).length).length}};
   const A=G.map(st),pc=(a,b)=>b?Math.round(100*a/b):0,NM=['','','hasta los abuelos','hasta los bisabuelos','hasta los tatarabuelos','hasta los trastatarabuelos'];
   const col=['#3b6e8f','#a24c5c'],gana=[0,0];
   const fila=(t,v,txt,mejor,barra)=>{const w=mejor==null?-1:v[0]===v[1]?-1:(mejor==='max'?v[0]>v[1]:v[0]<v[1])?0:1;if(w>=0)gana[w]++;

@@ -264,8 +264,11 @@ def objetivos(d, n=2):
     def padres(i):
         fc = val(I[i], r"^1 FAMC @([^@]+)@"); b = F.get(fc, "")
         return [val(b, r"^1 HUSB @([^@]+)@"), val(b, r"^1 WIFE @([^@]+)@")]
+    tent = {i for i, b in I.items() if re.search(r"^1 _SINCONF PERSONA", b, re.M)}   # añadidas desde un indicio y aún sin confirmar: ni son objetivo ni cuentan como padres hasta que se verifiquen
+    nombres = {i: nom(i) for i in tent}
     raiz = "I1" if "I1" in I else (next(iter(I)) if I else "")
     if not raiz: return ""
+    I = {i: b for i, b in I.items() if i not in tent}
     rama = {}; gen = {}; pila = [(p, k, 1) for k, p in enumerate(padres(raiz)) if p in I]
     while pila:
         i, k, g = pila.pop(0)
@@ -299,7 +302,7 @@ def objetivos(d, n=2):
     out = []
     for sc, k, i, y, ids, falta in elegidos:
         if True:
-            out.append(f"{nom(i)} ({i}, {'rama paterna' if k == 0 else 'rama materna'}{', nacido hacia ' + str(y) if y else ''}; falta: {' y '.join(['padre', 'madre'][j] for j in falta)}{'; indicios: ' + ', '.join(ids) if ids else ''})")
+            out.append(f"{nom(i)} ({i}, {'rama paterna' if k == 0 else 'rama materna'}{', nacido hacia ' + str(y) if y else ''}; falta: {' y '.join(['padre', 'madre'][j] for j in falta)}{'; indicios: ' + ', '.join(ids) if ids else ''}{'; en el árbol sin confirmar (verifícalos, no los des por buenos): ' + ', '.join(nombres[p] for p in padres(i) if p in tent) if any(p in tent for p in padres(i)) else ''})")
     return out
 def marca_hecho(d, o, busquedas=0, algo=False):
     m = re.search(r"\((\S+?),", o or "")

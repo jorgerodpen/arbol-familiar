@@ -218,7 +218,7 @@ function progreso(){
   const doc=id=>S.D.some(d=>d.ids.includes(id)),dead=id=>S.indi[id].kids.some(k=>k.tag==='DEAT')||(+yr(get(S.indi[id],'BIRT.DATE'))||9999)<1925;
   return gens.map((L,k)=>({g:k+1,pos:k?2**k:L.length,n:L.length,nac:L.filter(i=>get(S.indi[i],'BIRT.DATE')).length,lug:L.filter(i=>get(S.indi[i],'BIRT.PLAC')).length,
     fall:L.filter(dead).length,fdat:L.filter(i=>dead(i)&&get(S.indi[i],'DEAT.DATE')).length,doc:L.filter(doc).length,
-    sinDoc:L.filter(i=>!doc(i)),sinPadres:L.filter(i=>par(i).length<2)}));
+    sinDoc:L.filter(i=>!doc(i)),sinPadres:L.filter(i=>parc(i).length<2)}));
 }
 /* ramas que no se conectan con la persona raíz */
 function loose(){

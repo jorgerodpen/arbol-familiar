@@ -331,7 +331,7 @@ function progreso(){
   const doc=id=>S.D.some(d=>d.ids.includes(id)),dead=id=>S.indi[id].kids.some(k=>k.tag==='DEAT')||(+yr(get(S.indi[id],'BIRT.DATE'))||9999)<1925;
   return gens.map((L,k)=>({g:k+1,pos:k?2**k:L.length,n:L.length,nac:L.filter(i=>get(S.indi[i],'BIRT.DATE')).length,lug:L.filter(i=>get(S.indi[i],'BIRT.PLAC')).length,
     fall:L.filter(dead).length,fdat:L.filter(i=>dead(i)&&get(S.indi[i],'DEAT.DATE')).length,doc:L.filter(doc).length,
-    sinDoc:L.filter(i=>!doc(i)),sinPadres:L.filter(i=>par(i).length<2)}));
+    sinDoc:L.filter(i=>!doc(i)),sinPadres:L.filter(i=>parc(i).length<2)}));
 }
 /* ramas que no se conectan con la persona raíz */
 function loose(){
@@ -357,7 +357,9 @@ const parents=id=>{const f=famc(id);return f?[ptr(get(f,'HUSB')),ptr(get(f,'WIFE
 const sibs=id=>[id,...sibsAll(id)].sort(byBirth);
 const byBirth=(a,b)=>(+yr(get(S.indi[a],'BIRT.DATE'))||9999)-(+yr(get(S.indi[b],'BIRT.DATE'))||9999);
 const sibsAll=id=>{const o=new Set();for(const p of par(id))for(const c of children(p))if(c!==id)o.add(c);return[...o].sort(byBirth)};
-const par=id=>parents(id).filter(Boolean);
+/* dudosas: las «sin confirmar» y todos sus antepasados (lo que cuelga de una persona no probada tampoco está probado) */
+const dudosas=()=>{const o=new Set(),q=Object.keys(S.indi).filter(tentP);q.forEach(i=>o.add(i));while(q.length)for(const p of par(q.pop()))if(!o.has(p)){o.add(p);q.push(p)}return o};
+const par=id=>parents(id).filter(Boolean),parc=id=>par(id).filter(p=>!tentP(p));   /* parc: solo los padres confirmados (las estadísticas no cuentan lo «sin confirmar») */
 const fams=id=>kids(S.indi[id],'FAMS').map(k=>S.fam[ptr(k.val)]).filter(Boolean);
 const spouses=id=>fams(id).flatMap(f=>[ptr(get(f,'HUSB')),ptr(get(f,'WIFE'))]).filter(x=>x&&x!==id&&S.indi[x]);
 const children=id=>fams(id).flatMap(f=>kids(f,'CHIL').map(k=>ptr(k.val))).filter(x=>S.indi[x]);
@@ -584,7 +586,7 @@ const P=(r,a)=>[(r*Math.sin(a*Math.PI/180)).toFixed(1),(-r*Math.cos(a*Math.PI/18
 const sector=(r1,r2,a1,a2)=>`M${P(r2,a1)}A${r2} ${r2} 0 0 1 ${P(r2,a2)}L${P(r1,a2)}A${r1} ${r1} 0 0 0 ${P(r1,a1)}Z`;
 const QC=['#e6dac0','#cfe4c6','#cddbe8','#efd2d2'],SPAN=240,R0=58,RW=92;
 function fanSvg(){
-  const N=S.gens;let out='',txt='',bad='',gmax=2;const pts=[];
+  const N=S.gens,DU=dudosas();let out='',txt='',bad='',gmax=2;const pts=[];
   const walk=(id,g,k)=>{
     if(!id||g>N)return;
     gmax=Math.max(gmax,g);
@@ -592,7 +594,7 @@ function fanSvg(){
     const r1=R0+(g-2)*RW,r2=r1+RW,rm=(r1+r2)/2,aw=(a2-a1)*Math.PI/180*rm;
     const q=Math.min(3,Math.floor((am+SPAN/2)/(SPAN/4))),col=g===2?'#ebe5d8':QC[q];
     {const y=+(get(S.indi[id],'BIRT.DATE')||'').match(/\d{4}/)?.[0];if(y)pts.push([rm,y])}
-    const off=S.rama&&ramas()[S.rama==='pat'?'mat':'pat'].has(id);out+=`<g class="sec ${id===S.sel?'sel':''}${off?' off':''}" data-id="${id}"><title>${esc(nm(id))} ${life(id)} · ${NIVEL[nivel(id)]}</title><path d="${sector(r1,r2,a1,a2)}" fill="#f4f2ed" stroke="none"/><path d="${sector(r1,r2,a1,a2)}" fill="${tentP(id)?'#f0b9a6':col}" fill-opacity="${tentP(id)?.85:S.pruebas&&nivel(id)<2?.18:Math.max(.45,.95-.08*g)}"${tentP(id)?' stroke="#c2410c" stroke-width="2.5"':S.pruebas&&nivel(id)<2?' stroke="#c2410c" stroke-dasharray="3 3" stroke-width="1"':''}/></g>`;
+    const off=S.rama&&ramas()[S.rama==='pat'?'mat':'pat'].has(id);out+=`<g class="sec ${id===S.sel?'sel':''}${off?' off':''}" data-id="${id}"><title>${esc(nm(id))} ${life(id)} · ${NIVEL[nivel(id)]}</title><path d="${sector(r1,r2,a1,a2)}" fill="#f4f2ed" stroke="none"/><path d="${sector(r1,r2,a1,a2)}" fill="${DU.has(id)?'#f0b9a6':col}" fill-opacity="${DU.has(id)?.85:S.pruebas&&nivel(id)<2?.18:Math.max(.45,.95-.08*g)}"${DU.has(id)?' stroke="#c2410c" stroke-width="2.5"':S.pruebas&&nivel(id)<2?' stroke="#c2410c" stroke-dasharray="3 3" stroke-width="1"':''}/></g>`;
     /* el texto va aparte y encaja en la casilla: se prueba con 3 líneas, 2 líneas o 1 */
     const[gv,sv]=split(id),ws=gv.split(' ').filter(Boolean),w2=sv.split(' ')[0]||'',yl='',w1=ws[0]||'';
     const fit=len=>Math.min(13,(RW-16)/(.56*Math.max(len,1)));
@@ -857,7 +859,7 @@ function ramasProg(){
   const st=(gens,x)=>{const todos=gens.flat(),n=gens.slice(0,H).flat().length;let c=0;while(c<gens.length&&gens[c].length===2**c)c++;
     const ys=todos.map(i=>({i,y:+yr(get(S.indi[i],'BIRT.DATE'))||0})).filter(a=>a.y).sort((a,b)=>a.y-b.y)[0];
     return{n,pct:Math.round(100*n/pos),c,ys,doc:todos.filter(doc).length,ndoc:todos.length,
-      nl:todos.filter(i=>get(S.indi[i],'BIRT.DATE')&&get(S.indi[i],'BIRT.PLAC')).length,abiertas:todos.filter(i=>!par(i).length).length}};
+      nl:todos.filter(i=>get(S.indi[i],'BIRT.DATE')&&get(S.indi[i],'BIRT.PLAC')).length,abiertas:todos.filter(i=>!parc(i).length).length}};
   const A=G.map(st),pc=(a,b)=>b?Math.round(100*a/b):0,NM=['','','hasta los abuelos','hasta los bisabuelos','hasta los tatarabuelos','hasta los trastatarabuelos'];
   const col=['#3b6e8f','#a24c5c'],gana=[0,0];
   const fila=(t,v,txt,mejor,barra)=>{const w=mejor==null?-1:v[0]===v[1]?-1:(mejor==='max'?v[0]>v[1]:v[0]<v[1])?0:1;if(w>=0)gana[w]++;
