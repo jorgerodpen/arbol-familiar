@@ -541,7 +541,7 @@ async function scan(pre){
 }
 async function titulos(D){const L=S.D.filter(d=>d.tr),dir=S.dir;let i=0;
   await Promise.all(Array.from({length:6},async()=>{while(i<L.length){const d=L[i++];try{const t=(await(await readFile(D,d.name+'.md')).text()).match(/^# (.+)/);if(t)d.title=t[1]}catch{}}}));
-  if(S.dir===dir&&S.view==='docs')render()}
+  if(S.dir===dir)(S.view==='arbol'||S.view==='lugares')?renderPanel():render()}   /* al llegar los títulos se repinta lo que ya se mostró con el nombre del archivo (propuestas, indicios, ficha…) */
 async function loadFolder(h){
   S.dir=h;S.demo=false;S.sample=false;
   S.diag='';S.vacia=false;let f=null;
