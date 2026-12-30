@@ -183,6 +183,22 @@ def releer(d, n):   # transcripciones ya procesadas que más tiempo llevan sin r
     hechas = lee(d / "releidos.json", {}); proc = lee(d / "procesados.json", [])
     cand = [NFC(x) for x in proc if isinstance(x, str) and (d / "Documentos" / x).is_file() and lectura_hecha(md(d, NFC(x)))]
     return sorted(cand, key=lambda x: (hechas.get(x) or "", x))[:n]
+def de_la_familia(d):   # lo que la familia ha escrito y aún no se ha leído: la IA lo trataba como opcional al ir detrás del caso O, así que se le impone
+    L = []
+    h = [x.get("id") for x in lee(d / "indicios.json", []) if isinstance(x, dict) and x.get("estado", "abierto") == "abierto" and any(isinstance(c, dict) and not c.get("revisado") for c in x.get("comentarios") or [])]
+    if h: L.append("caso H (comentarios de la familia sin revisar en los indicios " + ", ".join(h) + ")")
+    j = [x.get("id") for x in lee(d / "indicios.json", []) if isinstance(x, dict) and x.get("origen") == "familia" and not x.get("buscada")]
+    if j: L.append("caso J (pistas de la familia sin buscar: " + ", ".join(j) + ")")
+    e = [x for x in lee(d / "rechazadas.json", []) if isinstance(x, dict) and x.get("explicacion") and not x.get("revisada")]
+    if e: L.append(f"caso E ({len(e)} rechazo(s) con explicación sin revisar)")
+    k = [x for x in (lee(d / "revisado.json", {}) or {}).get("notas", []) if isinstance(x, dict) and not x.get("revisada")]
+    if k: L.append(f"caso K ({len(k)} nota(s) sobre duplicados sin revisar)")
+    i = [x for x in lee(d / "fuentes.json", []) if isinstance(x, dict) and x.get("estado") == "consultada" and isinstance(x.get("nota"), dict) and not x["nota"].get("revisada")]
+    if i: L.append(f"caso I ({len(i)} fuente(s) consultada(s) por la familia con nota sin revisar)")
+    dd, cv = lee(d / "docdatos.json", {}), lee(d / "contexto-visto.json", {})
+    c = [n for n in lee(d / "procesados.json", []) if (lambda a, b: any(str(a.get(f) or "") != str(b.get(f) or "") for f in ("fecha", "lugar", "comentario")))(dd.get(n) or {}, cv.get(n) or {})]
+    if c: L.append(f"caso C (el contexto ha cambiado en {len(c)} documento(s))")
+    return L
 def cmd_pasada():   # análisis: solo lee las transcripciones ya hechas y el árbol (transcribir es aparte: cmd_doc)
     d = carpeta(); cand = candado(d, f"{getpass.getuser()} en {platform.node()}", "análisis")
     try:
@@ -199,6 +215,9 @@ def cmd_pasada():   # análisis: solo lee las transcripciones ya hechas y el ár
         extra = (f" LOTE de esta pasada para el caso A (máximo {len(ana)}): {'; '.join(ana)}. Los demás documentos transcritos quedan para otra pasada y NO los toques." if ana else " Caso A: esta pasada no hay documentos transcritos nuevos que analizar.")
         mx = int(os.environ.get("LOTE_MAX") or 8); viejos = releer(d, mx - len(ana))
         if viejos: extra += f" CASO O OBLIGATORIO en esta pasada (no es opcional ni se puede dar por no aplicable): relee estas {len(viejos)} transcripciones ya procesadas, que son las que más tiempo llevan sin releerse: {'; '.join(viejos)}. Aplica el caso O a cada una y apúntalas todas en `releidos.json` con la fecha de hoy, aunque no saques nada."
+        fam = de_la_familia(d)
+        if fam: extra += " CASOS DE LA FAMILIA OBLIGATORIOS (la familia ha escrito algo y espera respuesta; atiéndelos ANTES que el caso O y no los des por no aplicables): " + "; ".join(fam) + "."
+        extra += " El caso O es ADEMÁS de los demás casos, no en su lugar: haz también todos los que apliquen (C, E, H, I, J, K, L, M, N…)."
         extra += " " + os.environ.get("ARBOL_EXTRA", "")   # encargo puntual del administrador (solo si se lanza con esta variable)
         ok = llama(f"Sigue al pie de la letra las instrucciones del fichero procesar.md de esta carpeta.{extra} {SIN_PREGUNTAR} Las transcripciones ya están hechas: no abras imágenes ni PDF. Termina con una frase de resumen.", d) == 0
         if ok: shutil.copyfile(d / "arbol.ged", d / "arbol-visto.ged")
