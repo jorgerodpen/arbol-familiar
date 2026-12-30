@@ -578,6 +578,8 @@ function ramas(){if(RM)return RM;
   const down=s=>{const q=[...s];while(q.length)for(const c of children(q.pop()))if(!s.has(c)){s.add(c);q.push(c)}return s};
   const P=down(anc(f,new Set)),M=down(anc(m,new Set));/* antepasados de cada progenitor y todos sus descendientes; lo común (la raíz y sus hermanos) no es de ninguna */
   return RM={pat:new Set([...P].filter(x=>!M.has(x))),mat:new Set([...M].filter(x=>!P.has(x)))}}
+/* buscador en una página que no es el árbol: filtra la lista por persona (S.bq); en el árbol sirve para ir a una persona */
+const enBusq=ids=>{const q=(S.bq||'').trim();if(q.length<2)return true;const P=new Set(findPeople(q,300));return(ids||[]).some(i=>P.has(i))};
 const enRama=ids=>!S.rama||(ids||[]).some(i=>ramas()[S.rama].has(i));
 /* ---------- transcribir con la IA de cada uno: se descarga el documento para adjuntarlo y se copia el texto; luego se pega la transcripción ---------- */
 /* limpieza de enlaces públicos temporales de una versión anterior (se pueden quitar estas dos líneas en unos días) */
@@ -766,7 +768,7 @@ function vTime(){
     const docs=(e.fuentes||[]).map(n=>S.D.findIndex(d=>d.name===n)).filter(i=>i>=0);
     items.push({k:dkey(e.date),date:e.date,title:e.title,place:e.place,text:e.text,ids:e.ids||[e.id],docs,kind:e.kind})}
   S.D.forEach((d,i)=>{const x=S.dd[d.name];if(x&&dkey(x.fecha))items.push({k:dkey(x.fecha),date:x.fecha,title:d.title||d.name,place:x.lugar||'',text:x.comentario||'',ids:pids(d),docs:[i],kind:'DOC'})});
-  if(S.rama)for(let i=items.length;i--;)if(!enRama(items[i].ids))items.splice(i,1);
+  if(S.rama||(S.bq||'').trim().length>1)for(let i=items.length;i--;)if(!enRama(items[i].ids)||!enBusq(items[i].ids))items.splice(i,1);
   items.sort((a,b)=>a.k-b.k);
   const icon={BIRT:ic('leaf-outline'),DEAT:ic('flame-outline'),MARR:ic('heart-outline'),HIST:ic('document-text-outline'),DOC:ic('image-outline')};let last='';
   $('#stage').innerHTML=`<div class="col" style="max-width:760px"><h1>Cronología</h1><p class="sub">Los hechos de la familia por orden de fecha, con sus documentos. Para que un documento salga aquí, ábrelo y ponle fecha y lugar.</p>
@@ -784,7 +786,7 @@ function agrupa(l){
 }
 const plistHtml=ps=>`<div id="plist"><h2>Lugares <small class="sub">${ps.length}</small></h2>${ps.map((p,i)=>`<div class="frow" data-act="place" data-i="${i}"><div class="av">${ic('location-outline')}</div><div>${esc(p.name)}<small class="sub" style="display:block">${agrupa(p.l).length} hecho${agrupa(p.l).length>1?'s':''} · ${new Set(p.l.map(e=>e.id)).size} persona${new Set(p.l.map(e=>e.id)).size>1?'s':''}${locate(p.l[0].place)?'':' · sin localizar'}</small></div></div>`).join('')||'<p class="sub">Aún no hay lugares en el árbol.</p>'}</div>`;
 const lugaresData=()=>{
-  const by={},ev=events().filter(e=>e.place&&enRama(e.ids||[e.id])).flatMap(e=>{/* «Villa - Provincia- España» = «Villa, Provincia, España»; «Villa y Madrid» (sin comas) son dos lugares */
+  const by={},ev=events().filter(e=>e.place&&enRama(e.ids||[e.id])&&enBusq(e.ids||[e.id])).flatMap(e=>{/* «Villa - Provincia- España» = «Villa, Provincia, España»; «Villa y Madrid» (sin comas) son dos lugares */
     const p=e.place.replace(/\s+[–-]\s*|\s*[–-]\s+/g,', '),L=!p.includes(',')&&/\s+y\s+/.test(p)?p.split(/\s+y\s+/):[p];return L.map(x=>({...e,place:x.trim()}))});
   /* «Villaverde», «Villaverde, Toledo, España» y «Villaverde (Toledo)» son el mismo lugar; solo se separan homónimos con provincias distintas */
   const sec=p=>{const x=segs(p.replace(/\(([^)]*)\)/,', $1'))[1];return x&&x!=='espana'?x:''},prov={};
@@ -883,7 +885,7 @@ function regBusq(){
   return B.length?`<h3>Registro de búsquedas de la IA</h3>${lista('Cerradas o bloqueadas: no se pudieron mirar',B.filter(bl))}${lista('Miradas y no encontradas',B.filter(b=>!bl(b)&&b.resultado==='nada'))}`:''}
 function vHuecos(){
   const d=dupCandidates().slice(0,30),l=loose(),av=avisos();
-  const ft=(S.fte||[]).map((x,i)=>[x,i]),ftp=ft.filter(([x])=>x.estado!=='consultada'&&enRama(x.personas)).sort((a,b)=>(a[0].prioridad||2)-(b[0].prioridad||2)),
+  const ft=(S.fte||[]).map((x,i)=>[x,i]),ftp=ft.filter(([x])=>x.estado!=='consultada'&&enRama(x.personas)&&enBusq(x.personas)).sort((a,b)=>(a[0].prioridad||2)-(b[0].prioridad||2)),
     fcard=([x,i])=>`<div class="sheet"><div style="font-size:18px">${esc(x.titulo)}${idc(x)}</div>${rapido(x)}
       ${x.institucion?`<div class="why">${esc(x.institucion)}</div>`:''}
       ${(x.personas||[]).filter(id=>S.indi[id]).length?`<div class="why">Para: ${x.personas.filter(id=>S.indi[id]).map(id=>`<span class="chip" data-act="tperson" data-id="${id}">${esc(nm(id))}</span>`).join(' ')}</div>`:''}
@@ -954,7 +956,7 @@ function vProp(){
       <button class="b" data-act="rechaza2" data-i="${i}">Rechazar</button><button class="b o" data-act="cancela">Cancelar</button>`
       :`<button class="b" data-act="acepta" data-i="${i}">${p.campo==='DOCUMENTO'&&p.fuente?'Sí, analizarlo':'Aceptar'}</button><button class="b o" data-act="rechaza" data-i="${i}">${p.campo==='DOCUMENTO'&&p.fuente?'No':'Rechazar'}</button>`}</div>`;
   };
-  const isD=p=>p.campo==='DOCUMENTO'&&p.fuente,pr=([p])=>enRama([p.persona,...(link(p)?String(p.valor).split(',').map(s=>s.trim()):[])]),oth=S.prop.map((p,i)=>[p,i]).filter(([p])=>!isD(p)).filter(pr),dcs=S.prop.map((p,i)=>[p,i]).filter(([p])=>isD(p)).filter(pr);
+  const isD=p=>p.campo==='DOCUMENTO'&&p.fuente,pr=([p])=>{const L=[p.persona,...(link(p)?String(p.valor).split(',').map(s=>s.trim()):[])];return enRama(L)&&enBusq(L)},oth=S.prop.map((p,i)=>[p,i]).filter(([p])=>!isD(p)).filter(pr),dcs=S.prop.map((p,i)=>[p,i]).filter(([p])=>isD(p)).filter(pr);
   const grupo=dcs.length>1?`<div class="sheet"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><b style="font-size:18px">La IA ha encontrado ${dcs.length} documentos</b><button class="b" data-act="aceptadocs" style="margin:0">Analizar todos</button></div><details class="grp" style="margin-top:10px"><summary class="sub" style="cursor:pointer">Ver uno a uno</summary>${dcs.map(([p,i])=>card(p,i)).join('')}</details></div>`:dcs.map(([p,i])=>card(p,i)).join('');
   $('#stage').innerHTML=`<div class="col">${revHead()}<p class="sub">Cambios que sugiere la IA. No se cambia nada hasta que aceptes.</p>${oth.map(([p,i])=>card(p,i)).join('')}${grupo||''}${S.prop.length?'':'<p class="sub">No hay propuestas pendientes.</p>'}${decididas().length?`<details style="margin-top:18px"><summary class="sub" style="cursor:pointer">Ya decididas (${decididas().length})</summary>${decididas().slice(0,60).map(({p,ok,f})=>`<div class="sheet" style="padding:10px 14px"><span class="chip" style="cursor:default;background:${ok?'#e4f1e4':'#f6e4e4'}">${ok?ic('checkmark-outline')+' Aceptada':ic('close-outline')+' Rechazada'}${f?' · '+esc(f):''}</span> ${esc(resumenProp(p))}${p.explicacion?`<div class="why"><b>Contexto:</b> ${esc(p.explicacion)}</div>`:''}</div>`).join('')}</details>`:''}</div>`;
 }
@@ -988,7 +990,7 @@ const docsDe=ids=>S.D.filter(d=>(d.ids||[]).some(i=>ids.includes(i))).map(d=>d.n
 const nameChips=(names,label)=>{const l=[...new Set(names)];return l.length?`<div class="why">${label||(l.length>1?'Documentos':'Documento')}: ${l.map(n=>{const d=S.D.find(d=>d.name===n);return d?`<span class="chip" data-act="odoc" data-n="${esc(n)}">${ic('document-text-outline')} ${esc(d.title||n)}</span>`:''}).join(' ')}</div>`:''};
 /* Indicios: cosas que aún no se pueden corroborar pero pueden estar en los documentos */
 function vInd(){
-  const all=(S.ind||[]).map((x,i)=>[x,i]),ab=all.filter(([x])=>(!x.estado||x.estado==='abierto')&&enRama(x.personas)).sort((a,b)=>(a[0].prioridad||2)-(b[0].prioridad||2)),cl=all.length-ab.length;
+  const all=(S.ind||[]).map((x,i)=>[x,i]),ab=all.filter(([x])=>(!x.estado||x.estado==='abierto')&&enRama(x.personas)&&enBusq(x.personas)).sort((a,b)=>(a[0].prioridad||2)-(b[0].prioridad||2)),cl=all.length-ab.length;
   const card=([x,i])=>{
     const ps=(x.personas||[]).filter(id=>S.indi[id]),cm=x.comentarios||[],h=x.hoja||[],
       falta=x.falta||(h.find(q=>q.estado==='pendiente'||q.estado==='pedir')||{}).paso||'',nsr=h.filter(q=>q.estado==='sin_resultado').length,
@@ -1027,7 +1029,8 @@ async function render(){
   document.querySelectorAll('#nav [data-view]:not(#nvRev)').forEach(b=>b.classList.toggle('on',b.dataset.view===S.view));
   document.querySelector('#nav .on')?.scrollIntoView({inline:'center',block:'nearest'});
   
-  if(S.vv!==S.view){S.vz=null;S.vv=S.view}
+  if(S.vv!==S.view){S.vz=null;S.vv=S.view;S.bq='';$('#q').value='';$('#res').innerHTML=''}
+  $('#q').placeholder=S.view==='arbol'?'Buscar':'Filtrar por persona';
   if(S.view!=='lugares'&&S.lmap){S.lmap.remove();S.lmap=null}
   const tr=$('#trail');
   if(S.view==='arbol'&&S.path.length>1){tr.style.display='flex';tr.innerHTML=`<button data-act="goback" title="Atrás" ${S.pi?'':'disabled'}>${ic('arrow-back-outline')}</button><button data-act="goforward" title="Adelante" ${S.pi<S.path.length-1?'':'disabled'}>${ic('arrow-forward-outline')}</button><i> </i>`+S.path.map((id,k)=>`${k?'<i>›</i>':''}<button data-act="goroot" data-i="${k}" title="${esc(nm(id))}" ${k===S.pi?'disabled':''} style="${k>S.pi?'opacity:.55':''}">${k?esc(short(id)):ic('home-outline')+' '+esc(clabel(id))}</button>`).join('')}else tr.style.display='none';
@@ -1458,8 +1461,9 @@ document.addEventListener('dragleave',e=>e.target.closest?.('[data-drop]')?.clas
 document.addEventListener('drop',e=>{const d=e.target.closest('[data-drop]');if(d){e.preventDefault();addFiles(d.dataset.drop||null,[...e.dataTransfer.files])}});
 document.addEventListener('change',e=>{if(e.target.id==='dord'){S.dpage=0;S.dord=e.target.value;$('#dgrid').innerHTML=dGrid();thumbs()}});
 let dqT;document.addEventListener('input',e=>{if(e.target.id==='dq'){S.dpage=0;S.dq=e.target.value;clearTimeout(dqT);dqT=setTimeout(()=>{$('#dgrid').innerHTML=dGrid();thumbs()},250)}});
-$('#q').oninput=e=>{
+let bqT;$('#q').oninput=e=>{
   const q=e.target.value.trim();
+  if(S.view!=='arbol'){$('#res').innerHTML='';S.bq=q;clearTimeout(bqT);bqT=setTimeout(()=>{if(S.view==='docs'){S.dpage=0;S.dq=q;$('#dgrid').innerHTML=dGrid();thumbs();const d=$('#dq');if(d)d.value=q}else render()},250);return}
   $('#res').innerHTML=q.length<2?'':findPeople(q,12)
     .map(i=>`<div data-pick="${i}">${esc(nm(i))} <small class="sub">${life(i)}</small></div>`).join('');pintaDudosas()
 };

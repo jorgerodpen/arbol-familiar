@@ -229,8 +229,9 @@ document.addEventListener('dragleave',e=>e.target.closest?.('[data-drop]')?.clas
 document.addEventListener('drop',e=>{const d=e.target.closest('[data-drop]');if(d){e.preventDefault();addFiles(d.dataset.drop||null,[...e.dataTransfer.files])}});
 document.addEventListener('change',e=>{if(e.target.id==='dord'){S.dpage=0;S.dord=e.target.value;$('#dgrid').innerHTML=dGrid();thumbs()}});
 let dqT;document.addEventListener('input',e=>{if(e.target.id==='dq'){S.dpage=0;S.dq=e.target.value;clearTimeout(dqT);dqT=setTimeout(()=>{$('#dgrid').innerHTML=dGrid();thumbs()},250)}});
-$('#q').oninput=e=>{
+let bqT;$('#q').oninput=e=>{
   const q=e.target.value.trim();
+  if(S.view!=='arbol'){$('#res').innerHTML='';S.bq=q;clearTimeout(bqT);bqT=setTimeout(()=>{if(S.view==='docs'){S.dpage=0;S.dq=q;$('#dgrid').innerHTML=dGrid();thumbs();const d=$('#dq');if(d)d.value=q}else render()},250);return}
   $('#res').innerHTML=q.length<2?'':findPeople(q,12)
     .map(i=>`<div data-pick="${i}">${esc(nm(i))} <small class="sub">${life(i)}</small></div>`).join('');pintaDudosas()
 };

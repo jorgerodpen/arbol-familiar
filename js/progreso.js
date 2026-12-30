@@ -43,7 +43,7 @@ function regBusq(){
   return B.length?`<h3>Registro de búsquedas de la IA</h3>${lista('Cerradas o bloqueadas: no se pudieron mirar',B.filter(bl))}${lista('Miradas y no encontradas',B.filter(b=>!bl(b)&&b.resultado==='nada'))}`:''}
 function vHuecos(){
   const d=dupCandidates().slice(0,30),l=loose(),av=avisos();
-  const ft=(S.fte||[]).map((x,i)=>[x,i]),ftp=ft.filter(([x])=>x.estado!=='consultada'&&enRama(x.personas)).sort((a,b)=>(a[0].prioridad||2)-(b[0].prioridad||2)),
+  const ft=(S.fte||[]).map((x,i)=>[x,i]),ftp=ft.filter(([x])=>x.estado!=='consultada'&&enRama(x.personas)&&enBusq(x.personas)).sort((a,b)=>(a[0].prioridad||2)-(b[0].prioridad||2)),
     fcard=([x,i])=>`<div class="sheet"><div style="font-size:18px">${esc(x.titulo)}${idc(x)}</div>${rapido(x)}
       ${x.institucion?`<div class="why">${esc(x.institucion)}</div>`:''}
       ${(x.personas||[]).filter(id=>S.indi[id]).length?`<div class="why">Para: ${x.personas.filter(id=>S.indi[id]).map(id=>`<span class="chip" data-act="tperson" data-id="${id}">${esc(nm(id))}</span>`).join(' ')}</div>`:''}

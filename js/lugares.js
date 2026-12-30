@@ -27,7 +27,7 @@ function vTime(){
     const docs=(e.fuentes||[]).map(n=>S.D.findIndex(d=>d.name===n)).filter(i=>i>=0);
     items.push({k:dkey(e.date),date:e.date,title:e.title,place:e.place,text:e.text,ids:e.ids||[e.id],docs,kind:e.kind})}
   S.D.forEach((d,i)=>{const x=S.dd[d.name];if(x&&dkey(x.fecha))items.push({k:dkey(x.fecha),date:x.fecha,title:d.title||d.name,place:x.lugar||'',text:x.comentario||'',ids:pids(d),docs:[i],kind:'DOC'})});
-  if(S.rama)for(let i=items.length;i--;)if(!enRama(items[i].ids))items.splice(i,1);
+  if(S.rama||(S.bq||'').trim().length>1)for(let i=items.length;i--;)if(!enRama(items[i].ids)||!enBusq(items[i].ids))items.splice(i,1);
   items.sort((a,b)=>a.k-b.k);
   const icon={BIRT:ic('leaf-outline'),DEAT:ic('flame-outline'),MARR:ic('heart-outline'),HIST:ic('document-text-outline'),DOC:ic('image-outline')};let last='';
   $('#stage').innerHTML=`<div class="col" style="max-width:760px"><h1>Cronología</h1><p class="sub">Los hechos de la familia por orden de fecha, con sus documentos. Para que un documento salga aquí, ábrelo y ponle fecha y lugar.</p>
@@ -45,7 +45,7 @@ function agrupa(l){
 }
 const plistHtml=ps=>`<div id="plist"><h2>Lugares <small class="sub">${ps.length}</small></h2>${ps.map((p,i)=>`<div class="frow" data-act="place" data-i="${i}"><div class="av">${ic('location-outline')}</div><div>${esc(p.name)}<small class="sub" style="display:block">${agrupa(p.l).length} hecho${agrupa(p.l).length>1?'s':''} · ${new Set(p.l.map(e=>e.id)).size} persona${new Set(p.l.map(e=>e.id)).size>1?'s':''}${locate(p.l[0].place)?'':' · sin localizar'}</small></div></div>`).join('')||'<p class="sub">Aún no hay lugares en el árbol.</p>'}</div>`;
 const lugaresData=()=>{
-  const by={},ev=events().filter(e=>e.place&&enRama(e.ids||[e.id])).flatMap(e=>{/* «Villa - Provincia- España» = «Villa, Provincia, España»; «Villa y Madrid» (sin comas) son dos lugares */
+  const by={},ev=events().filter(e=>e.place&&enRama(e.ids||[e.id])&&enBusq(e.ids||[e.id])).flatMap(e=>{/* «Villa - Provincia- España» = «Villa, Provincia, España»; «Villa y Madrid» (sin comas) son dos lugares */
     const p=e.place.replace(/\s+[–-]\s*|\s*[–-]\s+/g,', '),L=!p.includes(',')&&/\s+y\s+/.test(p)?p.split(/\s+y\s+/):[p];return L.map(x=>({...e,place:x.trim()}))});
   /* «Villaverde», «Villaverde, Toledo, España» y «Villaverde (Toledo)» son el mismo lugar; solo se separan homónimos con provincias distintas */
   const sec=p=>{const x=segs(p.replace(/\(([^)]*)\)/,', $1'))[1];return x&&x!=='espana'?x:''},prov={};

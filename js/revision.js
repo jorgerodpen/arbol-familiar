@@ -46,7 +46,7 @@ function vProp(){
       <button class="b" data-act="rechaza2" data-i="${i}">Rechazar</button><button class="b o" data-act="cancela">Cancelar</button>`
       :`<button class="b" data-act="acepta" data-i="${i}">${p.campo==='DOCUMENTO'&&p.fuente?'Sí, analizarlo':'Aceptar'}</button><button class="b o" data-act="rechaza" data-i="${i}">${p.campo==='DOCUMENTO'&&p.fuente?'No':'Rechazar'}</button>`}</div>`;
   };
-  const isD=p=>p.campo==='DOCUMENTO'&&p.fuente,pr=([p])=>enRama([p.persona,...(link(p)?String(p.valor).split(',').map(s=>s.trim()):[])]),oth=S.prop.map((p,i)=>[p,i]).filter(([p])=>!isD(p)).filter(pr),dcs=S.prop.map((p,i)=>[p,i]).filter(([p])=>isD(p)).filter(pr);
+  const isD=p=>p.campo==='DOCUMENTO'&&p.fuente,pr=([p])=>{const L=[p.persona,...(link(p)?String(p.valor).split(',').map(s=>s.trim()):[])];return enRama(L)&&enBusq(L)},oth=S.prop.map((p,i)=>[p,i]).filter(([p])=>!isD(p)).filter(pr),dcs=S.prop.map((p,i)=>[p,i]).filter(([p])=>isD(p)).filter(pr);
   const grupo=dcs.length>1?`<div class="sheet"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><b style="font-size:18px">La IA ha encontrado ${dcs.length} documentos</b><button class="b" data-act="aceptadocs" style="margin:0">Analizar todos</button></div><details class="grp" style="margin-top:10px"><summary class="sub" style="cursor:pointer">Ver uno a uno</summary>${dcs.map(([p,i])=>card(p,i)).join('')}</details></div>`:dcs.map(([p,i])=>card(p,i)).join('');
   $('#stage').innerHTML=`<div class="col">${revHead()}<p class="sub">Cambios que sugiere la IA. No se cambia nada hasta que aceptes.</p>${oth.map(([p,i])=>card(p,i)).join('')}${grupo||''}${S.prop.length?'':'<p class="sub">No hay propuestas pendientes.</p>'}${decididas().length?`<details style="margin-top:18px"><summary class="sub" style="cursor:pointer">Ya decididas (${decididas().length})</summary>${decididas().slice(0,60).map(({p,ok,f})=>`<div class="sheet" style="padding:10px 14px"><span class="chip" style="cursor:default;background:${ok?'#e4f1e4':'#f6e4e4'}">${ok?ic('checkmark-outline')+' Aceptada':ic('close-outline')+' Rechazada'}${f?' · '+esc(f):''}</span> ${esc(resumenProp(p))}${p.explicacion?`<div class="why"><b>Contexto:</b> ${esc(p.explicacion)}</div>`:''}</div>`).join('')}</details>`:''}</div>`;
 }
@@ -80,7 +80,7 @@ const docsDe=ids=>S.D.filter(d=>(d.ids||[]).some(i=>ids.includes(i))).map(d=>d.n
 const nameChips=(names,label)=>{const l=[...new Set(names)];return l.length?`<div class="why">${label||(l.length>1?'Documentos':'Documento')}: ${l.map(n=>{const d=S.D.find(d=>d.name===n);return d?`<span class="chip" data-act="odoc" data-n="${esc(n)}">${ic('document-text-outline')} ${esc(d.title||n)}</span>`:''}).join(' ')}</div>`:''};
 /* Indicios: cosas que aún no se pueden corroborar pero pueden estar en los documentos */
 function vInd(){
-  const all=(S.ind||[]).map((x,i)=>[x,i]),ab=all.filter(([x])=>(!x.estado||x.estado==='abierto')&&enRama(x.personas)).sort((a,b)=>(a[0].prioridad||2)-(b[0].prioridad||2)),cl=all.length-ab.length;
+  const all=(S.ind||[]).map((x,i)=>[x,i]),ab=all.filter(([x])=>(!x.estado||x.estado==='abierto')&&enRama(x.personas)&&enBusq(x.personas)).sort((a,b)=>(a[0].prioridad||2)-(b[0].prioridad||2)),cl=all.length-ab.length;
   const card=([x,i])=>{
     const ps=(x.personas||[]).filter(id=>S.indi[id]),cm=x.comentarios||[],h=x.hoja||[],
       falta=x.falta||(h.find(q=>q.estado==='pendiente'||q.estado==='pedir')||{}).paso||'',nsr=h.filter(q=>q.estado==='sin_resultado').length,

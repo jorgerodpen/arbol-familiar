@@ -5,7 +5,8 @@ async function render(){
   document.querySelectorAll('#nav [data-view]:not(#nvRev)').forEach(b=>b.classList.toggle('on',b.dataset.view===S.view));
   document.querySelector('#nav .on')?.scrollIntoView({inline:'center',block:'nearest'});
   
-  if(S.vv!==S.view){S.vz=null;S.vv=S.view}
+  if(S.vv!==S.view){S.vz=null;S.vv=S.view;S.bq='';$('#q').value='';$('#res').innerHTML=''}
+  $('#q').placeholder=S.view==='arbol'?'Buscar':'Filtrar por persona';
   if(S.view!=='lugares'&&S.lmap){S.lmap.remove();S.lmap=null}
   const tr=$('#trail');
   if(S.view==='arbol'&&S.path.length>1){tr.style.display='flex';tr.innerHTML=`<button data-act="goback" title="Atrás" ${S.pi?'':'disabled'}>${ic('arrow-back-outline')}</button><button data-act="goforward" title="Adelante" ${S.pi<S.path.length-1?'':'disabled'}>${ic('arrow-forward-outline')}</button><i> </i>`+S.path.map((id,k)=>`${k?'<i>›</i>':''}<button data-act="goroot" data-i="${k}" title="${esc(nm(id))}" ${k===S.pi?'disabled':''} style="${k>S.pi?'opacity:.55':''}">${k?esc(short(id)):ic('home-outline')+' '+esc(clabel(id))}</button>`).join('')}else tr.style.display='none';
