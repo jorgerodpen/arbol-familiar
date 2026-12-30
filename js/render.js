@@ -6,6 +6,7 @@ async function render(){
   document.querySelector('#nav .on')?.scrollIntoView({inline:'center',block:'nearest'});
   
   if(S.vv!==S.view){S.vz=null;S.vv=S.view;S.bq='';$('#q').value='';$('#res').innerHTML=''}
+  $('#qw').style.display=['arbol','lugares','time','prop','ind','fuentes'].includes(S.view)?'':'none';   /* solo donde filtra algo; Documentos ya tiene su caja */
   $('#q').placeholder=S.view==='arbol'?'Buscar':'Filtrar por persona';
   if(S.view!=='lugares'&&S.lmap){S.lmap.remove();S.lmap=null}
   const tr=$('#trail');

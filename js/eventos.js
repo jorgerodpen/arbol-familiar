@@ -231,7 +231,7 @@ document.addEventListener('change',e=>{if(e.target.id==='dord'){S.dpage=0;S.dord
 let dqT;document.addEventListener('input',e=>{if(e.target.id==='dq'){S.dpage=0;S.dq=e.target.value;clearTimeout(dqT);dqT=setTimeout(()=>{$('#dgrid').innerHTML=dGrid();thumbs()},250)}});
 let bqT;$('#q').oninput=e=>{
   const q=e.target.value.trim();
-  if(S.view!=='arbol'){$('#res').innerHTML='';S.bq=q;clearTimeout(bqT);bqT=setTimeout(()=>{if(S.view==='docs'){S.dpage=0;S.dq=q;$('#dgrid').innerHTML=dGrid();thumbs();const d=$('#dq');if(d)d.value=q}else render()},250);return}
+  if(S.view!=='arbol'){$('#res').innerHTML='';S.bq=q;clearTimeout(bqT);bqT=setTimeout(render,250);return}
   $('#res').innerHTML=q.length<2?'':findPeople(q,12)
     .map(i=>`<div data-pick="${i}">${esc(nm(i))} <small class="sub">${life(i)}</small></div>`).join('');pintaDudosas()
 };

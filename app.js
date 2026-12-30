@@ -1030,6 +1030,7 @@ async function render(){
   document.querySelector('#nav .on')?.scrollIntoView({inline:'center',block:'nearest'});
   
   if(S.vv!==S.view){S.vz=null;S.vv=S.view;S.bq='';$('#q').value='';$('#res').innerHTML=''}
+  $('#qw').style.display=['arbol','lugares','time','prop','ind','fuentes'].includes(S.view)?'':'none';   /* solo donde filtra algo; Documentos ya tiene su caja */
   $('#q').placeholder=S.view==='arbol'?'Buscar':'Filtrar por persona';
   if(S.view!=='lugares'&&S.lmap){S.lmap.remove();S.lmap=null}
   const tr=$('#trail');
@@ -1463,7 +1464,7 @@ document.addEventListener('change',e=>{if(e.target.id==='dord'){S.dpage=0;S.dord
 let dqT;document.addEventListener('input',e=>{if(e.target.id==='dq'){S.dpage=0;S.dq=e.target.value;clearTimeout(dqT);dqT=setTimeout(()=>{$('#dgrid').innerHTML=dGrid();thumbs()},250)}});
 let bqT;$('#q').oninput=e=>{
   const q=e.target.value.trim();
-  if(S.view!=='arbol'){$('#res').innerHTML='';S.bq=q;clearTimeout(bqT);bqT=setTimeout(()=>{if(S.view==='docs'){S.dpage=0;S.dq=q;$('#dgrid').innerHTML=dGrid();thumbs();const d=$('#dq');if(d)d.value=q}else render()},250);return}
+  if(S.view!=='arbol'){$('#res').innerHTML='';S.bq=q;clearTimeout(bqT);bqT=setTimeout(render,250);return}
   $('#res').innerHTML=q.length<2?'':findPeople(q,12)
     .map(i=>`<div data-pick="${i}">${esc(nm(i))} <small class="sub">${life(i)}</small></div>`).join('');pintaDudosas()
 };
