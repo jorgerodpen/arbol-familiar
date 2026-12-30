@@ -597,19 +597,15 @@ function fanSvg(){
     {const y=+(get(S.indi[id],'BIRT.DATE')||'').match(/\d{4}/)?.[0];if(y)pts.push([rm,y])}
     const off=S.rama&&ramas()[S.rama==='pat'?'mat':'pat'].has(id);out+=`<g class="sec ${id===S.sel?'sel':''}${off?' off':''}" data-id="${id}"><title>${esc(nm(id))} ${life(id)} · ${NIVEL[nivel(id)]}</title><path d="${sector(r1,r2,a1,a2)}" fill="#f4f2ed" stroke="none"/><path d="${sector(r1,r2,a1,a2)}" fill="${DU.has(id)?'#f0b9a6':col}" fill-opacity="${DU.has(id)?.85:S.pruebas&&nivel(id)<2?.18:Math.max(.45,.95-.08*g)}"${DU.has(id)?' stroke="#c2410c" stroke-width="2.5"':S.pruebas&&nivel(id)<2?' stroke="#c2410c" stroke-dasharray="3 3" stroke-width="1"':''}/></g>`;
     /* el texto va aparte y encaja en la casilla: se prueba con 3 líneas, 2 líneas o 1 */
-    const[gv,sv]=split(id),ws=gv.split(' ').filter(Boolean),w2=sv.split(' ')[0]||'',yl='',w1=ws[0]||'';
-    const fit=len=>Math.min(13,(RW-16)/(.56*Math.max(len,1)));
-    const mk=(ls,y)=>{const l=[...ls,w2,y].filter(Boolean);return[l,fit(Math.max(...l.map(t=>t===y?t.length*.8:t.length))),true]};
-    const cand=[[ws,yl],[ws,''],[[ws.join(' ')],''],[[w1],yl],[[w1],'']].map(([l,y])=>mk(l,y));
-    const o=cand.find(x=>x[1]>=6.5&&aw>=x[0].length*x[1]*1.25);
-    const sw=sv.split(' ').filter(Boolean),sl=sw.length===2?sw:sw.length?[sv]:[];
-    /* con zoom se ven los dos apellidos: segunda versión del texto (más pequeña) que solo se muestra cuando, ya ampliada, se lee bien */
-    const od=sw.length>1&&[ws,[ws.join(' ')],[w1]].map(l=>{const L=[...l,...sl].filter(Boolean);return[L,fit(Math.max(...L.map(s=>s.length)))]}).find(x=>x[1]>=4&&aw>=x[0].length*x[1]*1.25);
+    const[gv,sv]=split(id),ws=gv.split(' ').filter(Boolean),sw=sv.split(' ').filter(Boolean);
+    /* nombre en el menor número de líneas posible: se prueban todos los cortes de las palabras en 1, 2, 3… líneas y se elige el de letra más grande (la que cabe a lo largo del anillo y a lo ancho del sector) */
+    const corta=(w,n)=>{let b=null;const go=(a,k,cur,mx)=>{if(k===1){const l=w.slice(a).join(' '),M=Math.max(mx,l.length);if(!b||M<b[0])b=[M,[...cur,l]];return}for(let z=a+1;z<=w.length-k+1;z++){const l=w.slice(a,z).join(' ');go(z,k-1,[...cur,l],Math.max(mx,l.length))}};go(0,n,[],0);return b};
+    const mejor=w=>{let b=null;for(let n=1;n<=Math.min(w.length,6);n++){const[mx,L]=corta(w,n),fs=Math.min(13,(RW-14)/(.56*mx),aw/(n*1.25));if(!b||fs>b[1]+.05)b=[L,fs]}return b};
     const tx=(ls,fs,c)=>{const rot=am-90+(am<0?180:0);return`<text class="${c}" transform="translate(${P(rm,am)}) rotate(${rot})" text-anchor="middle" data-fs="${fs.toFixed(1)}" font-size="${fs.toFixed(1)}"${off?' opacity=".2"':''}${c==='det'?' style="display:none"':''}>${ls.map((s,i)=>`<tspan x="0" dy="${i?'1.2em':(.35-(ls.length-1)*.6).toFixed(2)+'em'}">${esc(s)}</tspan>`).join('')}</text>`};
-    /* sectores muy finos: no cabe ni el nombre corto, así que se escribe entero con letra pequeña y solo se ve al acercar (zoom) */
-    const oz=!o&&!od&&(()=>{const L=[...ws,...sw].filter(Boolean);if(!L.length)return null;const fs=Math.min(fit(Math.max(...L.map(t=>t.length))),aw/(L.length*1.25));return fs>=.9?[L,fs]:null})();
-    if(oz)txt+='<text class="bas" data-fs="0" style="display:none"></text>'+tx(oz[0],oz[1],'det');
-    if(o||od)txt+=(o?tx(o[0],o[1],'bas'):'<text class="bas" data-fs="0" style="display:none"></text>')+(od?tx(od[0],od[1],'det'):'');
+    const ch=mejor([...ws,sw[0]].filter(Boolean)),fu=mejor([...ws,...sw]),dist=sw.length>1;
+    /* a zoom normal: nombre y primer apellido si la letra sale a 6,5 o más; al acercar: nombre completo (también el único texto de los sectores más finos) */
+    const bas=ch&&ch[1]>=6.5?ch:null,det=fu&&fu[1]>=.9&&(dist||!bas)?fu:null;
+    if(bas||det)txt+=(bas?tx(bas[0],bas[1],'bas'):'<text class="bas" data-fs="0" style="display:none"></text>')+(det?tx(det[0],det[1],'det'):'');
     const nb=sibsAll(id).length,nbt=sibsAll(id).filter(tentP).length;
     if(nb&&Math.max(aw,(r2-r1))>=18&&aw>=18){const[bx,by]=P(r2-1,am);bad+=`<g class="bad" data-act="sibs" data-id2="${id}"><title>${nb} hermano${nb>1?'s':''}${nbt?` (${nbt} sin confirmar *)`:''}: pulsa para verlos</title><circle cx="${bx}" cy="${by}" r="9"${nbt?' style="stroke:#c2410c;stroke-width:2.5"':''}/><text x="${bx}" y="${by}">+${nb}</text></g>`}
     const[f,m]=parents(id);walk(f,g+1,2*k);walk(m,g+1,2*k+1);
