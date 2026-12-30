@@ -96,7 +96,8 @@ for n in sorted(docs):
     except OSError: continue
     m = re.search(r"## Personas mencionadas\n(.*?)(?=\n## |\Z)", t, re.S)
     for l in (m.group(1).splitlines() if m else []):
-        if re.search(r"\bcoincide\b", l, re.I) and "no coincide" not in l.lower():
+        v = re.search(r"\*\*(coincide|posible|no está|no coincide)\*\*", l, re.I) or re.search(r"→\s*\**\s*(coincide|posible|no está|no coincide)", l, re.I)   # el veredicto de la IA va tras la flecha; «coincide» dentro de la explicación de un «posible» no cuenta
+        if (v and v[1].lower() == "coincide") or (not v and re.search(r"\bcoincide\b", l, re.I) and "no coincide" not in l.lower()):
             for i in set(re.findall(r"\b(I\d+|Im[a-z0-9]{9,11})\b", l)):
                 d = n[:-3]
                 if i in ind and i not in _vinc.get(d, set()) and not any(p.get("persona") == i and d in str(p.get("fuente", "")) for p in _pend):
