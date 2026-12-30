@@ -178,6 +178,11 @@ def lectura2(d):   # transcripciones que aún no tienen su segunda lectura ciega
     return [NFC(n) for n in sorted(os.listdir(d / "Documentos")) if not n.endswith(".md") and not n.startswith(".") and md(d, NFC(n)) and not lectura_hecha(md(d, NFC(n)))]
 def base_t(sal): return "Sigue al pie de la letra las instrucciones del fichero transcribir.md de esta carpeta. " + f"Las páginas ampliadas están en {sal} (INDICE.txt dice qué carpeta es la de cada documento). " + "Nadie te va a contestar: no preguntes nada. Termina con una frase de resumen. "
 def segunda(d, n, sal): return llama(base_t(sal) + f"SEGUNDA LECTURA CIEGA del documento: {n}. Lee primero la imagen desde cero; el `.md` ya existe pero no lo abras hasta haber leído.", d, [sal])
+def releer(d, n):   # transcripciones ya procesadas que más tiempo llevan sin releerse (las nunca releídas, primero), para el caso O
+    if n <= 0: return []
+    hechas = lee(d / "releidos.json", {}); proc = lee(d / "procesados.json", [])
+    cand = [NFC(x) for x in proc if isinstance(x, str) and (d / "Documentos" / x).is_file() and lectura_hecha(md(d, NFC(x)))]
+    return sorted(cand, key=lambda x: (hechas.get(x) or "", x))[:n]
 def cmd_pasada():   # análisis: solo lee las transcripciones ya hechas y el árbol (transcribir es aparte: cmd_doc)
     d = carpeta(); cand = candado(d, f"{getpass.getuser()} en {platform.node()}", "análisis")
     try:
@@ -192,6 +197,8 @@ def cmd_pasada():   # análisis: solo lee las transcripciones ya hechas y el ár
         ana = lotes(d, int(os.environ.get("LOTE_MAX") or 8))[1]
         dime("Por analizar:", len(ana), "documentos transcritos")
         extra = (f" LOTE de esta pasada para el caso A (máximo {len(ana)}): {'; '.join(ana)}. Los demás documentos transcritos quedan para otra pasada y NO los toques." if ana else " Caso A: esta pasada no hay documentos transcritos nuevos que analizar.")
+        mx = int(os.environ.get("LOTE_MAX") or 8); viejos = releer(d, mx - len(ana))
+        if viejos: extra += f" CASO O OBLIGATORIO en esta pasada (no es opcional ni se puede dar por no aplicable): relee estas {len(viejos)} transcripciones ya procesadas, que son las que más tiempo llevan sin releerse: {'; '.join(viejos)}. Aplica el caso O a cada una y apúntalas todas en `releidos.json` con la fecha de hoy, aunque no saques nada."
         extra += " " + os.environ.get("ARBOL_EXTRA", "")   # encargo puntual del administrador (solo si se lanza con esta variable)
         ok = llama(f"Sigue al pie de la letra las instrucciones del fichero procesar.md de esta carpeta.{extra} {SIN_PREGUNTAR} Las transcripciones ya están hechas: no abras imágenes ni PDF. Termina con una frase de resumen.", d) == 0
         if ok: shutil.copyfile(d / "arbol.ged", d / "arbol-visto.ged")
