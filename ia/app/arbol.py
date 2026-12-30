@@ -112,6 +112,11 @@ def lotes(d, maximo):
         t = md(d, n); return not t or ("IA externa" in t[-800:] and "comprobada" not in t[-800:])
     ok = sorted((n for n in docs if n not in espera), key=prio)
     return [n for n in ok if n not in hechos and falta(n)][:maximo], [n for n in ok if n not in hechos and not falta(n) and lectura_hecha(md(d, n))][:maximo], hechos | {n for n in docs if md(d, n)}
+def digital(p):   # página con texto real: texto suficiente y sin una imagen que ocupe casi toda la página (un escaneo con OCR invisible sí es imagen)
+    if len(p.get_text().strip()) < 150: return False
+    a = p.rect.width * p.rect.height
+    try: return not any(r.width * r.height > .6 * a for i in p.get_images(full=True) for r in p.get_image_rects(i[0]))
+    except Exception: return False
 def ampliar(d, lt, hechos, solo=False):
     import fitz
     sal = APP / "ampliadas"; sal.mkdir(exist_ok=True); vivos = set(); ix = []
@@ -127,15 +132,29 @@ def ampliar(d, lt, hechos, solo=False):
         shutil.rmtree(seg, ignore_errors=True); seg.mkdir()
         try:
             doc = fitz.open(f); pdf = f.suffix.lower() == ".pdf"
-            for k in range(min(doc.page_count, 40)):
+            txt = []; vistas = set(); fotos = 0
+            for k in range(min(doc.page_count, 120 if pdf else 40)):
                 p = doc[k]; r = p.rect; h = r.height; z1, z2 = (170 / 72, 300 / 72) if pdf else (1, 1)
                 b = seg / f"p{k + 1:02d}"
+                if pdf and digital(p):   # PDF de texto: se lee el texto, y de imagen solo las fotos que contenga
+                    txt.append(f"=== Página {k + 1} ===\n" + p.get_text().strip())
+                    for j, im in enumerate(p.get_images(full=True)):
+                        if im[0] in vistas or len(vistas) >= 15: continue
+                        try:
+                            px = fitz.Pixmap(doc, im[0])
+                            if min(px.width, px.height) < 250: continue
+                            if px.n - px.alpha > 3: px = fitz.Pixmap(fitz.csRGB, px)
+                            px.save(str(b) + f"-foto{j + 1}.png"); vistas.add(im[0]); fotos += 1
+                        except Exception: pass
+                    continue
+                if k >= 40: continue
                 p.get_pixmap(matrix=fitz.Matrix(z1, z1)).save(str(b) + "-completa.png")
                 p.get_pixmap(matrix=fitz.Matrix(z2, z2), clip=fitz.Rect(r.x0, r.y0, r.x1, r.y0 + h / 2 + h / 20)).save(str(b) + "-arriba.png")
                 p.get_pixmap(matrix=fitz.Matrix(z2, z2), clip=fitz.Rect(r.x0, r.y0 + h / 2 - h / 20, r.x1, r.y1)).save(str(b) + "-abajo.png")
         except Exception as e:
             dime("No pude ampliar", nn, e); continue
-        (seg / "LEEME.txt").write_text(firma + f"\nDocumento: {nn}\nCada pagina: pNN-completa.png (vista general), pNN-arriba.png y pNN-abajo.png (mitades a mas resolucion, con solape). Abrelas con Read.\n", encoding="utf-8")
+        if txt: (seg / "texto.txt").write_text("\n\n".join(txt), encoding="utf-8")
+        (seg / "LEEME.txt").write_text(firma + f"\nDocumento: {nn}\n" + (f"Texto digital (no es imagen) de {len(txt)} pagina(s): texto.txt, con cabeceras «=== Página N ===». Esas paginas se leen como texto, no como imagen" + (f"; las {fotos} foto(s) o figura(s) que contienen estan como pNN-fotoK.png (abrelas con Read)" if fotos else "") + ".\n" if txt else "") + (f"Cada pagina: pNN-completa.png (vista general), pNN-arriba.png y pNN-abajo.png (mitades a mas resolucion, con solape). Abrelas con Read.\n" if any(seg.glob("p*-completa.png")) else ""), encoding="utf-8")
     for s in sal.iterdir():
         if s.is_dir() and s.name not in vivos: shutil.rmtree(s, ignore_errors=True)
     (sal / "INDICE.txt").write_text("\n".join(ix), encoding="utf-8")
