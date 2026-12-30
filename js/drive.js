@@ -20,7 +20,8 @@ const BLOBS=new Map();S.dd=S.dd||{};
 class DFile{
   constructor(par,name,id){this.kind='file';this.par=par;this.name=name;this.id=id}
   async getFile(){const k=this.id;if(BLOBS.has(k))return BLOBS.get(k);
-    const[m,b]=await Promise.all([g(`${API}/${k}?fields=mimeType`).then(x=>x.json()),g(`${API}/${k}?alt=media`).then(x=>x.blob())]),f=new File([b],this.name,{type:m.mimeType});
+    const tx=/\.(md|json|ged|txt)$/i.test(this.name),/* los textos no piden el tipo aparte: una petición menos por fichero */
+      [m,b]=await Promise.all([tx?{mimeType:/json$/i.test(this.name)?'application/json':'text/plain'}:g(`${API}/${k}?fields=mimeType`).then(x=>x.json()),g(`${API}/${k}?alt=media`).then(x=>x.blob())]),f=new File([b],this.name,{type:m.mimeType});
     /* fotos y PDF no cambian: se guardan en memoria para abrirlos al instante la segunda vez */
     if(/^(image\/|application\/pdf)/.test(m.mimeType)){BLOBS.set(k,f);if(BLOBS.size>40)BLOBS.delete(BLOBS.keys().next().value)}return f}
   async createWritable(){const me=this,parts=[];return{write:async d=>{parts.push(d)},close:async()=>{
@@ -75,18 +76,19 @@ async function openDrive2(){
 
 async function scan(){
   S.D=[];S.hist={};
-  const D=await dirOf(['Documentos']),H=await dirOf(['Historias']);
+  const[D,H]=await Promise.all([dirOf(['Documentos']),dirOf(['Historias']),list(S.dir)]);   /* list(S.dir) deja los ficheros de la raíz en caché: sin una búsqueda por cada JSON */
   const[V,names,hn,prop,dd]=await Promise.all([readJson('vinculos.json',{}),list(D),list(H),readJson('propuestas.json',[]),readJson('docdatos.json',{})]);for(const k in dd)if(dd[k]&&dd[k].fecha)dd[k].fecha=gf(dd[k].fecha);S.dd=dd;
   const has=new Set(names);
-  S.D=await Promise.all(names.filter(n=>!n.endsWith('.md')).map(async n=>{
-    const sc=has.has(n+'.md')?await readFile(D,n+'.md'):null,t=sc?(await sc.text()).match(/^# (.+)/):null;
-    const mm=D._m?.get(n)||{};return{name:n,ids:V[n]||[],title:t?t[1]:'',who:mm.who||'',fecha:mm.fecha||''};
-  }));
+  S.D=names.filter(n=>!n.endsWith('.md')).map(n=>{const mm=D._m?.get(n)||{};return{name:n,ids:V[n]||[],title:'',tr:has.has(n+'.md'),who:mm.who||'',fecha:mm.fecha||''}});
+  titulos(D);   /* los títulos están dentro de cada transcripción: se leen después, sin hacer esperar a la página */
   trCaducados();
   await Promise.all(hn.map(async f=>{try{S.hist[f.replace(/\.json$/,'')]=JSON.parse(await(await readFile(H,f)).text()).map(h=>({...h,fecha:gf(h.fecha)}))}catch{}}));
   const yaTiene=p=>p.campo==='PARIENTE'&&!p.existente&&/^(padre|madre)$/.test(p.relacion)&&S.indi[p.persona]&&famc(p.persona)&&ptr(get(famc(p.persona),p.relacion==='madre'?'WIFE':'HUSB'));
-  S.propSeen=new Set(prop.map(pk));S.prop=prop.filter(p=>!yaTiene(p));S.rech=await readJson('rechazadas.json',[]);S.rv=await readJson('revisado.json',{nodup:[],ok:[]});S.chk=await readJson('comprobacion.json',[]);S.ind=await readJson('indicios.json',[]);S.fte=await readJson('fuentes.json',[]);S.busq=await readJson('busquedas.json',[]);S.dupd=await readJson('duplicados.json',[]);S.acep=await readJson('aceptadas.json',[]);S.scanT=Date.now();
+  S.propSeen=new Set(prop.map(pk));S.prop=prop.filter(p=>!yaTiene(p));[S.rech,S.rv,S.chk,S.ind,S.fte,S.busq,S.dupd,S.acep]=await Promise.all([readJson('rechazadas.json',[]),readJson('revisado.json',{nodup:[],ok:[]}),readJson('comprobacion.json',[]),readJson('indicios.json',[]),readJson('fuentes.json',[]),readJson('busquedas.json',[]),readJson('duplicados.json',[]),readJson('aceptadas.json',[])]);S.scanT=Date.now();
 }
+async function titulos(D){const L=S.D.filter(d=>d.tr),dir=S.dir;let i=0;
+  await Promise.all(Array.from({length:6},async()=>{while(i<L.length){const d=L[i++];try{const t=(await(await readFile(D,d.name+'.md')).text()).match(/^# (.+)/);if(t)d.title=t[1]}catch{}}}));
+  if(S.dir===dir&&S.view==='docs')render()}
 async function loadFolder(h){
   S.dir=h;S.demo=false;S.sample=false;
   S.diag='';S.vacia=false;let f=null;

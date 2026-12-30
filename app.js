@@ -468,7 +468,8 @@ const BLOBS=new Map();S.dd=S.dd||{};
 class DFile{
   constructor(par,name,id){this.kind='file';this.par=par;this.name=name;this.id=id}
   async getFile(){const k=this.id;if(BLOBS.has(k))return BLOBS.get(k);
-    const[m,b]=await Promise.all([g(`${API}/${k}?fields=mimeType`).then(x=>x.json()),g(`${API}/${k}?alt=media`).then(x=>x.blob())]),f=new File([b],this.name,{type:m.mimeType});
+    const tx=/\.(md|json|ged|txt)$/i.test(this.name),/* los textos no piden el tipo aparte: una petición menos por fichero */
+      [m,b]=await Promise.all([tx?{mimeType:/json$/i.test(this.name)?'application/json':'text/plain'}:g(`${API}/${k}?fields=mimeType`).then(x=>x.json()),g(`${API}/${k}?alt=media`).then(x=>x.blob())]),f=new File([b],this.name,{type:m.mimeType});
     /* fotos y PDF no cambian: se guardan en memoria para abrirlos al instante la segunda vez */
     if(/^(image\/|application\/pdf)/.test(m.mimeType)){BLOBS.set(k,f);if(BLOBS.size>40)BLOBS.delete(BLOBS.keys().next().value)}return f}
   async createWritable(){const me=this,parts=[];return{write:async d=>{parts.push(d)},close:async()=>{
@@ -523,18 +524,19 @@ async function openDrive2(){
 
 async function scan(){
   S.D=[];S.hist={};
-  const D=await dirOf(['Documentos']),H=await dirOf(['Historias']);
+  const[D,H]=await Promise.all([dirOf(['Documentos']),dirOf(['Historias']),list(S.dir)]);   /* list(S.dir) deja los ficheros de la raíz en caché: sin una búsqueda por cada JSON */
   const[V,names,hn,prop,dd]=await Promise.all([readJson('vinculos.json',{}),list(D),list(H),readJson('propuestas.json',[]),readJson('docdatos.json',{})]);for(const k in dd)if(dd[k]&&dd[k].fecha)dd[k].fecha=gf(dd[k].fecha);S.dd=dd;
   const has=new Set(names);
-  S.D=await Promise.all(names.filter(n=>!n.endsWith('.md')).map(async n=>{
-    const sc=has.has(n+'.md')?await readFile(D,n+'.md'):null,t=sc?(await sc.text()).match(/^# (.+)/):null;
-    const mm=D._m?.get(n)||{};return{name:n,ids:V[n]||[],title:t?t[1]:'',who:mm.who||'',fecha:mm.fecha||''};
-  }));
+  S.D=names.filter(n=>!n.endsWith('.md')).map(n=>{const mm=D._m?.get(n)||{};return{name:n,ids:V[n]||[],title:'',tr:has.has(n+'.md'),who:mm.who||'',fecha:mm.fecha||''}});
+  titulos(D);   /* los títulos están dentro de cada transcripción: se leen después, sin hacer esperar a la página */
   trCaducados();
   await Promise.all(hn.map(async f=>{try{S.hist[f.replace(/\.json$/,'')]=JSON.parse(await(await readFile(H,f)).text()).map(h=>({...h,fecha:gf(h.fecha)}))}catch{}}));
   const yaTiene=p=>p.campo==='PARIENTE'&&!p.existente&&/^(padre|madre)$/.test(p.relacion)&&S.indi[p.persona]&&famc(p.persona)&&ptr(get(famc(p.persona),p.relacion==='madre'?'WIFE':'HUSB'));
-  S.propSeen=new Set(prop.map(pk));S.prop=prop.filter(p=>!yaTiene(p));S.rech=await readJson('rechazadas.json',[]);S.rv=await readJson('revisado.json',{nodup:[],ok:[]});S.chk=await readJson('comprobacion.json',[]);S.ind=await readJson('indicios.json',[]);S.fte=await readJson('fuentes.json',[]);S.busq=await readJson('busquedas.json',[]);S.dupd=await readJson('duplicados.json',[]);S.acep=await readJson('aceptadas.json',[]);S.scanT=Date.now();
+  S.propSeen=new Set(prop.map(pk));S.prop=prop.filter(p=>!yaTiene(p));[S.rech,S.rv,S.chk,S.ind,S.fte,S.busq,S.dupd,S.acep]=await Promise.all([readJson('rechazadas.json',[]),readJson('revisado.json',{nodup:[],ok:[]}),readJson('comprobacion.json',[]),readJson('indicios.json',[]),readJson('fuentes.json',[]),readJson('busquedas.json',[]),readJson('duplicados.json',[]),readJson('aceptadas.json',[])]);S.scanT=Date.now();
 }
+async function titulos(D){const L=S.D.filter(d=>d.tr),dir=S.dir;let i=0;
+  await Promise.all(Array.from({length:6},async()=>{while(i<L.length){const d=L[i++];try{const t=(await(await readFile(D,d.name+'.md')).text()).match(/^# (.+)/);if(t)d.title=t[1]}catch{}}}));
+  if(S.dir===dir&&S.view==='docs')render()}
 async function loadFolder(h){
   S.dir=h;S.demo=false;S.sample=false;
   S.diag='';S.vacia=false;let f=null;
@@ -700,7 +702,7 @@ function titFecha(s){const ys=[...(s||'').matchAll(/\b(1[4-9]\d\d|20\d\d)\b/g)];
 function dGrid(){
   const f=S.dfilter||'todos',q=norm(S.dq||'');
   const items=S.D.map((d,i)=>({d,i})).filter(({d})=>
-    (f==='todos'||(f==='vinc'?pids(d).length:f==='sinp'?!d.title:!pids(d).length))&&
+    (f==='todos'||(f==='vinc'?pids(d).length:f==='sinp'?!(d.tr||d.title):!pids(d).length))&&
     enRama(pids(d))&&(!q||norm(d.name+' '+d.title+' '+pids(d).map(nm).join(' ')).includes(q)));
   const o=S.dord||'nombre',tm=d=>d.fecha&&!isNaN(new Date(d.fecha))?+new Date(d.fecha):0,dk=d=>dkey(S.dd[d.name]?.fecha)||titFecha(d.title);
   const lab=d=>(d.title||d.name).replace(/^[^\p{L}\p{N}]+/u,'');/* alfabético por lo que se lee en la tarjeta (el título), no por el nombre del archivo */
@@ -712,7 +714,7 @@ function dGrid(){
   return `<div class="gal">${pg.map(({d,i})=>`<div class="tile" data-act="vopen" data-i="${i}"><div class="th" data-th="${esc(d.name)}" style="height:200px;padding:6px">${esc(d.name)}</div><div style="margin-top:6px;line-height:1.25">${esc(d.title||d.name)}</div><small>${dlabel(d)}</small>${quien(d)?`<small class="sub" style="display:block">${esc(quien(d))}</small>`:''}${d.title?'':`<small class="sub" style="display:block">${ic('hourglass-outline')} La IA aún no lo ha leído</small>`}</div>`).join('')}</div>`+pager;
 }
 function vDocs(){
-  const f=['sinv','vinc','sinp'].includes(S.dfilter)?S.dfilter:'todos',DR=S.D.filter(d=>enRama(pids(d))),nsv=DR.filter(d=>!pids(d).length).length,nv=DR.length-nsv,nsp=DR.filter(d=>!d.title).length;
+  const f=['sinv','vinc','sinp'].includes(S.dfilter)?S.dfilter:'todos',DR=S.D.filter(d=>enRama(pids(d))),nsv=DR.filter(d=>!pids(d).length).length,nv=DR.length-nsv,nsp=DR.filter(d=>!(d.tr||d.title)).length;
   $('#stage').innerHTML=`<div class="col" data-drop=""><h1 style="font:500 34px var(--serif);margin:.1em 0 .4em">Documentos</h1>
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px"><button class="b ${f==='todos'?'':'o'}" data-act="dfilter" data-f="todos">Todos</button><button class="b ${f==='vinc'?'':'o'}" data-act="dfilter" data-f="vinc">Vinculados${nv?` (${nv})`:''}</button><button class="b ${f==='sinv'?'':'o'}" data-act="dfilter" data-f="sinv">Sin vincular${nsv?` (${nsv})`:''}</button><button class="b ${f==='sinp'?'':'o'}" data-act="dfilter" data-f="sinp">Sin procesar${nsp?` (${nsp})`:''}</button>
       <input type="text" id="dq" placeholder="Buscar por título o persona…" value="${esc(S.dq)}" style="width:260px;margin:0">

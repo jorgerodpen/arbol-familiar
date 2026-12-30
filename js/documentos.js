@@ -21,7 +21,7 @@ function titFecha(s){const ys=[...(s||'').matchAll(/\b(1[4-9]\d\d|20\d\d)\b/g)];
 function dGrid(){
   const f=S.dfilter||'todos',q=norm(S.dq||'');
   const items=S.D.map((d,i)=>({d,i})).filter(({d})=>
-    (f==='todos'||(f==='vinc'?pids(d).length:f==='sinp'?!d.title:!pids(d).length))&&
+    (f==='todos'||(f==='vinc'?pids(d).length:f==='sinp'?!(d.tr||d.title):!pids(d).length))&&
     enRama(pids(d))&&(!q||norm(d.name+' '+d.title+' '+pids(d).map(nm).join(' ')).includes(q)));
   const o=S.dord||'nombre',tm=d=>d.fecha&&!isNaN(new Date(d.fecha))?+new Date(d.fecha):0,dk=d=>dkey(S.dd[d.name]?.fecha)||titFecha(d.title);
   const lab=d=>(d.title||d.name).replace(/^[^\p{L}\p{N}]+/u,'');/* alfabético por lo que se lee en la tarjeta (el título), no por el nombre del archivo */
@@ -33,7 +33,7 @@ function dGrid(){
   return `<div class="gal">${pg.map(({d,i})=>`<div class="tile" data-act="vopen" data-i="${i}"><div class="th" data-th="${esc(d.name)}" style="height:200px;padding:6px">${esc(d.name)}</div><div style="margin-top:6px;line-height:1.25">${esc(d.title||d.name)}</div><small>${dlabel(d)}</small>${quien(d)?`<small class="sub" style="display:block">${esc(quien(d))}</small>`:''}${d.title?'':`<small class="sub" style="display:block">${ic('hourglass-outline')} La IA aún no lo ha leído</small>`}</div>`).join('')}</div>`+pager;
 }
 function vDocs(){
-  const f=['sinv','vinc','sinp'].includes(S.dfilter)?S.dfilter:'todos',DR=S.D.filter(d=>enRama(pids(d))),nsv=DR.filter(d=>!pids(d).length).length,nv=DR.length-nsv,nsp=DR.filter(d=>!d.title).length;
+  const f=['sinv','vinc','sinp'].includes(S.dfilter)?S.dfilter:'todos',DR=S.D.filter(d=>enRama(pids(d))),nsv=DR.filter(d=>!pids(d).length).length,nv=DR.length-nsv,nsp=DR.filter(d=>!(d.tr||d.title)).length;
   $('#stage').innerHTML=`<div class="col" data-drop=""><h1 style="font:500 34px var(--serif);margin:.1em 0 .4em">Documentos</h1>
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px"><button class="b ${f==='todos'?'':'o'}" data-act="dfilter" data-f="todos">Todos</button><button class="b ${f==='vinc'?'':'o'}" data-act="dfilter" data-f="vinc">Vinculados${nv?` (${nv})`:''}</button><button class="b ${f==='sinv'?'':'o'}" data-act="dfilter" data-f="sinv">Sin vincular${nsv?` (${nsv})`:''}</button><button class="b ${f==='sinp'?'':'o'}" data-act="dfilter" data-f="sinp">Sin procesar${nsp?` (${nsp})`:''}</button>
       <input type="text" id="dq" placeholder="Buscar por título o persona…" value="${esc(S.dq)}" style="width:260px;margin:0">
