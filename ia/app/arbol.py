@@ -275,7 +275,7 @@ def es_real(f):   # el contenido tiene que ser lo que dice la extensión (una p�
     m = MAGIA.get(f.suffix.lower())
     try: return not m or f.read_bytes()[:8].startswith(m)
     except OSError: return False
-def recoge_descargas(d, antes, t0, p0=""):  # lo que la IA descargó con Chrome pasa de Descargas a Documentos (solo PDF/imagen, ≤25 MB, nombres sencillos, nada idéntico a lo que ya hay)
+def recoge_descargas(d, antes, t0, p0="", obj=""):  # lo que la IA descargó con Chrome pasa de Descargas a Documentos (solo PDF/imagen, ≤25 MB, nombres sencillos, nada idéntico a lo que ya hay)
     dl = Path.home() / "Downloads"; ok = []
     for f in sorted(dl.iterdir()) if dl.is_dir() else []:
         if f.name in antes or not f.is_file() or f.suffix.lower() not in TIPOS or f.stat().st_size > 25 * 2**20 or f.stat().st_mtime < t0: continue
@@ -285,7 +285,7 @@ def recoge_descargas(d, antes, t0, p0=""):  # lo que la IA descargó con Chrome 
         if any(g.is_file() and g.stat().st_size == f.stat().st_size and hashlib.sha256(g.read_bytes()).hexdigest() == h for g in (d / "Documentos").iterdir()): continue
         ok.append(f)
     if len(ok) > 40: dime(f"Descargas: {len(ok)} archivos nuevos (demasiados), no se mueve nada"); return
-    L = lee(d / "descargas.json", []); P = lee(d / "propuestas.json", [])
+    L = lee(d / "descargas.json", []); P = lee(d / "propuestas.json", []); sin = []
     for f in ok:
         shutil.move(str(f), str(d / "Documentos" / f.name))
         L = [x for x in L if x.get("archivo") != f.name]; L.append({"archivo": f.name, "fecha": HOY, "origen": "IA con Chrome", "estado": "pendiente"})
@@ -302,9 +302,13 @@ def recoge_descargas(d, antes, t0, p0=""):  # lo que la IA descargó con Chrome 
                     for l in ls:
                         if cl in quita(l): t = re.sub(r"^[-*\s]+", "", l)[:500]; u = (re.search(r"https?://[^\s)»]+", l) or [""])[0]; break
             except Exception: pass
-            P.append({"url": u, "persona": "", "campo": "DOCUMENTO", "valor": "", "fuente": "Documentos/" + f.name, "descargado": True, "titulo": re.sub(r"[_ ]+", " ", f.stem).strip() or f.name, "menciona": "", "motivo": ("Descargado con Chrome. Según las notas de la IA: " + t + " Aún no se ha leído.") if t else "La IA lo descargó de un archivo oficial con Chrome, pero no dejó explicación. Ábrelo para ver de qué trata."})
+            P.append({"url": u, "persona": "", "campo": "DOCUMENTO", "valor": "", "fuente": "Documentos/" + f.name, "descargado": True, "titulo": re.sub(r"[_ ]+", " ", f.stem).strip() or f.name, "menciona": "", "motivo": ("Descargado con Chrome. Según las notas de la IA: " + t + " Aún no se ha leído.") if t else "Descargado con Chrome" + (f" durante la búsqueda de {obj.split(' (')[0]}" if obj else "") + ", sin explicación de la IA."})
+            if not t: sin.append(f.name)
         dime("Descargado y movido a Documentos:", f.name)
     json.dump(L, open(d / "descargas.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1); json.dump(P, open(d / "propuestas.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    if sin:   # la familia decide con el título y el motivo delante: si la IA no explicó el documento, se le echa un vistazo breve (solo las primeras páginas)
+        dime("Leyendo las primeras páginas de", len(sin), "documento(s) sin explicación para ponerles título…")
+        llama("Estos documentos de la carpeta Documentos/ los descargó otra sesión sin explicar qué son: " + "; ".join(sin) + ". Para cada uno abre SOLO sus primeras 3 páginas (con Read; si es PDF, pages \"1-3\") y, en propuestas.json, en la propuesta DOCUMENTO cuya `fuente` es ese archivo, cambia SOLO estos campos con Edit: `titulo` (qué es, de dónde y de qué año, por ejemplo «Padrón de habitantes de 1880, calle X»; nunca el nombre del archivo), `menciona` (los nombres de personas que se lean, tal como están escritos; vacío si ninguno) y `motivo` (una o dos frases sencillas: qué documento es y de qué trata; no lo compares con el árbol). Si no se lee, dilo en `motivo`. No cambies nada más ni otras propuestas. Nadie te va a contestar. Termina con una frase.", d)
 def CMD(o, k, n):   # orden que lanza la sesión de Claude con Chrome para un objetivo
     d = carpeta(); m = os.environ.get("ARBOL_MODELO") or lee(APP / "config.json", {}).get("modelo")
     return [claude(), "Sigue al pie de la letra las instrucciones del fichero navegar.md de esta carpeta. Esta sesión es interactiva: el administrador está delante, pregúntale lo que haga falta decidir y espera su respuesta. Empieza diciéndole tu plan. Cuando termines, dile al administrador que, si está conforme, escriba /exit para cerrar la sesión (así se recogen las descargas). " + (foco_uno(o, k, n) if o else foco(d)), "--chrome", *(["--model", m] if m else []), "--permission-mode", "acceptEdits", "--allowedTools"] + "Read,Write,Edit,Glob,Grep,mcp__claude-in-chrome__tabs_context_mcp,mcp__claude-in-chrome__tabs_create_mcp,mcp__claude-in-chrome__tabs_close_mcp,mcp__claude-in-chrome__navigate,mcp__claude-in-chrome__get_page_text,mcp__claude-in-chrome__read_page,mcp__claude-in-chrome__find,mcp__claude-in-chrome__computer,mcp__claude-in-chrome__form_input".split(",")
@@ -334,7 +338,7 @@ def cmd_chrome():
                 dime(f"Objetivo {k} de {len(objs)}: {o}" if o else "Plan general")
                 subprocess.run(CMD(o, k, len(objs)), cwd=d)
                 nuevas = lee(d / "busquedas.json", [])[b0:]
-                try: recoge_descargas(d, antes, t0, p0); sub("unir.py", d); sub("recortar.py", d)   # recortar: los PDF largos se quedan solo con las páginas marcadas, tras cada objetivo
+                try: recoge_descargas(d, antes, t0, p0, o); sub("unir.py", d); sub("recortar.py", d)   # recortar: los PDF largos se quedan solo con las páginas marcadas, tras cada objetivo
                 except BaseException as e: dime("No pude recoger las descargas:", e)
                 if not o: break
                 marca_hecho(d, o, len(nuevas), any(b.get("resultado") == "algo" for b in nuevas))
