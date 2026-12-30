@@ -592,7 +592,7 @@ function fanSvg(){
     const r1=R0+(g-2)*RW,r2=r1+RW,rm=(r1+r2)/2,aw=(a2-a1)*Math.PI/180*rm;
     const q=Math.min(3,Math.floor((am+SPAN/2)/(SPAN/4))),col=g===2?'#ebe5d8':QC[q];
     {const y=+(get(S.indi[id],'BIRT.DATE')||'').match(/\d{4}/)?.[0];if(y)pts.push([rm,y])}
-    const off=S.rama&&ramas()[S.rama==='pat'?'mat':'pat'].has(id);out+=`<g class="sec ${id===S.sel?'sel':''}${off?' off':''}" data-id="${id}"><title>${esc(nm(id))} ${life(id)} · ${NIVEL[nivel(id)]}</title><path d="${sector(r1,r2,a1,a2)}" fill="#f4f2ed" stroke="none"/><path d="${sector(r1,r2,a1,a2)}" fill="${col}" fill-opacity="${S.pruebas&&nivel(id)<2?.18:Math.max(.45,.95-.08*g)}"${S.pruebas&&nivel(id)<2?' stroke="#c2410c" stroke-dasharray="3 3" stroke-width="1"':''}/></g>`;
+    const off=S.rama&&ramas()[S.rama==='pat'?'mat':'pat'].has(id);out+=`<g class="sec ${id===S.sel?'sel':''}${off?' off':''}" data-id="${id}"><title>${esc(nm(id))} ${life(id)} · ${NIVEL[nivel(id)]}</title><path d="${sector(r1,r2,a1,a2)}" fill="#f4f2ed" stroke="none"/><path d="${sector(r1,r2,a1,a2)}" fill="${tentP(id)?'#f0b9a6':col}" fill-opacity="${tentP(id)?.85:S.pruebas&&nivel(id)<2?.18:Math.max(.45,.95-.08*g)}"${tentP(id)?' stroke="#c2410c" stroke-width="2.5"':S.pruebas&&nivel(id)<2?' stroke="#c2410c" stroke-dasharray="3 3" stroke-width="1"':''}/></g>`;
     /* el texto va aparte y encaja en la casilla: se prueba con 3 líneas, 2 líneas o 1 */
     const[gv,sv]=split(id),ws=gv.split(' ').filter(Boolean),w2=sv.split(' ')[0]||'',yl='',w1=ws[0]||'';
     const fit=len=>Math.min(13,(RW-16)/(.56*Math.max(len,1)));
