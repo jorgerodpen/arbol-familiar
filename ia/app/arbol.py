@@ -138,7 +138,7 @@ def ampliar(d, lt, hechos, solo=False):
         try:
             doc = fitz.open(f); pdf = f.suffix.lower() == ".pdf"
             txt = []; vistas = set(); fotos = 0
-            for k in range(min(doc.page_count, 120 if pdf else 40)):
+            for k in range(min(doc.page_count, 120 if pdf else 50)):
                 p = doc[k]; r = p.rect; h = r.height; z1, z2 = (170 / 72, 300 / 72) if pdf else (1, 1)
                 b = seg / f"p{k + 1:02d}"
                 if pdf and digital(p):   # PDF de texto: se lee el texto, y de imagen solo las fotos que contenga
@@ -152,7 +152,7 @@ def ampliar(d, lt, hechos, solo=False):
                             px.save(str(b) + f"-foto{j + 1}.png"); vistas.add(im[0]); fotos += 1
                         except Exception: pass
                     continue
-                if k >= 40: continue
+                if k >= 50: continue
                 p.get_pixmap(matrix=fitz.Matrix(z1, z1)).save(str(b) + "-completa.png")
                 p.get_pixmap(matrix=fitz.Matrix(z2, z2), clip=fitz.Rect(r.x0, r.y0, r.x1, r.y0 + h / 2 + h / 20)).save(str(b) + "-arriba.png")
                 p.get_pixmap(matrix=fitz.Matrix(z2, z2), clip=fitz.Rect(r.x0, r.y0 + h / 2 - h / 20, r.x1, r.y1)).save(str(b) + "-abajo.png")
