@@ -372,7 +372,7 @@ def cmd_chrome():
             except OSError: pass
         p0 = (d / "Pistas.md").read_text(encoding="utf-8") if (d / "Pistas.md").exists() else ""; dl = Path.home() / "Downloads"; antes = {f.name for f in dl.iterdir()} if dl.is_dir() else set(); t0 = datetime.datetime.now().timestamp(); listo = True
         m = os.environ.get("ARBOL_MODELO") or lee(APP / "config.json", {}).get("modelo")
-        objs = objetivos(d) or [None]; MIN = 10   # búsquedas mínimas que debe registrar una sesión por objetivo
+        objs = objetivos(d) or [None]
         k = 0
         while k < len(objs):
             o = objs[k]; k += 1
@@ -388,10 +388,8 @@ def cmd_chrome():
                 except BaseException as e: dime("No pude recoger las descargas:", e)
                 if not o: break
                 marca_hecho(d, o, len(nuevas), any(b.get("resultado") == "algo" for b in nuevas))
-                sin = sum(1 for b in nuevas if b.get("resultado") == "nada" and not b.get("control"))
-                if sin: dime(f"Aviso: {sin} búsqueda(s) sin resultado no tienen «control» (comprobación de que el buscador encuentra a alguien que sí existe): no las des por descartadas.")
                 dime(f"Objetivo {k} terminado: {len(nuevas)} búsquedas registradas" + (f", {sum(1 for b in nuevas if b.get('resultado') == 'algo')} con algo." if nuevas else "."))
-                if len(nuevas) >= MIN or input(f"Solo se registraron {len(nuevas)} búsquedas (lo normal son {MIN} o más). ¿Repetir este objetivo ahora? (s/n) ").strip().lower() not in ("s", "si", "sí"): break
+                break
         dime("Sesión terminada.")
     finally:   # también si se cierra la ventana
         if listo:

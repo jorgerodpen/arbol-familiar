@@ -6,7 +6,7 @@ import fitz
 N = lambda x: unicodedata.normalize('NFC', x)
 ORIG = os.path.join(os.environ.get("ARBOL_APP") or os.path.expanduser("~/.arbol-familiar"), "originales-recortados")
 DESC = os.path.expanduser("~/Downloads")
-MIN, MAXP = 13, 12   # solo se recorta si el PDF tiene 13 páginas o más; un recorte tiene como mucho 12
+MIN = 13   # solo se recorta si el PDF tiene 13 páginas o más; el recorte no tiene máximo
 
 def lee(f, d):
     try: return json.load(open(f, encoding="utf-8"))
@@ -20,7 +20,7 @@ def paginas(txt, n):
         i, j = int(m[1]), int(m[2] or m[1])
         if not 1 <= i <= j <= n: return None
         s.update(range(i, j + 1))
-    return sorted(s) if s and len(s) <= MAXP else None
+    return sorted(s) if s else None
 
 P = lee("propuestas.json", []); cambios = 0
 for p in P:
