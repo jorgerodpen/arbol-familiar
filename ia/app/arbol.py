@@ -295,11 +295,7 @@ def objetivos(d, n=2):
         hechos = {}; cand = pts
         try: json.dump({"hechos": {}}, open(d / "objetivos-hechos.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
         except OSError: pass
-    por = [sorted((x for x in cand if x[1] == k), key=lambda x: -x[0]) for k in (0, 1)]
-    elegidos = []
-    while len(elegidos) < n and (por[0] or por[1]):   # alterna entre ramas; si una se agota, sigue con la otra
-        for l in por:
-            if l and len(elegidos) < n: elegidos.append(l.pop(0))
+    elegidos = sorted(cand, key=lambda x: -x[0])[:n]   # solo por puntuación, sin alternar entre ramas
     out = []
     for sc, k, i, y, ids, falta in elegidos:
         if True:
@@ -316,7 +312,7 @@ def foco_uno(o, k, n):
     return f"FOCO DE ESTA SESIÓN (objetivo {k} de {n}): tu ÚNICO objetivo es encontrar los padres de este antepasado, que aún no los tiene en el árbol: {o}. Dedica toda la sesión a él y recorre la escalera de insistencia (3-ter) completa antes de darlo por sin resultado; no cierres la sesión hasta haberla recorrido o hasta que el administrador te lo pida. No busques nada sobre personas vivas. Las reglas de siempre siguen en vigor (solo fallecidos, solo documentos oficiales, nada de árboles de terceros)."
 def foco(d):
     o = "; ".join(objetivos(d))
-    return ("FOCO DE ESTA SESIÓN: tu objetivo es SIEMPRE ampliar generaciones: encontrar los padres de los antepasados que aún no los tienen. Estos son los objetivos que el lanzador ha elegido por prioridad y facilidad, en este orden alterno entre ramas: " + o + ". Dedica la sesión a ellos, uno tras otro, y no pases al siguiente hasta recorrer la escalera de insistencia (3-ter) con el actual; si terminas con ellos, elige tú el siguiente extremo de línea. " if o else "FOCO DE ESTA SESIÓN: tu objetivo es SIEMPRE ampliar generaciones: encontrar los padres de los antepasados que aún no los tienen, alternando entre la rama paterna y la materna. ") + "No busques nada sobre personas vivas. Las reglas de siempre siguen en vigor (solo fallecidos, solo documentos oficiales, nada de árboles de terceros)."
+    return ("FOCO DE ESTA SESIÓN: tu objetivo es SIEMPRE ampliar generaciones: encontrar los padres de los antepasados que aún no los tienen. Estos son los objetivos que el lanzador ha elegido por prioridad y facilidad, en este orden: " + o + ". Dedica la sesión a ellos, uno tras otro, y no pases al siguiente hasta recorrer la escalera de insistencia (3-ter) con el actual; si terminas con ellos, elige tú el siguiente extremo de línea. " if o else "FOCO DE ESTA SESIÓN: tu objetivo es SIEMPRE ampliar generaciones: encontrar los padres de los antepasados que aún no los tienen. ") + "No busques nada sobre personas vivas. Las reglas de siempre siguen en vigor (solo fallecidos, solo documentos oficiales, nada de árboles de terceros)."
 MAGIA = {".pdf": (b"%PDF",), ".jpg": (b"\xff\xd8\xff",), ".jpeg": (b"\xff\xd8\xff",), ".png": (b"\x89PNG",), ".tif": (b"II*\x00", b"MM\x00*"), ".tiff": (b"II*\x00", b"MM\x00*")}
 def es_real(f):   # el contenido tiene que ser lo que dice la extensión (una página web de error guardada como .pdf no vale)
     m = MAGIA.get(f.suffix.lower())
