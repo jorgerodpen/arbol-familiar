@@ -98,7 +98,7 @@ async function scConfirma(p){let hit=false;
     return(p.campo==='VINCULAR'||p.campo==='ARCHIVAR')&&ids.includes(id)&&ids.includes(a)};
   if(p.campo!=='DOCUMENTO')for(const id of ids)quita(id,k=>(id===p.persona&&k.val===p.campo)||(k.val==='PERSONA'&&liga(id,k)));
   if(hit)await saveInd();return hit}
-const scHtml=id=>{const L=scMarks(id);if(!L.length)return'';const E={...ETQ,PERSONA:'Esta persona'};
+const scHtml=id=>{const L=scMarks(id);if(!L.length)return dudosas().has(id)?`<div class="why" style="margin:8px 14px;border-left:4px solid #c2410c;background:#fff4ec"><b style="color:#c2410c">* Sin confirmar</b><br>Cuelga de una persona sin confirmar: tampoco está probada hasta que se confirme esa.</div>`:'';const E={...ETQ,PERSONA:'Esta persona'};
   return `<div class="why" style="margin:8px 14px;border-left:4px solid #c2410c;background:#fff4ec"><b style="color:#c2410c">* Sin confirmar</b><br>${L.map((k,i)=>`<div style="margin-top:6px">${esc(k.val==='PERSONA'?'Esta persona se ha añadido a partir de un indicio':E[k.val]+': '+fd(get(S.indi[id],k.val))+' viene de un indicio')}; falta un documento oficial. Se confirma al aceptar una propuesta que lo respalde.<br><button class="b o" data-act="scno" data-id="${id}" data-i="${i}">Quitar del árbol</button></div>`).join('')}</div>`};
 function applyPariente(p){
   const id=p.persona,rel=p.relacion,n=p.nuevo||{};

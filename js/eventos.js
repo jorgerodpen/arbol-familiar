@@ -232,7 +232,7 @@ let dqT;document.addEventListener('input',e=>{if(e.target.id==='dq'){S.dpage=0;S
 $('#q').oninput=e=>{
   const q=e.target.value.trim();
   $('#res').innerHTML=q.length<2?'':findPeople(q,12)
-    .map(i=>`<div data-pick="${i}">${esc(nm(i))} <small class="sub">${life(i)}</small></div>`).join('');
+    .map(i=>`<div data-pick="${i}">${esc(nm(i))} <small class="sub">${life(i)}</small></div>`).join('');pintaDudosas()
 };
 $('#res').onclick=e=>{const i=e.target.closest('[data-pick]')?.dataset.pick;if(!i)return;showPerson(i);$('#res').innerHTML='';$('#q').value='';render()};
 

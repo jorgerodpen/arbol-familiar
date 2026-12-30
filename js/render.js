@@ -19,6 +19,8 @@ async function render(){
   $('#ctl').style.display=(S.view==='arbol'||S.view==='lugares')&&S.root?'flex':'none';$('#gens').style.display=S.view==='arbol'?'':'none';$('#nvMas').classList.toggle('on',S.view==='prog');
   const st=$('#stage');st.className=S.view==='arbol'?'fan tch':S.view==='lugares'?'map tch':'';
   if(!Object.keys(S.indi).length){welcome();return renderPanel()}
-  await VIEWS[S.view]();renderPanel();
+  await VIEWS[S.view]();renderPanel();pintaDudosas();
 }
+/* lo sin confirmar (y lo que cuelga de ello) se ve en rojo también en las listas: chips de personas y resultados del buscador */
+function pintaDudosas(){const D=dudosas();document.querySelectorAll('.chip[data-id],.chip[data-pid],[data-pick]').forEach(e=>e.classList.toggle('dud',D.has(e.dataset.id||e.dataset.pid||e.dataset.pick)))}
 

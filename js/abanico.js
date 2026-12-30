@@ -61,7 +61,7 @@ function eraSvg(pts,R){  /* devuelve [círculos completos (van debajo del árbol
 function vArbol(){
   const{html,R}=fanSvg(),st=$('#stage');
   st.innerHTML=`<svg id="svg"><g id="gz">${html}</g></svg>`;
-  $('#gens').innerHTML=[2,3,4,5,6,7,8,9,10].map(n=>`<option value="${n}" ${n==S.gens?'selected':''}>${n} generaciones</option>`).join('');
+  $('#gens').innerHTML=[2,3,4,5,6,7,8,9,10,11,12].map(n=>`<option value="${n}" ${n==S.gens?'selected':''}>${n} generaciones</option>`).join('');
   const sig=R+'/'+S.root;
   if(!S.vz||S.vz.sig!==sig){const W=st.clientWidth,H=st.clientHeight;let k=Math.min(W/(2*R)*.95,H/(1.5*R)*.88),x=W/2,y=H/2+.25*R*k;
     try{let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;st.querySelectorAll('#gz .sec').forEach(g=>{const b=g.getBBox();x0=Math.min(x0,b.x);y0=Math.min(y0,b.y);x1=Math.max(x1,b.x+b.width);y1=Math.max(y1,b.y+b.height)});

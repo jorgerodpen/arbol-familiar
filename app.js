@@ -645,7 +645,7 @@ function eraSvg(pts,R){  /* devuelve [círculos completos (van debajo del árbol
 function vArbol(){
   const{html,R}=fanSvg(),st=$('#stage');
   st.innerHTML=`<svg id="svg"><g id="gz">${html}</g></svg>`;
-  $('#gens').innerHTML=[2,3,4,5,6,7,8,9,10].map(n=>`<option value="${n}" ${n==S.gens?'selected':''}>${n} generaciones</option>`).join('');
+  $('#gens').innerHTML=[2,3,4,5,6,7,8,9,10,11,12].map(n=>`<option value="${n}" ${n==S.gens?'selected':''}>${n} generaciones</option>`).join('');
   const sig=R+'/'+S.root;
   if(!S.vz||S.vz.sig!==sig){const W=st.clientWidth,H=st.clientHeight;let k=Math.min(W/(2*R)*.95,H/(1.5*R)*.88),x=W/2,y=H/2+.25*R*k;
     try{let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;st.querySelectorAll('#gz .sec').forEach(g=>{const b=g.getBBox();x0=Math.min(x0,b.x);y0=Math.min(y0,b.y);x1=Math.max(x1,b.x+b.width);y1=Math.max(y1,b.y+b.height)});
@@ -1045,8 +1045,10 @@ async function render(){
   $('#ctl').style.display=(S.view==='arbol'||S.view==='lugares')&&S.root?'flex':'none';$('#gens').style.display=S.view==='arbol'?'':'none';$('#nvMas').classList.toggle('on',S.view==='prog');
   const st=$('#stage');st.className=S.view==='arbol'?'fan tch':S.view==='lugares'?'map tch':'';
   if(!Object.keys(S.indi).length){welcome();return renderPanel()}
-  await VIEWS[S.view]();renderPanel();
+  await VIEWS[S.view]();renderPanel();pintaDudosas();
 }
+/* lo sin confirmar (y lo que cuelga de ello) se ve en rojo también en las listas: chips de personas y resultados del buscador */
+function pintaDudosas(){const D=dudosas();document.querySelectorAll('.chip[data-id],.chip[data-pid],[data-pick]').forEach(e=>e.classList.toggle('dud',D.has(e.dataset.id||e.dataset.pid||e.dataset.pick)))}
 
 /* ---------- panel de persona ---------- */
 const docsOf=id=>S.D.filter(d=>d.ids.includes(id));
@@ -1148,7 +1150,7 @@ async function scConfirma(p){let hit=false;
     return(p.campo==='VINCULAR'||p.campo==='ARCHIVAR')&&ids.includes(id)&&ids.includes(a)};
   if(p.campo!=='DOCUMENTO')for(const id of ids)quita(id,k=>(id===p.persona&&k.val===p.campo)||(k.val==='PERSONA'&&liga(id,k)));
   if(hit)await saveInd();return hit}
-const scHtml=id=>{const L=scMarks(id);if(!L.length)return'';const E={...ETQ,PERSONA:'Esta persona'};
+const scHtml=id=>{const L=scMarks(id);if(!L.length)return dudosas().has(id)?`<div class="why" style="margin:8px 14px;border-left:4px solid #c2410c;background:#fff4ec"><b style="color:#c2410c">* Sin confirmar</b><br>Cuelga de una persona sin confirmar: tampoco está probada hasta que se confirme esa.</div>`:'';const E={...ETQ,PERSONA:'Esta persona'};
   return `<div class="why" style="margin:8px 14px;border-left:4px solid #c2410c;background:#fff4ec"><b style="color:#c2410c">* Sin confirmar</b><br>${L.map((k,i)=>`<div style="margin-top:6px">${esc(k.val==='PERSONA'?'Esta persona se ha añadido a partir de un indicio':E[k.val]+': '+fd(get(S.indi[id],k.val))+' viene de un indicio')}; falta un documento oficial. Se confirma al aceptar una propuesta que lo respalde.<br><button class="b o" data-act="scno" data-id="${id}" data-i="${i}">Quitar del árbol</button></div>`).join('')}</div>`};
 function applyPariente(p){
   const id=p.persona,rel=p.relacion,n=p.nuevo||{};
@@ -1463,7 +1465,7 @@ let dqT;document.addEventListener('input',e=>{if(e.target.id==='dq'){S.dpage=0;S
 $('#q').oninput=e=>{
   const q=e.target.value.trim();
   $('#res').innerHTML=q.length<2?'':findPeople(q,12)
-    .map(i=>`<div data-pick="${i}">${esc(nm(i))} <small class="sub">${life(i)}</small></div>`).join('');
+    .map(i=>`<div data-pick="${i}">${esc(nm(i))} <small class="sub">${life(i)}</small></div>`).join('');pintaDudosas()
 };
 $('#res').onclick=e=>{const i=e.target.closest('[data-pick]')?.dataset.pick;if(!i)return;showPerson(i);$('#res').innerHTML='';$('#q').value='';render()};
 
