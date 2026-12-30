@@ -85,7 +85,7 @@ async function scan(){
   trCaducados();
   await Promise.all(hn.map(async f=>{try{S.hist[f.replace(/\.json$/,'')]=JSON.parse(await(await readFile(H,f)).text()).map(h=>({...h,fecha:gf(h.fecha)}))}catch{}}));
   const yaTiene=p=>p.campo==='PARIENTE'&&!p.existente&&/^(padre|madre)$/.test(p.relacion)&&S.indi[p.persona]&&famc(p.persona)&&ptr(get(famc(p.persona),p.relacion==='madre'?'WIFE':'HUSB'));
-  S.propSeen=new Set(prop.map(pk));S.prop=prop.filter(p=>!yaTiene(p));S.rech=await readJson('rechazadas.json',[]);S.rv=await readJson('revisado.json',{nodup:[],ok:[]});S.chk=await readJson('comprobacion.json',[]);S.ind=await readJson('indicios.json',[]);S.fte=await readJson('fuentes.json',[]);S.dupd=await readJson('duplicados.json',[]);S.acep=await readJson('aceptadas.json',[]);S.scanT=Date.now();
+  S.propSeen=new Set(prop.map(pk));S.prop=prop.filter(p=>!yaTiene(p));S.rech=await readJson('rechazadas.json',[]);S.rv=await readJson('revisado.json',{nodup:[],ok:[]});S.chk=await readJson('comprobacion.json',[]);S.ind=await readJson('indicios.json',[]);S.fte=await readJson('fuentes.json',[]);S.busq=await readJson('busquedas.json',[]);S.dupd=await readJson('duplicados.json',[]);S.acep=await readJson('aceptadas.json',[]);S.scanT=Date.now();
 }
 async function loadFolder(h){
   S.dir=h;S.demo=false;S.sample=false;

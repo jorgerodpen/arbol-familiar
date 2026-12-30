@@ -36,6 +36,11 @@ function ramasProg(){
 function vProg(){const t=tablaProg().replace('<h3>Cuánto falta</h3>','<h3>Generación a generación</h3>');$('#stage').innerHTML=`<div class="col"><h1>Progreso</h1>${ramasProg()}${t||'<p class="sub">Todavía no hay árbol.</p>'}</div>`}
 /* la IA marca con prioridad 1 lo que se comprueba rápido y hace avanzar; las listas salen ordenadas por prioridad */
 const rapido=x=>{const n=x.prioridad;if(!(n>=1&&n<=3))return '';const c=['#c2410c','#8a6d1d','#6b7280'][n-1];return `<div class="why"><span class="chip" style="font-size:12px;cursor:default;border-color:${c};color:${c}">Prioridad ${['alta','media','baja'][n-1]}</span>${x.porque?' '+esc(x.porque):''}</div>`};
+/* lo que la IA buscó con Chrome: lo que no abrió, aparte de lo que miró y no encontró */
+function regBusq(){
+  const B=(S.busq||[]).filter(b=>b&&b.sitio),bl=b=>/^bloqueado/i.test(b.resultado||''),dd=b=>/^(imagen|índice|ficha)$/.test(b.nivel||'')?b.nivel+' · ':'';
+  const lista=(t,L)=>L.length?`<details><summary>${t} (${L.length})</summary>${L.slice(-40).reverse().map(b=>`<div class="why"><b>${esc(b.sitio)}</b> · ${esc(b.termino||'')} <small class="sub">${esc(b.fecha||'')}</small><br>${esc(dd(b)+(b.detalle||b.resultado||''))}</div>`).join('')}</details>`:'';
+  return B.length?`<h3>Registro de búsquedas de la IA</h3>${lista('Cerradas o bloqueadas: no se pudieron mirar',B.filter(bl))}${lista('Miradas y no encontradas',B.filter(b=>!bl(b)&&b.resultado==='nada'))}`:''}
 function vHuecos(){
   const d=dupCandidates().slice(0,30),l=loose(),av=avisos();
   const ft=(S.fte||[]).map((x,i)=>[x,i]),ftp=ft.filter(([x])=>x.estado!=='consultada'&&enRama(x.personas)).sort((a,b)=>(a[0].prioridad||2)-(b[0].prioridad||2)),
@@ -51,6 +56,7 @@ function vHuecos(){
       :`${/^https?:\/\//.test(x.url||'')?`<a class="b" href="${esc(x.url)}" target="_blank" rel="noopener" style="display:inline-block;text-decoration:none;color:#fff">Abrir ${ic('open-outline')}</a>`:''}${/^[^@\s]+@[^@\s]+$/.test(x.correo||'')?`<a class="b" href="mailto:${esc(x.correo)}?subject=${encodeURIComponent(x.asunto||'')}&body=${encodeURIComponent(x.cuerpo||'')}" style="display:inline-block;text-decoration:none;color:#fff">Escribir al archivo ${ic('mail-outline')}</a>`:''}<button class="b o" data-act="fte" data-i="${i}">Ya la he mirado</button>
       <details><summary>Más opciones</summary><button class="b o" data-act="fpista" data-i="${i}">Guardar una pista</button></details>`}</div>`;
   $('#stage').innerHTML=`<div class="col">${revHead()}<p class="sub">${S.view==='fuentes'?'Archivos donde podéis buscar o pedir copia vosotros: la IA no puede abrirlos sola.':'Lo que no cuadra en el árbol.'}</p>
+    ${S.view==='fuentes'?regBusq():''}
     ${S.view==='fuentes'&&ftp.length?`<h3>Posibles fuentes (${ftp.length})</h3>${ftp.map(fcard).join('')}`:''}
     ${S.view==='avisos'&&av.length?`<h3>Fechas que no cuadran (${av.length})</h3>`+av.slice(0,40).map(a=>`<div class="sheet">${esc(a.msg)}<br>${a.ids.map(id=>`<span class="chip" data-act="tperson" data-id="${id}">${esc(nm(id))} ${life(id)}</span>`).join(' ')}${nameChips(docsDe(a.ids),'Documentos de estas personas')}<button class="b o" data-act="avok" data-k="${esc(a.k)}">Está bien así</button></div>`).join(''):''}
     ${S.view==='avisos'&&chkAvisos().length?`<h3>Revisión de la IA (${chkAvisos().length})</h3><p class="sub">Cosas que no cuadran en lo que escribió la IA (archivos que ya no existen, personas que no constan…).</p>`+chkAvisos().map(a=>`<div class="sheet">${esc(a.msg)}<br><button class="b o" data-act="avok" data-k="${esc('chk|'+a.msg)}">Está bien así</button></div>`).join(''):''}
