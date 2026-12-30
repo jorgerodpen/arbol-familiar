@@ -386,8 +386,11 @@ def CMD(o, k, n):   # orden que lanza la sesión de Claude con Chrome para un ob
 def cmd_chrome():
     d = carpeta(); n = sum(1 for x in lee(d / "fuentes.json", []) if x.get("estado") != "consultada" and str(x.get("url", "")).startswith("http"))
     if not n and not objetivos(d): sys.exit("No hay nada que buscar con Chrome.")
-    dime(f"Se harán hasta 2 sesiones seguidas, una por antepasado al que le faltan los padres (elegidos por prioridad). Al terminar cada una, escribe /exit. Cada sesión es interactiva: la IA te preguntará lo que necesite y NO inicia sesión por ti. Necesitas Chrome con la extensión de Claude, y estar delante.")
-    if input("¿Empezar? (s/n) ").strip().lower() not in ("s", "si", "sí"): sys.exit("No se ha hecho nada.")
+    lista = objetivos(d, 99); dime("Antepasados a los que les faltan los padres, por orden de prioridad (los ya investigados en esta ronda no salen):")
+    for j, o in enumerate(lista, 1): dime(f"  {j}. {o}")
+    dime("Se hará una sesión interactiva por antepasado, en este orden. Al terminar cada una, escribe /exit. La IA te preguntará lo que necesite y NO inicia sesión por ti. Necesitas Chrome con la extensión de Claude, y estar delante.")
+    si = lambda t: input(t + " (s/n) ").strip().lower() in ("s", "si", "sí")
+    if not lista and not si("¿Empezar?"): sys.exit("No se ha hecho nada.")
     cand = candado(d, f"{getpass.getuser()} en {platform.node()}", "sesión con Chrome"); listo = False
     try:
         fresca(d, "navegar.md")
@@ -397,12 +400,13 @@ def cmd_chrome():
             except OSError: pass
         p0 = (d / "Pistas.md").read_text(encoding="utf-8") if (d / "Pistas.md").exists() else ""; dl = Path.home() / "Downloads"; antes = {f.name for f in dl.iterdir()} if dl.is_dir() else set(); t0 = datetime.datetime.now().timestamp(); listo = True
         m = os.environ.get("ARBOL_MODELO") or lee(APP / "config.json", {}).get("modelo")
-        objs = objetivos(d) or [None]
+        objs = lista or [None]
         k = 0
         while k < len(objs):
             o = objs[k]; k += 1
-            if k > 1:
-                if input(f"\nObjetivo {k} de {len(objs)}: {o}\nPulsa Enter para empezarlo, o escribe n para terminar: ").strip().lower() in ("n", "no"): break
+            if o and not si(f"\nObjetivo {k} de {len(objs)}: {o}\n¿Quieres hacer a este antepasado?"):
+                if k < len(objs) and si("¿Pasar al siguiente de la lista?"): continue
+                break
             while True:
                 p0 = (d / "Pistas.md").read_text(encoding="utf-8") if (d / "Pistas.md").exists() else ""; antes = {f.name for f in dl.iterdir()} if dl.is_dir() else set(); t0 = datetime.datetime.now().timestamp()
                 b0 = len(lee(d / "busquedas.json", []))
@@ -415,6 +419,7 @@ def cmd_chrome():
                 marca_hecho(d, o, len(nuevas), any(b.get("resultado") == "algo" for b in nuevas))
                 dime(f"Objetivo {k} terminado: {len(nuevas)} búsquedas registradas" + (f", {sum(1 for b in nuevas if b.get('resultado') == 'algo')} con algo." if nuevas else "."))
                 break
+            if k < len(objs) and not si("¿Continuar con más personas?"): break
         dime("Sesión terminada.")
     finally:   # también si se cierra la ventana
         if listo:
