@@ -251,7 +251,7 @@ def cmd_docs(arg):   # transcribe varios: «todos» los que no tienen transcripc
         try: cand.unlink()
         except Exception: pass
 
-def objetivos(d, n=4):
+def objetivos(d, n=2):
     """Elige solos los objetivos de la sesión: extremos de línea directa (antepasados sin padre o sin madre en el árbol).
     Puntos: cercanía (generación más lejana del árbol menos la suya) + 1 si consta el lugar de nacimiento + 1 si consta el año + cada indicio abierto según su prioridad (1 vale 1 punto, 2 vale 0,6, 3 vale 0,3) - cada documento pendiente en fuentes.json que incluiría información suya, ponderado por su prioridad (1, 0,6, 0,3). La rotación evita repetir."""
     try: g = (d / "arbol.ged").read_text(encoding="utf-8", errors="replace")
@@ -362,7 +362,7 @@ def CMD(o, k, n):   # orden que lanza la sesión de Claude con Chrome para un ob
 def cmd_chrome():
     d = carpeta(); n = sum(1 for x in lee(d / "fuentes.json", []) if x.get("estado") != "consultada" and str(x.get("url", "")).startswith("http"))
     if not n and not objetivos(d): sys.exit("No hay nada que buscar con Chrome.")
-    dime(f"Se harán hasta 4 sesiones seguidas, una por antepasado al que le faltan los padres (elegidos por prioridad). Al terminar cada una, escribe /exit. Cada sesión es interactiva: la IA te preguntará lo que necesite y NO inicia sesión por ti. Necesitas Chrome con la extensión de Claude, y estar delante.")
+    dime(f"Se harán hasta 2 sesiones seguidas, una por antepasado al que le faltan los padres (elegidos por prioridad). Al terminar cada una, escribe /exit. Cada sesión es interactiva: la IA te preguntará lo que necesite y NO inicia sesión por ti. Necesitas Chrome con la extensión de Claude, y estar delante.")
     if input("¿Empezar? (s/n) ").strip().lower() not in ("s", "si", "sí"): sys.exit("No se ha hecho nada.")
     cand = candado(d, f"{getpass.getuser()} en {platform.node()}", "sesión con Chrome"); listo = False
     try:
