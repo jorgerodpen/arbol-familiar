@@ -111,6 +111,7 @@ function applyPariente(p){
   }else{
     x=addRelative(id,rel,{given:n.nombre||'',sur:n.apellidos||'',sex:n.sexo||'',date:n.nac||'',plac:n.lugar||''});
     if(!x)return false;
+    if(dudosas().has(id)){const ind=marcaInd(id);if(ind)S.indi[x].kids.push({tag:'_SINCONF',val:'PERSONA',kids:[{tag:'_INDICIO',val:ind,kids:[]}]})}   /* un familiar de alguien sin confirmar también nace sin confirmar */
     if(p.fuente)S.indi[x].kids.push({tag:'NOTE',val:`Añadido según ${FL(p.fuente).map(f=>f.split('/').pop()).join(', ')}${p.cita?': «'+p.cita+'»':''}`,kids:[]});
   }
   return x;

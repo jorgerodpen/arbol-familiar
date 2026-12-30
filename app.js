@@ -357,8 +357,9 @@ const parents=id=>{const f=famc(id);return f?[ptr(get(f,'HUSB')),ptr(get(f,'WIFE
 const sibs=id=>[id,...sibsAll(id)].sort(byBirth);
 const byBirth=(a,b)=>(+yr(get(S.indi[a],'BIRT.DATE'))||9999)-(+yr(get(S.indi[b],'BIRT.DATE'))||9999);
 const sibsAll=id=>{const o=new Set();for(const p of par(id))for(const c of children(p))if(c!==id)o.add(c);return[...o].sort(byBirth)};
-/* dudosas: las «sin confirmar» y todos sus antepasados (lo que cuelga de una persona no probada tampoco está probado) */
-const dudosas=()=>{const o=new Set(),q=Object.keys(S.indi).filter(tentP);q.forEach(i=>o.add(i));while(q.length)for(const p of par(q.pop()))if(!o.has(p)){o.add(p);q.push(p)}return o};
+const dudosas=()=>{const o=new Set(Object.keys(S.indi).filter(tentP));const rec=blk=>{const seen=new Set(),q=[S.root];while(q.length)for(const p of par(q.pop()))if(!seen.has(p)){seen.add(p);if(!(blk&&tentP(p)))q.push(p)}return seen};const L=rec(false),C=rec(true);for(const p of L)if(!C.has(p))o.add(p);return o};   /* una sin confirmar y los antepasados a los que solo se llega a través de ella (sus hermanos o hijos sin confirmar no vuelven dudosos a sus padres) */
+/* indicio del que cuelga una persona dudosa: el de su propia marca o el de la primera persona sin confirmar que desciende de ella */
+const marcaInd=id=>{const seen=new Set(),q=[id];while(q.length){const x=q.shift();if(seen.has(x))continue;seen.add(x);const m=scMarks(x).find(k=>k.val==='PERSONA');if(m)return m.kids?.[0]?.val;q.push(...children(x))}return ''};
 const par=id=>parents(id).filter(Boolean),parc=id=>par(id).filter(p=>!tentP(p));   /* parc: solo los padres confirmados (las estadísticas no cuentan lo «sin confirmar») */
 const fams=id=>kids(S.indi[id],'FAMS').map(k=>S.fam[ptr(k.val)]).filter(Boolean);
 const spouses=id=>fams(id).flatMap(f=>[ptr(get(f,'HUSB')),ptr(get(f,'WIFE'))]).filter(x=>x&&x!==id&&S.indi[x]);
@@ -605,8 +606,10 @@ function fanSvg(){
     /* con zoom se ven los dos apellidos: segunda versión del texto (más pequeña) que solo se muestra cuando, ya ampliada, se lee bien */
     const od=sw.length>1&&[ws,[ws.join(' ')],[w1]].map(l=>{const L=[...l,...sl].filter(Boolean);return[L,fit(Math.max(...L.map(s=>s.length)))]}).find(x=>x[1]>=4&&aw>=x[0].length*x[1]*1.25);
     const tx=(ls,fs,c)=>{const rot=am-90+(am<0?180:0);return`<text class="${c}" transform="translate(${P(rm,am)}) rotate(${rot})" text-anchor="middle" data-fs="${fs.toFixed(1)}" font-size="${fs.toFixed(1)}"${off?' opacity=".2"':''}${c==='det'?' style="display:none"':''}>${ls.map((s,i)=>`<tspan x="0" dy="${i?'1.2em':(.35-(ls.length-1)*.6).toFixed(2)+'em'}">${esc(s)}</tspan>`).join('')}</text>`};
+    /* sectores muy finos: no cabe ni el nombre corto, así que se escribe entero con letra pequeña y solo se ve al acercar (zoom) */
+    const oz=!o&&!od&&(()=>{const L=[...ws,...sw].filter(Boolean);if(!L.length)return null;const fs=Math.min(fit(Math.max(...L.map(t=>t.length))),aw/(L.length*1.25));return fs>=.9?[L,fs]:null})();
+    if(oz)txt+='<text class="bas" data-fs="0" style="display:none"></text>'+tx(oz[0],oz[1],'det');
     if(o||od)txt+=(o?tx(o[0],o[1],'bas'):'<text class="bas" data-fs="0" style="display:none"></text>')+(od?tx(od[0],od[1],'det'):'');
-    if(tentP(id)){const[tx,ty]=P(r1+9,am);bad+=`<g style="pointer-events:none"><title>Sin confirmar: viene de un indicio</title><circle cx="${tx}" cy="${ty}" r="8" fill="#c2410c"/><text x="${tx}" y="${ty+4}" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">!</text></g>`}
     const nb=sibsAll(id).length,nbt=sibsAll(id).filter(tentP).length;
     if(nb&&Math.max(aw,(r2-r1))>=18&&aw>=18){const[bx,by]=P(r2-1,am);bad+=`<g class="bad" data-act="sibs" data-id2="${id}"><title>${nb} hermano${nb>1?'s':''}${nbt?` (${nbt} sin confirmar *)`:''}: pulsa para verlos</title><circle cx="${bx}" cy="${by}" r="9"${nbt?' style="stroke:#c2410c;stroke-width:2.5"':''}/><text x="${bx}" y="${by}">+${nb}</text></g>`}
     const[f,m]=parents(id);walk(f,g+1,2*k);walk(m,g+1,2*k+1);
@@ -650,7 +653,7 @@ function vArbol(){
     S.vz={k,x,y,R,sig}}
   applyZ();
 }
-function applyZ(){const g=$('#gz');if(!g)return;g.setAttribute('transform',`translate(${S.vz.x} ${S.vz.y}) scale(${S.vz.k})`);$('#zp').textContent=Math.round(S.vz.k*100)+'%';document.querySelectorAll('.mk').forEach(m=>m.setAttribute('transform',`translate(${m.dataset.x} ${m.dataset.y}) scale(${1/S.vz.k})`));document.querySelectorAll('#gz text.bas').forEach(t=>{const d=t.nextElementSibling,dd=!!d&&d.classList.contains('det')&&d.dataset.fs*S.vz.k>=8;if(d&&d.classList.contains('det'))d.style.display=dd?'':'none';t.style.display=dd||t.dataset.fs*S.vz.k<6?'none':''})}
+function applyZ(){const g=$('#gz');if(!g)return;g.setAttribute('transform',`translate(${S.vz.x} ${S.vz.y}) scale(${S.vz.k})`);$('#zp').textContent=Math.round(S.vz.k*100)+'%';document.querySelectorAll('.mk').forEach(m=>m.setAttribute('transform',`translate(${m.dataset.x} ${m.dataset.y}) scale(${1/S.vz.k})`));document.querySelectorAll('#gz text.bas').forEach(t=>{const d=t.nextElementSibling,dd=!!d&&d.classList.contains('det')&&d.dataset.fs*S.vz.k>=(+d.dataset.fs<4?6:8);if(d&&d.classList.contains('det'))d.style.display=dd?'':'none';t.style.display=dd||t.dataset.fs*S.vz.k<6?'none':''})}
 addEventListener('resize',()=>{if(S.view==='arbol'&&S.vz){S.vz=null;vArbol()}});
 function clampZ(){const z=S.vz,st=$('#stage');if(z.R==='map'||!st)return;const W=st.clientWidth,H=st.clientHeight;/* el centro puede salirse de la pantalla tanto como el radio del dibujo, para poder acercarse a cualquier esquina; siempre queda a la vista un trozo */const r=Math.max(0,(+z.R||0)*z.k-80);z.x=Math.max(-r,Math.min(W+r,z.x));z.y=Math.max(-r,Math.min(H+r,z.y))}
 function zoomAt(f,cx,cy){const z=S.vz,k=Math.max(.15,Math.min(8,z.k*f));z.x=cx-(cx-z.x)*k/z.k;z.y=cy-(cy-z.y)*k/z.k;z.k=k;clampZ();applyZ()}
@@ -1158,6 +1161,7 @@ function applyPariente(p){
   }else{
     x=addRelative(id,rel,{given:n.nombre||'',sur:n.apellidos||'',sex:n.sexo||'',date:n.nac||'',plac:n.lugar||''});
     if(!x)return false;
+    if(dudosas().has(id)){const ind=marcaInd(id);if(ind)S.indi[x].kids.push({tag:'_SINCONF',val:'PERSONA',kids:[{tag:'_INDICIO',val:ind,kids:[]}]})}   /* un familiar de alguien sin confirmar también nace sin confirmar */
     if(p.fuente)S.indi[x].kids.push({tag:'NOTE',val:`Añadido según ${FL(p.fuente).map(f=>f.split('/').pop()).join(', ')}${p.cita?': «'+p.cita+'»':''}`,kids:[]});
   }
   return x;
@@ -1357,14 +1361,15 @@ document.addEventListener('click',async e=>{
       for(const x of ids)await linkDoc(n,x);
       delete S.stage[n];toast(`Vinculado a ${ids.map(x=>short(x)).join(', ')}`);return render();
     }
-    if(act==='iponer'){const x=S.ind[i],a=x?.anadir;if(!a||x.puesto)return;
-      if(!S.indi[a.persona])return toast('Esa persona ya no existe');
-      let pid=a.persona,mark='PERSONA';
-      if(a.relacion){if(a.existente)return toast('Este indicio no se puede añadir solo');pid=applyPariente({persona:a.persona,relacion:a.relacion,nuevo:a.nuevo||{}});if(!pid||pid===true)return}
-      else if(a.campo){applyField(a.persona,a.campo,a.valor,'');mark=a.campo}
-      else return;
-      S.indi[pid].kids.push({tag:'_SINCONF',val:mark,kids:[{tag:'_INDICIO',val:x.id,kids:[]}]});
-      x.puesto=true;x.puestoId=pid;await save();await saveInd();toast('Añadido al árbol como sin confirmar (*)');return render()}
+    if(act==='iponer'){const x=S.ind[i],A=x?.anadir;if(!A||x.puesto)return;const L=[].concat(A),ids=[];   /* anadir puede ser una lista (cadena de familiares): «@0» en persona se refiere a la persona creada por el elemento 0 */
+      for(const a0 of L){const a={...a0},rf=/^@(\d+)$/.exec(a.persona||'');if(rf)a.persona=ids[+rf[1]];
+        if(!a.persona||!S.indi[a.persona])return toast('Esa persona ya no existe');
+        let pid=a.persona,mark='PERSONA';
+        if(a.relacion){if(a.existente)return toast('Este indicio no se puede añadir solo');pid=applyPariente({persona:a.persona,relacion:a.relacion,nuevo:a.nuevo||{}});if(!pid||pid===true)return}
+        else if(a.campo){applyField(a.persona,a.campo,a.valor,'');mark=a.campo}
+        else return;
+        ids.push(pid);if(!(mark==='PERSONA'&&tentP(pid)))S.indi[pid].kids.push({tag:'_SINCONF',val:mark,kids:[{tag:'_INDICIO',val:x.id,kids:[]}]})}
+      x.puesto=true;x.puestoId=ids[0];await save();await saveInd();toast('Añadido al árbol como sin confirmar (*)');return render()}
     if(act==='scno'){const id=a.dataset.id,k=scMarks(id)[+a.dataset.i];if(!k)return;const ind=S.ind.find(z=>z.id===k.kids?.[0]?.val);
       const resetInd=()=>{if(ind)ind.puesto=false};
       if(k.val==='PERSONA'){const n=nm(id);deletePerson(id);resetInd();S.sel=null;toast('Quitado: '+n)}

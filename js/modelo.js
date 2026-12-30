@@ -13,8 +13,9 @@ const parents=id=>{const f=famc(id);return f?[ptr(get(f,'HUSB')),ptr(get(f,'WIFE
 const sibs=id=>[id,...sibsAll(id)].sort(byBirth);
 const byBirth=(a,b)=>(+yr(get(S.indi[a],'BIRT.DATE'))||9999)-(+yr(get(S.indi[b],'BIRT.DATE'))||9999);
 const sibsAll=id=>{const o=new Set();for(const p of par(id))for(const c of children(p))if(c!==id)o.add(c);return[...o].sort(byBirth)};
-/* dudosas: las «sin confirmar» y todos sus antepasados (lo que cuelga de una persona no probada tampoco está probado) */
-const dudosas=()=>{const o=new Set(),q=Object.keys(S.indi).filter(tentP);q.forEach(i=>o.add(i));while(q.length)for(const p of par(q.pop()))if(!o.has(p)){o.add(p);q.push(p)}return o};
+const dudosas=()=>{const o=new Set(Object.keys(S.indi).filter(tentP));const rec=blk=>{const seen=new Set(),q=[S.root];while(q.length)for(const p of par(q.pop()))if(!seen.has(p)){seen.add(p);if(!(blk&&tentP(p)))q.push(p)}return seen};const L=rec(false),C=rec(true);for(const p of L)if(!C.has(p))o.add(p);return o};   /* una sin confirmar y los antepasados a los que solo se llega a través de ella (sus hermanos o hijos sin confirmar no vuelven dudosos a sus padres) */
+/* indicio del que cuelga una persona dudosa: el de su propia marca o el de la primera persona sin confirmar que desciende de ella */
+const marcaInd=id=>{const seen=new Set(),q=[id];while(q.length){const x=q.shift();if(seen.has(x))continue;seen.add(x);const m=scMarks(x).find(k=>k.val==='PERSONA');if(m)return m.kids?.[0]?.val;q.push(...children(x))}return ''};
 const par=id=>parents(id).filter(Boolean),parc=id=>par(id).filter(p=>!tentP(p));   /* parc: solo los padres confirmados (las estadísticas no cuentan lo «sin confirmar») */
 const fams=id=>kids(S.indi[id],'FAMS').map(k=>S.fam[ptr(k.val)]).filter(Boolean);
 const spouses=id=>fams(id).flatMap(f=>[ptr(get(f,'HUSB')),ptr(get(f,'WIFE'))]).filter(x=>x&&x!==id&&S.indi[x]);

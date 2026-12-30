@@ -130,14 +130,15 @@ document.addEventListener('click',async e=>{
       for(const x of ids)await linkDoc(n,x);
       delete S.stage[n];toast(`Vinculado a ${ids.map(x=>short(x)).join(', ')}`);return render();
     }
-    if(act==='iponer'){const x=S.ind[i],a=x?.anadir;if(!a||x.puesto)return;
-      if(!S.indi[a.persona])return toast('Esa persona ya no existe');
-      let pid=a.persona,mark='PERSONA';
-      if(a.relacion){if(a.existente)return toast('Este indicio no se puede añadir solo');pid=applyPariente({persona:a.persona,relacion:a.relacion,nuevo:a.nuevo||{}});if(!pid||pid===true)return}
-      else if(a.campo){applyField(a.persona,a.campo,a.valor,'');mark=a.campo}
-      else return;
-      S.indi[pid].kids.push({tag:'_SINCONF',val:mark,kids:[{tag:'_INDICIO',val:x.id,kids:[]}]});
-      x.puesto=true;x.puestoId=pid;await save();await saveInd();toast('Añadido al árbol como sin confirmar (*)');return render()}
+    if(act==='iponer'){const x=S.ind[i],A=x?.anadir;if(!A||x.puesto)return;const L=[].concat(A),ids=[];   /* anadir puede ser una lista (cadena de familiares): «@0» en persona se refiere a la persona creada por el elemento 0 */
+      for(const a0 of L){const a={...a0},rf=/^@(\d+)$/.exec(a.persona||'');if(rf)a.persona=ids[+rf[1]];
+        if(!a.persona||!S.indi[a.persona])return toast('Esa persona ya no existe');
+        let pid=a.persona,mark='PERSONA';
+        if(a.relacion){if(a.existente)return toast('Este indicio no se puede añadir solo');pid=applyPariente({persona:a.persona,relacion:a.relacion,nuevo:a.nuevo||{}});if(!pid||pid===true)return}
+        else if(a.campo){applyField(a.persona,a.campo,a.valor,'');mark=a.campo}
+        else return;
+        ids.push(pid);if(!(mark==='PERSONA'&&tentP(pid)))S.indi[pid].kids.push({tag:'_SINCONF',val:mark,kids:[{tag:'_INDICIO',val:x.id,kids:[]}]})}
+      x.puesto=true;x.puestoId=ids[0];await save();await saveInd();toast('Añadido al árbol como sin confirmar (*)');return render()}
     if(act==='scno'){const id=a.dataset.id,k=scMarks(id)[+a.dataset.i];if(!k)return;const ind=S.ind.find(z=>z.id===k.kids?.[0]?.val);
       const resetInd=()=>{if(ind)ind.puesto=false};
       if(k.val==='PERSONA'){const n=nm(id);deletePerson(id);resetInd();S.sel=null;toast('Quitado: '+n)}
