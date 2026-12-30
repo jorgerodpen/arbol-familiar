@@ -89,7 +89,14 @@ def candado(d, quien, cosa):
     return f
 
 # ---------- preparación (lote, páginas ampliadas, lectura 2) ----------
-def lote(d, maximo):
+def md(d, n):
+    try: return (d / "Documentos" / (n + ".md")).read_text(encoding="utf-8")
+    except Exception: return ""
+def lectura_hecha(t):
+    i = t.find("Diferencias entre lecturas")
+    return i >= 0 and "pendiente" not in t[i:i + 400].lower()
+def lotes(d, maximo):
+    """(por transcribir, por analizar): lo que aún no tiene .md (o lo dejó una IA externa sin comprobar) y lo transcrito con sus dos lecturas que aún no se ha analizado."""
     docs = [NFC(n) for n in os.listdir(d / "Documentos") if not n.endswith(".md") and not n.startswith(".")]
     hechos = {NFC(x) for x in lee(d / "procesados.json", [])}
     desc = lee(d / "descargas.json", [])
@@ -101,7 +108,10 @@ def lote(d, maximo):
         try: m = os.path.getmtime(d / "Documentos" / n)
         except Exception: m = 0
         return (0 if fam else 1, m)
-    return sorted((n for n in docs if n not in hechos and n not in espera), key=prio)[:maximo], hechos
+    def falta(n):
+        t = md(d, n); return not t or ("IA externa" in t[-800:] and "comprobada" not in t[-800:])
+    ok = sorted((n for n in docs if n not in espera), key=prio)
+    return [n for n in ok if n not in hechos and falta(n)][:maximo], [n for n in ok if n not in hechos and not falta(n) and lectura_hecha(md(d, n))][:maximo], hechos | {n for n in docs if md(d, n)}
 def ampliar(d, lt, hechos, solo=False):
     import fitz
     sal = APP / "ampliadas"; sal.mkdir(exist_ok=True); vivos = set(); ix = []
@@ -138,7 +148,7 @@ def lectura2(d):
         except Exception: continue
         i = t.find("Diferencias entre lecturas")
         if i < 0 or "pendiente" in t[i:i + 400].lower(): out.append(NFC(n))
-    return out[:4]
+    return out
 
 def fresca(d, nombre):
     try:
@@ -154,23 +164,33 @@ def cmd_pasada(solo=None):
     d = carpeta(); quien = f"{getpass.getuser()} en {platform.node()}"
     cand = candado(d, quien, "documento " + solo if solo else "análisis")
     try:
-        fresca(d, "procesar.md")
-        if not (d / "procesar.md").exists(): sys.exit("Falta procesar.md")
+        fresca(d, "procesar.md"); fresca(d, "transcribir.md")
+        if not (d / "procesar.md").exists() or not (d / "transcribir.md").exists(): sys.exit("Faltan procesar.md o transcribir.md")
         sub("recortar.py", d)
         sub("comprobar.py", d)   # los avisos de ahora, para que la IA los vea al empezar (no los de la pasada anterior)
+        MAX = int(os.environ.get("LOTE_MAX") or 8)
         if solo:
-            lt = [NFC(solo)]; hechos = {NFC(x) for x in lee(d / "procesados.json", [])}
             if not (d / "Documentos" / solo).is_file(): sys.exit("No existe ese documento en la carpeta.")
-        else: lt, hechos = lote(d, int(os.environ.get("LOTE_MAX") or 8))
-        sal = ampliar(d, set(lt), hechos, bool(solo))
-        dime("Lote:", len(lt), "documentos")
-        extra = (f" LOTE de esta pasada para el caso A (máximo {len(lt)}): {'; '.join(lt)}. Los demás documentos nuevos quedan para otra pasada y NO los toques." if lt else " Caso A: esta pasada no hay documentos nuevos que transcribir.")
+            lt = [NFC(solo)]; ana = lt; hechos = {NFC(x) for x in lee(d / "procesados.json", [])} | {NFC(solo)}
+        else: lt, ana, hechos = lotes(d, MAX)
+        l2 = [] if solo else [n for n in lectura2(d) if n not in lt][:4]
+        sal = ampliar(d, set(lt) | set(l2), hechos, bool(solo))
+        dime("Por transcribir:", len(lt), "documentos")
+        base = "Sigue al pie de la letra las instrucciones del fichero transcribir.md de esta carpeta. " + f"Las páginas ampliadas están en {sal} (INDICE.txt dice qué carpeta es la de cada documento). " + "Nadie te va a contestar: no preguntes nada. Termina con una frase de resumen. "
+        segunda = lambda n: llama(base + f"SEGUNDA LECTURA CIEGA del documento: {n}. Lee primero la imagen desde cero; el `.md` ya existe pero no lo abras hasta haber leído.", d, [sal])
+        for k, n in enumerate(lt, 1):    # un documento por llamada, y su segunda lectura en otra llamada aparte
+            dime(f"Transcribiendo {k} de {len(lt)}: {n}")
+            if llama(base + f"PRIMERA LECTURA del documento: {n}", d, [sal]) == 0 and md(d, n): segunda(n)
+            else: dime("No pude transcribir", n, "(se reintentará la próxima vez)")
+        for n in l2:
+            dime("Segunda lectura pendiente:", n); segunda(n)
+        if not solo: ana = [n for n in lotes(d, MAX)[1]]
+        dime("Por analizar:", len(ana), "documentos")
+        extra = (f" LOTE de esta pasada para el caso A (máximo {len(ana)}): {'; '.join(ana)}. Los demás documentos transcritos quedan para otra pasada y NO los toques." if ana else " Caso A: esta pasada no hay documentos transcritos nuevos que analizar.")
         extra += " " + os.environ.get("ARBOL_EXTRA", "")   # encargo puntual del administrador (solo si se lanza con esta variable)
-        if solo: extra += " En esta llamada SOLO haces el caso A con ese documento (transcripción, personas, propuestas e historias de ese documento) y nada más."
-        ok = llama(f"Sigue al pie de la letra las instrucciones del fichero procesar.md de esta carpeta.{extra} {SIN_PREGUNTAR} No hagas segundas lecturas en esta llamada y NO escribas la sección «Diferencias entre lecturas» (ni siquiera como pendiente): se hacen aparte. Termina con una frase de resumen.", d, [sal]) == 0
+        if solo: extra += " En esta llamada SOLO haces el caso A con ese documento (análisis de su transcripción: personas, propuestas e historias), aunque ya conste en procesados.json, y nada más."
+        ok = llama(f"Sigue al pie de la letra las instrucciones del fichero procesar.md de esta carpeta.{extra} {SIN_PREGUNTAR} Las transcripciones ya están hechas: no abras imágenes ni PDF. Termina con una frase de resumen.", d) == 0
         if ok and not solo: shutil.copyfile(d / "arbol.ged", d / "arbol-visto.ged")
-        l2 = lectura2(d) if not solo else []
-        if l2: llama("Del fichero procesar.md de esta carpeta aplica SOLO la regla «Segunda lectura ciega» (y «Páginas ampliadas»): abre cada imagen otra vez, léela desde cero, compara con la transcripción y añade a cada .md la sección «## Diferencias entre lecturas». Documentos: " + "; ".join(l2) + ". No hagas nada más y nadie te va a contestar. Termina con una frase de resumen.", d, [sal])
         sub("comprobar.py", d)
         dime("Análisis terminado." if ok else "La IA terminó con error: mira el aviso de arriba.")
     finally:
