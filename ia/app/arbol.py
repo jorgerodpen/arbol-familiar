@@ -198,7 +198,7 @@ def de_la_familia(d):   # lo que la familia ha escrito y aún no se ha leído: l
     dd, cv = lee(d / "docdatos.json", {}), lee(d / "contexto-visto.json", {})
     c = [n for n in lee(d / "procesados.json", []) if (lambda a, b: any(str(a.get(f) or "") != str(b.get(f) or "") for f in ("fecha", "lugar", "comentario")))(dd.get(n) or {}, cv.get(n) or {})]
     if c: L.append(f"caso C (el contexto ha cambiado en {len(c)} documento(s))")
-    ids = set(re.findall(r"^0 @([^@]+)@ INDI", (d / "arbol.ged").read_text(encoding="utf-8"), re.M)) if (d / "arbol.ged").exists() else set()
+    ids = {m[1] for m in re.finditer(r"^0 @([^@]+)@ INDI\n((?:[1-9].*\n?)*)", (d / "arbol.ged").read_text(encoding="utf-8"), re.M) if "\n1 _SINCONF PERSONA" not in "\n" + m[2]} if (d / "arbol.ged").exists() else set()   # las sin confirmar no son del árbol todavía
     nuevas = ids - set(lee(d / "personas-vistas.json", []))
     if nuevas: L.append(f"caso B ({len(nuevas)} persona(s) nueva(s) en el árbol sin cruzar con los documentos ya procesados)")
     if (d / "arbol-visto.ged").exists() and (d / "arbol.ged").read_text(encoding="utf-8") != (d / "arbol-visto.ged").read_text(encoding="utf-8"): L.append("caso N (el árbol ha cambiado desde la pasada anterior)")
