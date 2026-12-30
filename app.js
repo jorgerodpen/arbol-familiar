@@ -507,10 +507,12 @@ async function openDrive(){
   busy('Esperando a Google…');
   try{await login();await openDrive2()}finally{busy(false)}
 }
+const TMP={};const mk=k=>TMP[k]=Math.round(performance.now());   /* tiempos de carga: se ven añadiendo ?diag a la dirección */
 async function openDrive2(){
+  mk('inicio');
   busy('Conectando con tu Drive…');
   /* carpeta familiar fijada: todos suben al mismo sitio; si aún no te la han compartido, se busca por nombre */
-  try{const f=await(await g(`${API}/${FOLDER_ID}?fields=id,trashed`)).json();if(f.id&&!f.trashed){busy('Cargando vuestro árbol…');await perfil();return loadFolder(new DDir(f.id,FOLDER))}}catch{}
+  try{const f=await(await g(`${API}/${FOLDER_ID}?fields=id,trashed`)).json();if(f.id&&!f.trashed){mk('carpeta');busy('Cargando vuestro árbol…');perfil();return loadFolder(new DDir(f.id,FOLDER))}}catch{}
   const l=(await(await g(`${API}?${ALL}&fields=files(id,ownedByMe)&q=${encodeURIComponent(`name='${FOLDER}' and mimeType='application/vnd.google-apps.folder' and trashed=false`)}`)).json()).files;
   let id=(l.find(f=>!f.ownedByMe)||l[0])?.id;
   if(!id){ /* no se crea una carpeta vacía: esta cuenta no tiene acceso a la familiar */
@@ -518,20 +520,20 @@ async function openDrive2(){
     $('#stage').innerHTML=`<div class="big"><div class="pill logo">Nuestro árbol</div><h1>Esta cuenta no tiene acceso</h1><p class="sub" style="max-width:460px">Has entrado con <b>${esc(u.emailAddress||'otra cuenta')}</b>, pero esa cuenta no tiene la carpeta «${FOLDER}» compartida. Entra con la cuenta de Google que se usó para compartirla, o pide que te la compartan.</p><button class="b" data-act="cambiar">Entrar con otra cuenta</button></div>`;
     return;
   }
-  busy('Cargando vuestro árbol…');await perfil();
+  busy('Cargando vuestro árbol…');perfil();
   return loadFolder(new DDir(id,FOLDER));
 }
 
-async function scan(){
+const yaTiene=p=>p.campo==='PARIENTE'&&!p.existente&&/^(padre|madre)$/.test(p.relacion)&&S.indi[p.persona]&&famc(p.persona)&&ptr(get(famc(p.persona),p.relacion==='madre'?'WIFE':'HUSB'));
+async function scan(pre){
   S.D=[];S.hist={};
-  const[D,H]=await Promise.all([dirOf(['Documentos']),dirOf(['Historias']),list(S.dir)]);   /* list(S.dir) deja los ficheros de la raíz en caché: sin una búsqueda por cada JSON */
+  const[D,H]=await Promise.all([dirOf(['Documentos']),dirOf(['Historias']),pre||list(S.dir)]);   /* list(S.dir) deja los ficheros de la raíz en caché: sin una búsqueda por cada JSON */
   const[V,names,hn,prop,dd]=await Promise.all([readJson('vinculos.json',{}),list(D),list(H),readJson('propuestas.json',[]),readJson('docdatos.json',{})]);for(const k in dd)if(dd[k]&&dd[k].fecha)dd[k].fecha=gf(dd[k].fecha);S.dd=dd;
   const has=new Set(names);
   S.D=names.filter(n=>!n.endsWith('.md')).map(n=>{const mm=D._m?.get(n)||{};return{name:n,ids:V[n]||[],title:'',tr:has.has(n+'.md'),who:mm.who||'',fecha:mm.fecha||''}});
   titulos(D);   /* los títulos están dentro de cada transcripción: se leen después, sin hacer esperar a la página */
   trCaducados();
   await Promise.all(hn.map(async f=>{try{S.hist[f.replace(/\.json$/,'')]=JSON.parse(await(await readFile(H,f)).text()).map(h=>({...h,fecha:gf(h.fecha)}))}catch{}}));
-  const yaTiene=p=>p.campo==='PARIENTE'&&!p.existente&&/^(padre|madre)$/.test(p.relacion)&&S.indi[p.persona]&&famc(p.persona)&&ptr(get(famc(p.persona),p.relacion==='madre'?'WIFE':'HUSB'));
   S.propSeen=new Set(prop.map(pk));S.prop=prop.filter(p=>!yaTiene(p));[S.rech,S.rv,S.chk,S.ind,S.fte,S.busq,S.dupd,S.acep]=await Promise.all([readJson('rechazadas.json',[]),readJson('revisado.json',{nodup:[],ok:[]}),readJson('comprobacion.json',[]),readJson('indicios.json',[]),readJson('fuentes.json',[]),readJson('busquedas.json',[]),readJson('duplicados.json',[]),readJson('aceptadas.json',[])]);S.scanT=Date.now();
 }
 async function titulos(D){const L=S.D.filter(d=>d.tr),dir=S.dir;let i=0;
@@ -540,13 +542,17 @@ async function titulos(D){const L=S.D.filter(d=>d.tr),dir=S.dir;let i=0;
 async function loadFolder(h){
   S.dir=h;S.demo=false;S.sample=false;
   S.diag='';S.vacia=false;let f=null;
-  try{f=await(await h.getFileHandle('arbol.ged')).getFile()}catch(e){if(e.name!=='NotFoundError')S.diag='Error de Drive: '+e.message;else if(h instanceof DDir)try{S.vacia=!(await h.kids()).length}catch{}}
+  S.recs=[];S.indi={};S.fam={};
+  const L=list(h),sc=scan(L);L.catch(()=>{});   /* el resto de la carpeta se lee a la vez que el árbol; list(h) deja los nombres en caché */
+  sc.catch(()=>{});
+  try{await L;mk('lista');f=await(await h.getFileHandle('arbol.ged')).getFile()}catch(e){if(e.name!=='NotFoundError')S.diag='Error de Drive: '+e.message;else if(h instanceof DDir)try{S.vacia=!(await h.kids()).length}catch{}}
   if(f){
     const buf=await f.arrayBuffer();
     if(!await exists(h,'copia-original.ged'))await writeFile(h,'copia-original.ged',buf);
-    setTree(parseGed(decode(buf)));
-  }else S.recs=[],S.indi={},S.fam={};
-  await scan();start();
+    mk('ged');setTree(parseGed(decode(buf)));
+  }
+  await sc;mk('resto');S.prop=S.prop.filter(p=>!yaTiene(p));start();mk('pintado');
+  if(/diag/.test(location.search))toast(Object.entries(TMP).map(([k,v])=>k+' '+(v/1000).toFixed(1)+'s').join(' · '));
 }
 function setTree(recs){
   S.recs=recs;index();dedupePtrs();
