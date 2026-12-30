@@ -43,12 +43,13 @@ def carpeta():
     cmd_config(); return carpeta()   # primera vez: se busca y enlaza sola
 def actualiza():  # baja la versión nueva de sus propios ficheros y se relanza si cambió
     if os.environ.get("ARBOL_SIN_ACTUALIZAR"): return
-    aqui = Path(__file__).resolve().parent; cambio = False
+    aqui = Path(__file__).resolve().parent; cambio = False; nuevos = []
     for n in ("arbol.py", "comprobar.py", "recortar.py", "unir.py"):
         try:
             with urllib.request.urlopen(RAW + "app/" + n, timeout=20) as r: t = r.read()
-            if len(t) > 1000 and t != (aqui / n).read_bytes(): (aqui / n).write_bytes(t); cambio = cambio or n == "arbol.py"
+            if len(t) > 1000 and t != (aqui / n).read_bytes(): (aqui / n).write_bytes(t); nuevos.append(n); cambio = cambio or n == "arbol.py"
         except Exception: pass
+    if nuevos: dime("Actualizado a la versión nueva:", ", ".join(nuevos))
     if cambio: os.environ["ARBOL_SIN_ACTUALIZAR"] = "1"; os.execv(sys.executable, [sys.executable, *sys.argv])
 def cmd_config():
     for p in candidatas():
