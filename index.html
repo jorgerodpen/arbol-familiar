@@ -1324,7 +1324,7 @@ async function openDoc0(i,hl={}){
     <div style="display:flex;gap:6px;margin:6px 0 6px;flex-wrap:wrap"><input type="date" id="vdf" value="${toIso((S.dd[d.name]||{}).fecha)}" style="margin:0;width:150px"><input type="text" id="vdl" placeholder="Lugar (ej. Illa Pancha, Ribadeo)" value="${esc((S.dd[d.name]||{}).lugar||'')}" style="margin:0;flex:1;min-width:140px"></div>
     <button class="b" data-act="vdsave" style="margin:0 0 14px">Guardar comentario, fecha y lugar</button>
     <h2>${esc(title)}</h2>${nd?`<div class="dudn">${ic('warning-outline')} ${nd} ${nd===1?'lectura dudosa o ilegible':'lecturas dudosas o ilegibles'} (resaltadas)</div>`:''}`+
-    (body.trim()?secciones(body).map(x=>x.h?`<h3 class="sec">${esc(x.h)}</h3>`:`<p>${mark(x.p)}</p>`).join(''):'<p>La IA aún no ha leído este documento. Lo hará en el próximo procesado mensual.</p><button class="b o" data-act="tdoc">Transcribirlo ahora en este ordenador</button>');
+    (body.trim()?secciones(body).map(x=>x.h?`<h3 class="sec">${esc(x.h)}</h3>`:`<p>${mark(x.p)}</p>`).join(''):'<p>La IA aún no ha leído este documento.</p><button class="b o" data-act="tdoc">Transcribirlo ahora en este ordenador</button>');
   $('#viewer').classList.add('on');
 }
 /* zoom del visor: rueda / pellizco / doble clic / botones; con zoom se arrastra para moverse */

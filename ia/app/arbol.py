@@ -140,16 +140,6 @@ def ampliar(d, lt, hechos, solo=False):
         if s.is_dir() and s.name not in vivos: shutil.rmtree(s, ignore_errors=True)
     (sal / "INDICE.txt").write_text("\n".join(ix), encoding="utf-8")
     return sal
-def lectura2(d):
-    out = []
-    for n in sorted(os.listdir(d / "Documentos")):
-        if n.endswith(".md") or n.startswith("."): continue
-        try: t = (d / "Documentos" / (n + ".md")).read_text(encoding="utf-8")
-        except Exception: continue
-        i = t.find("Diferencias entre lecturas")
-        if i < 0 or "pendiente" in t[i:i + 400].lower(): out.append(NFC(n))
-    return out
-
 def fresca(d, nombre):
     try:
         with urllib.request.urlopen(RAW + nombre, timeout=20) as r: t = r.read().decode("utf-8")
@@ -160,39 +150,39 @@ def sub(script, d):
     if f.exists(): subprocess.run([sys.executable, "-I", str(f)], cwd=d, env={**os.environ, "ARBOL_APP": str(APP)})
 
 SIN_PREGUNTAR = "Nadie te va a contestar durante el análisis: no pidas confirmación ni preguntes si continúas; ejecuta cada caso completo, con sus búsquedas en línea, y apunta cada búsqueda en busquedas.json."
-def cmd_pasada(solo=None):
-    d = carpeta(); quien = f"{getpass.getuser()} en {platform.node()}"
-    cand = candado(d, quien, "documento " + solo if solo else "análisis")
+def cmd_pasada():   # análisis: solo lee las transcripciones ya hechas y el árbol (transcribir es aparte: cmd_doc)
+    d = carpeta(); cand = candado(d, f"{getpass.getuser()} en {platform.node()}", "análisis")
     try:
-        fresca(d, "procesar.md"); fresca(d, "transcribir.md")
-        if not (d / "procesar.md").exists() or not (d / "transcribir.md").exists(): sys.exit("Faltan procesar.md o transcribir.md")
+        fresca(d, "procesar.md")
+        if not (d / "procesar.md").exists(): sys.exit("Falta procesar.md")
         sub("recortar.py", d)
         sub("comprobar.py", d)   # los avisos de ahora, para que la IA los vea al empezar (no los de la pasada anterior)
-        MAX = int(os.environ.get("LOTE_MAX") or 8)
-        if solo:
-            if not (d / "Documentos" / solo).is_file(): sys.exit("No existe ese documento en la carpeta.")
-            lt = [NFC(solo)]; ana = lt; hechos = {NFC(x) for x in lee(d / "procesados.json", [])} | {NFC(solo)}
-        else: lt, ana, hechos = lotes(d, MAX)
-        l2 = [] if solo else [n for n in lectura2(d) if n not in lt][:4]
-        sal = ampliar(d, set(lt) | set(l2), hechos, bool(solo))
-        dime("Por transcribir:", len(lt), "documentos")
-        base = "Sigue al pie de la letra las instrucciones del fichero transcribir.md de esta carpeta. " + f"Las páginas ampliadas están en {sal} (INDICE.txt dice qué carpeta es la de cada documento). " + "Nadie te va a contestar: no preguntes nada. Termina con una frase de resumen. "
-        segunda = lambda n: llama(base + f"SEGUNDA LECTURA CIEGA del documento: {n}. Lee primero la imagen desde cero; el `.md` ya existe pero no lo abras hasta haber leído.", d, [sal])
-        for k, n in enumerate(lt, 1):    # un documento por llamada, y su segunda lectura en otra llamada aparte
-            dime(f"Transcribiendo {k} de {len(lt)}: {n}")
-            if llama(base + f"PRIMERA LECTURA del documento: {n}", d, [sal]) == 0 and md(d, n): segunda(n)
-            else: dime("No pude transcribir", n, "(se reintentará la próxima vez)")
-        for n in l2:
-            dime("Segunda lectura pendiente:", n); segunda(n)
-        if not solo: ana = [n for n in lotes(d, MAX)[1]]
-        dime("Por analizar:", len(ana), "documentos")
+        ana = lotes(d, int(os.environ.get("LOTE_MAX") or 8))[1]
+        dime("Por analizar:", len(ana), "documentos transcritos")
         extra = (f" LOTE de esta pasada para el caso A (máximo {len(ana)}): {'; '.join(ana)}. Los demás documentos transcritos quedan para otra pasada y NO los toques." if ana else " Caso A: esta pasada no hay documentos transcritos nuevos que analizar.")
         extra += " " + os.environ.get("ARBOL_EXTRA", "")   # encargo puntual del administrador (solo si se lanza con esta variable)
-        if solo: extra += " En esta llamada SOLO haces el caso A con ese documento (análisis de su transcripción: personas, propuestas e historias), aunque ya conste en procesados.json, y nada más."
         ok = llama(f"Sigue al pie de la letra las instrucciones del fichero procesar.md de esta carpeta.{extra} {SIN_PREGUNTAR} Las transcripciones ya están hechas: no abras imágenes ni PDF. Termina con una frase de resumen.", d) == 0
-        if ok and not solo: shutil.copyfile(d / "arbol.ged", d / "arbol-visto.ged")
+        if ok: shutil.copyfile(d / "arbol.ged", d / "arbol-visto.ged")
         sub("comprobar.py", d)
         dime("Análisis terminado." if ok else "La IA terminó con error: mira el aviso de arriba.")
+    finally:
+        try: cand.unlink()
+        except Exception: pass
+def cmd_doc(n):   # transcribe UN documento: primera lectura y, en otra llamada aparte, segunda lectura ciega
+    d = carpeta(); n = NFC(n)
+    if not (d / "Documentos" / n).is_file(): sys.exit("No existe ese documento en la carpeta.")
+    cand = candado(d, f"{getpass.getuser()} en {platform.node()}", "documento " + n)
+    try:
+        fresca(d, "transcribir.md")
+        if not (d / "transcribir.md").exists(): sys.exit("Falta transcribir.md")
+        sal = ampliar(d, {n}, {n}, True)
+        base = "Sigue al pie de la letra las instrucciones del fichero transcribir.md de esta carpeta. " + f"Las páginas ampliadas están en {sal} (INDICE.txt dice qué carpeta es la de cada documento). " + "Nadie te va a contestar: no preguntes nada. Termina con una frase de resumen. "
+        dime("Transcribiendo:", n)
+        if llama(base + f"PRIMERA LECTURA del documento: {n}", d, [sal]) == 0 and md(d, n):
+            dime("Segunda lectura:", n)
+            llama(base + f"SEGUNDA LECTURA CIEGA del documento: {n}. Lee primero la imagen desde cero; el `.md` ya existe pero no lo abras hasta haber leído.", d, [sal])
+            dime("Transcrito. Ya se puede analizar con «Lanzar la IA de análisis».")
+        else: dime("No pude transcribirlo: vuelve a intentarlo.")
     finally:
         try: cand.unlink()
         except Exception: pass
@@ -359,10 +349,10 @@ def cmd_url(u):
     if x in ("analizar", "pasada"): return cmd_pasada()
     if x == "chrome": return cmd_chrome()
     m = re.fullmatch(r"doc/([^/\\]{1,200})", x)
-    if m and not m[1].startswith("."): return cmd_pasada(NFC(m[1]))
+    if m and not m[1].startswith("."): return cmd_doc(m[1])
     sys.exit("Orden no permitida.")
 
 if __name__ == "__main__":
     a = sys.argv[1:] or ["ayuda"]
     if a[0] != "ayuda": actualiza()
-    {"config": cmd_config, "chrome": cmd_chrome, "analizar": cmd_pasada, "pasada": cmd_pasada}.get(a[0], lambda: cmd_url(a[1]) if a[0] == "url" and len(a) > 1 else cmd_pasada(a[1]) if a[0] == "doc" and len(a) > 1 else dime(__doc__))()
+    {"config": cmd_config, "chrome": cmd_chrome, "analizar": cmd_pasada, "pasada": cmd_pasada}.get(a[0], lambda: cmd_url(a[1]) if a[0] == "url" and len(a) > 1 else cmd_doc(a[1]) if a[0] == "doc" and len(a) > 1 else dime(__doc__))()
