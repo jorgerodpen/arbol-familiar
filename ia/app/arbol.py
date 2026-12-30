@@ -198,6 +198,12 @@ def de_la_familia(d):   # lo que la familia ha escrito y aún no se ha leído: l
     dd, cv = lee(d / "docdatos.json", {}), lee(d / "contexto-visto.json", {})
     c = [n for n in lee(d / "procesados.json", []) if (lambda a, b: any(str(a.get(f) or "") != str(b.get(f) or "") for f in ("fecha", "lugar", "comentario")))(dd.get(n) or {}, cv.get(n) or {})]
     if c: L.append(f"caso C (el contexto ha cambiado en {len(c)} documento(s))")
+    ids = set(re.findall(r"^0 @([^@]+)@ INDI", (d / "arbol.ged").read_text(encoding="utf-8"), re.M)) if (d / "arbol.ged").exists() else set()
+    nuevas = ids - set(lee(d / "personas-vistas.json", []))
+    if nuevas: L.append(f"caso B ({len(nuevas)} persona(s) nueva(s) en el árbol sin cruzar con los documentos ya procesados)")
+    if (d / "arbol-visto.ged").exists() and (d / "arbol.ged").read_text(encoding="utf-8") != (d / "arbol-visto.ged").read_text(encoding="utf-8"): L.append("caso N (el árbol ha cambiado desde la pasada anterior)")
+    f = [n for n in lee(d / "procesados.json", []) if n not in set(lee(d / "fechas-revisadas.json", []))]
+    if f: L.append(f"caso F ({len(f)} documento(s) procesado(s) sin repaso de fechas aproximadas)")
     return L
 def cmd_pasada():   # análisis: solo lee las transcripciones ya hechas y el árbol (transcribir es aparte: cmd_doc)
     d = carpeta(); cand = candado(d, f"{getpass.getuser()} en {platform.node()}", "análisis")
@@ -216,8 +222,8 @@ def cmd_pasada():   # análisis: solo lee las transcripciones ya hechas y el ár
         mx = int(os.environ.get("LOTE_MAX") or 8); viejos = releer(d, mx - len(ana))
         if viejos: extra += f" CASO O OBLIGATORIO en esta pasada (no es opcional ni se puede dar por no aplicable): relee estas {len(viejos)} transcripciones ya procesadas, que son las que más tiempo llevan sin releerse: {'; '.join(viejos)}. Aplica el caso O a cada una y apúntalas todas en `releidos.json` con la fecha de hoy, aunque no saques nada."
         fam = de_la_familia(d)
-        if fam: extra += " CASOS DE LA FAMILIA OBLIGATORIOS (la familia ha escrito algo y espera respuesta; atiéndelos ANTES que el caso O y no los des por no aplicables): " + "; ".join(fam) + "."
-        extra += " CASO M OBLIGATORIO en cada pasada (mantenimiento de indicios y fuentes: no es opcional ni se puede dar por no aplicable; si no hay nada que cambiar, dilo en el resumen). El caso O es ADEMÁS de los demás casos, no en su lugar: haz también todos los que apliquen (C, E, H, I, J, K, L, N…)."
+        if fam: extra += " CASOS OBLIGATORIOS CON TRABAJO PENDIENTE (lo que la familia ha escrito y espera respuesta, y lo que ha cambiado en el árbol o en los documentos; atiéndelos ANTES que el caso O y no los des por no aplicables): " + "; ".join(fam) + "."
+        extra += " CASO M OBLIGATORIO en cada pasada (mantenimiento de indicios y fuentes: no es opcional ni se puede dar por no aplicable; si no hay nada que cambiar, dilo en el resumen). El caso O es ADEMÁS de los demás casos, no en su lugar: haz también todos los que apliquen (C, E, H, I, J, K, L, B, F, N…)."
         extra += " " + os.environ.get("ARBOL_EXTRA", "")   # encargo puntual del administrador (solo si se lanza con esta variable)
         ok = llama(f"Sigue al pie de la letra las instrucciones del fichero procesar.md de esta carpeta.{extra} {SIN_PREGUNTAR} Las transcripciones ya están hechas: no abras imágenes ni PDF. Termina con una frase de resumen.", d) == 0
         if ok: shutil.copyfile(d / "arbol.ged", d / "arbol-visto.ged")
