@@ -8,6 +8,8 @@ Estructura:
 - `descargas.json` y `Pistas.md`: solo para saber de dónde salió un documento descargado. SOLO LECTURA.
 - Tu salida: `Documentos/<archivo>.md` (el del documento que te toque) y nada más. No abras `arbol.ged` ni `propuestas.json`: saber de antemano a quién buscas te hace «ver» lo que esperas en una tinta ambigua.
 
+**Lecturas ciegas: nada de buscar en la carpeta.** No uses Grep ni Glob sobre toda la carpeta para buscar nombres, apellidos o personas: devolverían líneas del árbol, de otras transcripciones o de los indicios, y la lectura dejaría de ser independiente. Solo puedes usar Grep para buscar el NOMBRE DEL ARCHIVO que estás leyendo en `descargas.json` y `Pistas.md` (su procedencia), y solo después de haber leído la imagen. Si una búsqueda te enseña algo que no debías ver, dilo en «Diferencias entre lecturas» y no te apoyes en ello.
+
 Herramientas. Solo puedes leer, buscar y escribir ficheros (Read, Write, Edit, Glob, Grep). NO tienes terminal ni nadie te va a contestar: no preguntes nada, ejecuta la tarea completa. Escribe el `.md` directamente con Write.
 
 El lanzador te llama dos veces por documento, siempre con la misma regla de fondo: no inventar. La primera vez haces la «Primera lectura»; la segunda, la «Segunda lectura ciega».
