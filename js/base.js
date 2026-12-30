@@ -24,4 +24,7 @@ function findPeople(q,max=12){
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const DUD=/\[(?:[^\]\[]*\?[^\]\[]*|ilegible|…|\.\.\.)\]/gi;
 const dud=h=>h.replace(DUD,m=>`<span class="dud" title="Lectura dudosa: conviene comprobarla en el documento">${m}</span>`);
+/* lectura dudosa de la IA ([1852?/1857?]) o ya corregida por el usuario (⟦1857 ✎ usuario · la IA dudó: 1852?/1857?⟧); ambas se pueden pulsar para escribir la propia lectura */
+const LEC=/\[(?:[^\]\[]*\?[^\]\[]*|ilegible|…|\.\.\.)\]|⟦[^⟧]*⟧/gi,USR=/^⟦([\s\S]*) ✎ usuario · la IA dudó: ([\s\S]*)⟧$/;
+const lecH=(h,c)=>h.replace(LEC,m=>{const n=c.n++,u=m.match(USR);return u?`<span class="usr" data-act="vlect" data-n="${n}" title="Lectura escrita por el usuario. La IA dudó: ${u[2]}. Pulsa para cambiarla">${u[1]}</span>`:`<span class="dud" data-act="vlect" data-n="${n}" title="Lectura dudosa de la IA: pulsa para escribir la tuya">${m}</span>`});
 const nDud=t=>(String(t).match(DUD)||[]).length;

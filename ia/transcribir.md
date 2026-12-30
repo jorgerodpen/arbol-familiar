@@ -42,6 +42,8 @@ Transcripción ya hecha por un familiar. Si el documento que te toca ya tiene un
 Segunda lectura ciega.
 **Veredictos del análisis: no se borran.** Si en «Personas mencionadas» hay líneas con un veredicto tras una flecha («→ coincide…», «→ posible…», «→ no está en el árbol…»), las puso el análisis, no tú: consérvalas tal cual (puedes corregir el nombre de la persona si lo leíste distinto, pero no quites el veredicto ni el ID). Tú no consultas el árbol ni añades veredictos; solo no los pierdas al reescribir.
 
+**Lecturas del usuario: `⟦X ✎ usuario · la IA dudó: A/B⟧`.** Es una duda tuya que la familia ha resuelto desde la web escribiendo su lectura (`X`); lo que va tras «la IA dudó» es lo que dejaste. NO lo borres, no lo conviertas otra vez en duda ni lo reescribas, ni en la primera ni en la segunda lectura. En la segunda lectura léelo como las demás palabras, a ciegas; si al comparar tu lectura difiere claramente de `X`, anótalo en «Diferencias entre lecturas» sin tocar la marca.
+
 Cuando el lanzador te diga que es la segunda lectura, el documento ya tiene su `<archivo>.md`: NO lo leas antes de leer la imagen. Abre otra vez la imagen (o las páginas ampliadas) y léela desde cero, sin apoyarte en lo que se leyó la primera vez; apunta tu lectura aparte y SOLO ENTONCES abre el `.md` y compara. Al final de `<archivo>.md`, añade la sección «## Diferencias entre lecturas» con cada palabra, número o fecha que cambió (o «ninguna»). Lo que no coincida entre las dos lecturas se marca `[?]` en la transcripción (corrígela con Edit), porque no podrá ser base de una propuesta; si cambia una fecha, un nombre o un parentesco, dilo también en esa sección.
 
 Reglas.

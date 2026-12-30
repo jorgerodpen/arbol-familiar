@@ -19,7 +19,7 @@ async function openDoc0(i,hl={}){
     <button class="ar" style="left:10px" data-act="vprev">‹</button><button class="ar" style="right:10px" data-act="vnext">›</button>
     <div class="cap">${esc(title)}<small>${esc(d.name)}${quien(d)?' · '+esc(quien(d)):''}</small></div>`;
   if(f?.type==='application/pdf'&&$('#vm .pdfp'))pdfPages(f,$('#vm .pdfp'),hl.pagina,hl.cita);
-  const mark=t=>{let h=esc(t);if(hl.cita){const c=esc(hl.cita);h=h.includes(c)?h.replace(c,`<mark>${c}</mark>`):h}return dud(h)},nd=nDud(body);
+  const mark=t=>{let h=esc(t);if(hl.cita){const c=esc(hl.cita);h=h.includes(c)?h.replace(c,`<mark>${c}</mark>`):h}return lecH(h,LC)},nd=nDud(body),LC={n:0};
   $('#vs').innerHTML=`<button class="vt" data-act="vclose">${ic('close-outline')}</button>
     ${hl.cita||R?`<div class="quote"><small>Parte que justifica la propuesta${hl.pagina?' · página '+hl.pagina:''}</small><br>${hl.cita?'«'+dud(esc(hl.cita))+'»':'(señalada en el documento)'}${hl.cita&&nDud(hl.cita)?`<br><span class="dudn" style="margin-top:6px">${ic('warning-outline')} lectura dudosa en esta frase</span>`:''}</div>`:''}
     <small>Personas en este documento</small>

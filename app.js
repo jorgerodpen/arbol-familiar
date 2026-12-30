@@ -24,6 +24,9 @@ function findPeople(q,max=12){
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const DUD=/\[(?:[^\]\[]*\?[^\]\[]*|ilegible|…|\.\.\.)\]/gi;
 const dud=h=>h.replace(DUD,m=>`<span class="dud" title="Lectura dudosa: conviene comprobarla en el documento">${m}</span>`);
+/* lectura dudosa de la IA ([1852?/1857?]) o ya corregida por el usuario (⟦1857 ✎ usuario · la IA dudó: 1852?/1857?⟧); ambas se pueden pulsar para escribir la propia lectura */
+const LEC=/\[(?:[^\]\[]*\?[^\]\[]*|ilegible|…|\.\.\.)\]|⟦[^⟧]*⟧/gi,USR=/^⟦([\s\S]*) ✎ usuario · la IA dudó: ([\s\S]*)⟧$/;
+const lecH=(h,c)=>h.replace(LEC,m=>{const n=c.n++,u=m.match(USR);return u?`<span class="usr" data-act="vlect" data-n="${n}" title="Lectura escrita por el usuario. La IA dudó: ${u[2]}. Pulsa para cambiarla">${u[1]}</span>`:`<span class="dud" data-act="vlect" data-n="${n}" title="Lectura dudosa de la IA: pulsa para escribir la tuya">${m}</span>`});
 const nDud=t=>(String(t).match(DUD)||[]).length;
 function ayuda(){
   $('#menu').style.display='none';
@@ -1048,7 +1051,7 @@ async function render(){
   await VIEWS[S.view]();renderPanel();pintaDudosas();
 }
 /* lo sin confirmar (y lo que cuelga de ello) se ve en rojo también en las listas: chips de personas y resultados del buscador */
-function pintaDudosas(){const D=dudosas();document.querySelectorAll('.chip[data-id],.chip[data-pid],[data-pick]').forEach(e=>e.classList.toggle('dud',D.has(e.dataset.id||e.dataset.pid||e.dataset.pick)))}
+function pintaDudosas(){const D=dudosas();document.querySelectorAll('.chip[data-id],.chip[data-pid],[data-pick]').forEach(e=>e.classList.toggle('scd',D.has(e.dataset.id||e.dataset.pid||e.dataset.pick)))}
 
 /* ---------- panel de persona ---------- */
 const docsOf=id=>S.D.filter(d=>d.ids.includes(id));
@@ -1196,7 +1199,7 @@ async function openDoc0(i,hl={}){
     <button class="ar" style="left:10px" data-act="vprev">‹</button><button class="ar" style="right:10px" data-act="vnext">›</button>
     <div class="cap">${esc(title)}<small>${esc(d.name)}${quien(d)?' · '+esc(quien(d)):''}</small></div>`;
   if(f?.type==='application/pdf'&&$('#vm .pdfp'))pdfPages(f,$('#vm .pdfp'),hl.pagina,hl.cita);
-  const mark=t=>{let h=esc(t);if(hl.cita){const c=esc(hl.cita);h=h.includes(c)?h.replace(c,`<mark>${c}</mark>`):h}return dud(h)},nd=nDud(body);
+  const mark=t=>{let h=esc(t);if(hl.cita){const c=esc(hl.cita);h=h.includes(c)?h.replace(c,`<mark>${c}</mark>`):h}return lecH(h,LC)},nd=nDud(body),LC={n:0};
   $('#vs').innerHTML=`<button class="vt" data-act="vclose">${ic('close-outline')}</button>
     ${hl.cita||R?`<div class="quote"><small>Parte que justifica la propuesta${hl.pagina?' · página '+hl.pagina:''}</small><br>${hl.cita?'«'+dud(esc(hl.cita))+'»':'(señalada en el documento)'}${hl.cita&&nDud(hl.cita)?`<br><span class="dudn" style="margin-top:6px">${ic('warning-outline')} lectura dudosa en esta frase</span>`:''}</div>`:''}
     <small>Personas en este documento</small>
@@ -1351,6 +1354,13 @@ document.addEventListener('click',async e=>{
     if(act==='vprev')return openDoc((S.vi+S.D.length-1)%S.D.length);
     if(act==='vnext')return openDoc((S.vi+1)%S.D.length);
     if(act==='tperson'){S.sel=a.dataset.id;S.place=null;S.tab='hist';S.view='arbol';return render()}
+    if(act==='vlect'){const d=S.D[S.vi],n=+a.dataset.n;
+      const rd=async()=>d.demo?d.demo.md:await(await readFile(await dirOf(['Documentos']),d.name+'.md')).text();
+      const t=await rd(),m=t.match(/^# .+\n?/),i0=m?m[0].length:0,L=[...t.slice(i0).matchAll(LEC)],x=L[n];if(!x)return toast('No encuentro esa palabra en la transcripción');
+      const u=x[0].match(USR),ia=u?u[2]:x[0].slice(1,-1),v=prompt('Escribe cómo lees tú esta parte del documento.\nLa IA dudó: '+ia+'\n(Déjalo vacío para volver a la duda de la IA.)',u?u[1]:'');if(v===null)return;
+      const c=v.replace(/[\[\]⟦⟧\n]/g,' ').trim(),r=c?`⟦${c} ✎ usuario · la IA dudó: ${ia}⟧`:`[${ia}]`,o=i0+x.index,nt=t.slice(0,o)+r+t.slice(o+x[0].length);
+      if(d.demo)d.demo.md=nt;else{busy('Guardando…');try{await writeFile(await dirOf(['Documentos']),d.name+'.md',nt)}finally{busy(false)}}
+      return openDoc(S.vi)}
     if(act==='vdsave'){const d=S.D[S.vi],f=fromIso($('#vdf').value),l=$('#vdl').value.trim(),c=$('#vdc').value.trim();
       if(f||l||c)S.dd[d.name]={fecha:f,lugar:l,comentario:c};else delete S.dd[d.name];
       if(!S.demo&&S.dir){busy('Guardando…');try{await writeFile(S.dir,'docdatos.json',JSON.stringify(S.dd,null,1))}finally{busy(false)}}

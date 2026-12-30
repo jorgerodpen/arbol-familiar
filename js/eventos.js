@@ -118,6 +118,13 @@ document.addEventListener('click',async e=>{
     if(act==='vprev')return openDoc((S.vi+S.D.length-1)%S.D.length);
     if(act==='vnext')return openDoc((S.vi+1)%S.D.length);
     if(act==='tperson'){S.sel=a.dataset.id;S.place=null;S.tab='hist';S.view='arbol';return render()}
+    if(act==='vlect'){const d=S.D[S.vi],n=+a.dataset.n;
+      const rd=async()=>d.demo?d.demo.md:await(await readFile(await dirOf(['Documentos']),d.name+'.md')).text();
+      const t=await rd(),m=t.match(/^# .+\n?/),i0=m?m[0].length:0,L=[...t.slice(i0).matchAll(LEC)],x=L[n];if(!x)return toast('No encuentro esa palabra en la transcripción');
+      const u=x[0].match(USR),ia=u?u[2]:x[0].slice(1,-1),v=prompt('Escribe cómo lees tú esta parte del documento.\nLa IA dudó: '+ia+'\n(Déjalo vacío para volver a la duda de la IA.)',u?u[1]:'');if(v===null)return;
+      const c=v.replace(/[\[\]⟦⟧\n]/g,' ').trim(),r=c?`⟦${c} ✎ usuario · la IA dudó: ${ia}⟧`:`[${ia}]`,o=i0+x.index,nt=t.slice(0,o)+r+t.slice(o+x[0].length);
+      if(d.demo)d.demo.md=nt;else{busy('Guardando…');try{await writeFile(await dirOf(['Documentos']),d.name+'.md',nt)}finally{busy(false)}}
+      return openDoc(S.vi)}
     if(act==='vdsave'){const d=S.D[S.vi],f=fromIso($('#vdf').value),l=$('#vdl').value.trim(),c=$('#vdc').value.trim();
       if(f||l||c)S.dd[d.name]={fecha:f,lugar:l,comentario:c};else delete S.dd[d.name];
       if(!S.demo&&S.dir){busy('Guardando…');try{await writeFile(S.dir,'docdatos.json',JSON.stringify(S.dd,null,1))}finally{busy(false)}}

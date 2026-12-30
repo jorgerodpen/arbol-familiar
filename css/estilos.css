@@ -136,4 +136,5 @@ label{font-size:14px;color:var(--mute);display:block}
 @media(max-width:600px){#panel{width:calc(100vw - 32px)}}
 @media(max-width:700px){body:has(#panel.on) #ctl{display:none!important}}
 
-.dud{color:#c2410c!important;background:#fff4ec!important;box-shadow:inset 0 0 0 1px #c2410c}
+.scd{color:#c2410c!important;background:#fff4ec!important;box-shadow:inset 0 0 0 1px #c2410c}
+.usr{background:#dff0e0;color:#1f3d22;border-radius:3px;padding:0 3px;border-bottom:2px solid #4a8f50;cursor:pointer}[data-act=vlect]{cursor:pointer}
