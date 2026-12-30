@@ -150,6 +150,10 @@ def sub(script, d):
     if f.exists(): subprocess.run([sys.executable, "-I", str(f)], cwd=d, env={**os.environ, "ARBOL_APP": str(APP)})
 
 SIN_PREGUNTAR = "Nadie te va a contestar durante el análisis: no pidas confirmación ni preguntes si continúas; ejecuta cada caso completo, con sus búsquedas en línea, y apunta cada búsqueda en busquedas.json."
+def lectura2(d):   # transcripciones que aún no tienen su segunda lectura ciega hecha
+    return [NFC(n) for n in sorted(os.listdir(d / "Documentos")) if not n.endswith(".md") and not n.startswith(".") and md(d, NFC(n)) and not lectura_hecha(md(d, NFC(n)))]
+def base_t(sal): return "Sigue al pie de la letra las instrucciones del fichero transcribir.md de esta carpeta. " + f"Las páginas ampliadas están en {sal} (INDICE.txt dice qué carpeta es la de cada documento). " + "Nadie te va a contestar: no preguntes nada. Termina con una frase de resumen. "
+def segunda(d, n, sal): return llama(base_t(sal) + f"SEGUNDA LECTURA CIEGA del documento: {n}. Lee primero la imagen desde cero; el `.md` ya existe pero no lo abras hasta haber leído.", d, [sal])
 def cmd_pasada():   # análisis: solo lee las transcripciones ya hechas y el árbol (transcribir es aparte: cmd_doc)
     d = carpeta(); cand = candado(d, f"{getpass.getuser()} en {platform.node()}", "análisis")
     try:
@@ -157,6 +161,10 @@ def cmd_pasada():   # análisis: solo lee las transcripciones ya hechas y el ár
         if not (d / "procesar.md").exists(): sys.exit("Falta procesar.md")
         sub("recortar.py", d)
         sub("comprobar.py", d)   # los avisos de ahora, para que la IA los vea al empezar (no los de la pasada anterior)
+        l2 = lectura2(d)[:2]   # las transcripciones antiguas sin segunda lectura se completan de dos en dos, cada vez que se lanza el análisis
+        if l2:
+            sal = ampliar(d, set(l2), set(l2), True)
+            for n in l2: dime("Segunda lectura pendiente:", n); segunda(d, n, sal)
         ana = lotes(d, int(os.environ.get("LOTE_MAX") or 8))[1]
         dime("Por analizar:", len(ana), "documentos transcritos")
         extra = (f" LOTE de esta pasada para el caso A (máximo {len(ana)}): {'; '.join(ana)}. Los demás documentos transcritos quedan para otra pasada y NO los toques." if ana else " Caso A: esta pasada no hay documentos transcritos nuevos que analizar.")
@@ -176,11 +184,9 @@ def cmd_doc(n):   # transcribe UN documento: primera lectura y, en otra llamada 
         fresca(d, "transcribir.md")
         if not (d / "transcribir.md").exists(): sys.exit("Falta transcribir.md")
         sal = ampliar(d, {n}, {n}, True)
-        base = "Sigue al pie de la letra las instrucciones del fichero transcribir.md de esta carpeta. " + f"Las páginas ampliadas están en {sal} (INDICE.txt dice qué carpeta es la de cada documento). " + "Nadie te va a contestar: no preguntes nada. Termina con una frase de resumen. "
         dime("Transcribiendo:", n)
-        if llama(base + f"PRIMERA LECTURA del documento: {n}", d, [sal]) == 0 and md(d, n):
-            dime("Segunda lectura:", n)
-            llama(base + f"SEGUNDA LECTURA CIEGA del documento: {n}. Lee primero la imagen desde cero; el `.md` ya existe pero no lo abras hasta haber leído.", d, [sal])
+        if llama(base_t(sal) + f"PRIMERA LECTURA del documento: {n}", d, [sal]) == 0 and md(d, n):
+            dime("Segunda lectura:", n); segunda(d, n, sal)
             dime("Transcrito. Ya se puede analizar con «Lanzar la IA de análisis».")
         else: dime("No pude transcribirlo: vuelve a intentarlo.")
     finally:
