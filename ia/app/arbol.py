@@ -217,7 +217,7 @@ def cmd_pasada():   # análisis: solo lee las transcripciones ya hechas y el ár
         if viejos: extra += f" CASO O OBLIGATORIO en esta pasada (no es opcional ni se puede dar por no aplicable): relee estas {len(viejos)} transcripciones ya procesadas, que son las que más tiempo llevan sin releerse: {'; '.join(viejos)}. Aplica el caso O a cada una y apúntalas todas en `releidos.json` con la fecha de hoy, aunque no saques nada."
         fam = de_la_familia(d)
         if fam: extra += " CASOS DE LA FAMILIA OBLIGATORIOS (la familia ha escrito algo y espera respuesta; atiéndelos ANTES que el caso O y no los des por no aplicables): " + "; ".join(fam) + "."
-        extra += " El caso O es ADEMÁS de los demás casos, no en su lugar: haz también todos los que apliquen (C, E, H, I, J, K, L, M, N…)."
+        extra += " CASO M OBLIGATORIO en cada pasada (mantenimiento de indicios y fuentes: no es opcional ni se puede dar por no aplicable; si no hay nada que cambiar, dilo en el resumen). El caso O es ADEMÁS de los demás casos, no en su lugar: haz también todos los que apliquen (C, E, H, I, J, K, L, N…)."
         extra += " " + os.environ.get("ARBOL_EXTRA", "")   # encargo puntual del administrador (solo si se lanza con esta variable)
         ok = llama(f"Sigue al pie de la letra las instrucciones del fichero procesar.md de esta carpeta.{extra} {SIN_PREGUNTAR} Las transcripciones ya están hechas: no abras imágenes ni PDF. Termina con una frase de resumen.", d) == 0
         if ok: shutil.copyfile(d / "arbol.ged", d / "arbol-visto.ged")
