@@ -91,9 +91,12 @@ async function linkDoc(name,id,on=true){
 /* al aceptar una propuesta con documento, lo que estaba «sin confirmar» y ella respalda pasa a confirmado */
 async function scConfirma(p){let hit=false;
   const quita=(id,f)=>{const n=S.indi[id];if(!n)return;for(const k of scMarks(id).filter(f)){n.kids=n.kids.filter(q=>q!==k);const ind=(S.ind||[]).find(z=>z.id===k.kids?.[0]?.val);if(ind){ind.puesto=false;ind.estado='confirmado'}hit=true}};
-  if(p.campo==='VINCULAR'||p.campo==='ARCHIVAR')for(const id of String(p.valor||'').split(',').map(x=>x.trim()))quita(id,k=>k.val==='PERSONA');
-  else if(p.campo==='DOCUMENTO'){}
-  else if(p.persona){quita(p.persona,k=>k.val===p.campo||(k.val==='PERSONA'&&p.fuente))}
+  /* una marca «persona añadida desde un indicio» solo se confirma con una propuesta que una a esa persona con aquella de la que el indicio la colgó (o un documento que nombre a las dos); sus propios datos, padres o documentos no la prueban */
+  const ids=[...new Set([p.persona,p.existente,...String(p.valor||'').split(',')].map(x=>String(x||'').trim()).filter(Boolean))];
+  const liga=(id,k)=>{const ind=(S.ind||[]).find(z=>z.id===k.kids?.[0]?.val),a=ind?.anadir?.persona;if(!a||p.campo==='DOCUMENTO')return false;
+    if(p.campo==='PARIENTE')return(p.persona===a&&p.existente===id)||(p.persona===id&&p.existente===a);
+    return(p.campo==='VINCULAR'||p.campo==='ARCHIVAR')&&ids.includes(id)&&ids.includes(a)};
+  if(p.campo!=='DOCUMENTO')for(const id of ids)quita(id,k=>(id===p.persona&&k.val===p.campo)||(k.val==='PERSONA'&&liga(id,k)));
   if(hit)await saveInd();return hit}
 const scHtml=id=>{const L=scMarks(id);if(!L.length)return'';const E={...ETQ,PERSONA:'Esta persona'};
   return `<div class="why" style="margin:8px 14px;border-left:4px solid #c2410c;background:#fff4ec"><b style="color:#c2410c">* Sin confirmar</b><br>${L.map((k,i)=>`<div style="margin-top:6px">${esc(k.val==='PERSONA'?'Esta persona se ha añadido a partir de un indicio':E[k.val]+': '+fd(get(S.indi[id],k.val))+' viene de un indicio')}; falta un documento oficial. Se confirma al aceptar una propuesta que lo respalde.<br><button class="b o" data-act="scno" data-id="${id}" data-i="${i}">Quitar del árbol</button></div>`).join('')}</div>`};

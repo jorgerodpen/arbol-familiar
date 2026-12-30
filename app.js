@@ -5,7 +5,7 @@ const ic=n=>`<svg class="ic" viewBox="0 0 512 512" aria-hidden="true">${IC[n]}</
 document.querySelectorAll('[data-ic]').forEach(e=>e.innerHTML=ic(e.dataset.ic));
 /* al desplegar un apartado (p. ej. «Editar ficha»), súbelo a la vista: si no, el contenido se abre fuera de pantalla y parece que no pasa nada */
 document.addEventListener('toggle',e=>{const d=e.target;if(d.tagName==='DETAILS'&&d.open&&d.closest('.pb'))setTimeout(()=>d.scrollIntoView({block:'start',behavior:'smooth'}),30)},true);
-const S={era:true,recs:[],indi:{},fam:{},root:null,sel:null,view:'arbol',tab:'hist',gens:10,dir:null,D:[],prop:[],hist:{},demo:false,sample:false,dq:'',dperson:'',vz:null,place:null,path:[],pi:0,stage:{},add:null,dpick:new Set()};
+const S={era:true,pruebas:true,recs:[],indi:{},fam:{},root:null,sel:null,view:'arbol',tab:'hist',gens:10,dir:null,D:[],prop:[],hist:{},demo:false,sample:false,dq:'',dperson:'',vz:null,place:null,path:[],pi:0,stage:{},add:null,dpick:new Set()};
 const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 /* grafía simplificada para comparar nombres: sin tildes ni h, y=i, v=b, z=c, letras dobles */
 const fold=s=>norm(s).replace(/h/g,'').replace(/y/g,'i').replace(/v/g,'b').replace(/z/g,'c').replace(/(.)\1+/g,'$1');
@@ -1136,9 +1136,12 @@ async function linkDoc(name,id,on=true){
 /* al aceptar una propuesta con documento, lo que estaba «sin confirmar» y ella respalda pasa a confirmado */
 async function scConfirma(p){let hit=false;
   const quita=(id,f)=>{const n=S.indi[id];if(!n)return;for(const k of scMarks(id).filter(f)){n.kids=n.kids.filter(q=>q!==k);const ind=(S.ind||[]).find(z=>z.id===k.kids?.[0]?.val);if(ind){ind.puesto=false;ind.estado='confirmado'}hit=true}};
-  if(p.campo==='VINCULAR'||p.campo==='ARCHIVAR')for(const id of String(p.valor||'').split(',').map(x=>x.trim()))quita(id,k=>k.val==='PERSONA');
-  else if(p.campo==='DOCUMENTO'){}
-  else if(p.persona){quita(p.persona,k=>k.val===p.campo||(k.val==='PERSONA'&&p.fuente))}
+  /* una marca «persona añadida desde un indicio» solo se confirma con una propuesta que una a esa persona con aquella de la que el indicio la colgó (o un documento que nombre a las dos); sus propios datos, padres o documentos no la prueban */
+  const ids=[...new Set([p.persona,p.existente,...String(p.valor||'').split(',')].map(x=>String(x||'').trim()).filter(Boolean))];
+  const liga=(id,k)=>{const ind=(S.ind||[]).find(z=>z.id===k.kids?.[0]?.val),a=ind?.anadir?.persona;if(!a||p.campo==='DOCUMENTO')return false;
+    if(p.campo==='PARIENTE')return(p.persona===a&&p.existente===id)||(p.persona===id&&p.existente===a);
+    return(p.campo==='VINCULAR'||p.campo==='ARCHIVAR')&&ids.includes(id)&&ids.includes(a)};
+  if(p.campo!=='DOCUMENTO')for(const id of ids)quita(id,k=>(id===p.persona&&k.val===p.campo)||(k.val==='PERSONA'&&liga(id,k)));
   if(hit)await saveInd();return hit}
 const scHtml=id=>{const L=scMarks(id);if(!L.length)return'';const E={...ETQ,PERSONA:'Esta persona'};
   return `<div class="why" style="margin:8px 14px;border-left:4px solid #c2410c;background:#fff4ec"><b style="color:#c2410c">* Sin confirmar</b><br>${L.map((k,i)=>`<div style="margin-top:6px">${esc(k.val==='PERSONA'?'Esta persona se ha añadido a partir de un indicio':E[k.val]+': '+fd(get(S.indi[id],k.val))+' viene de un indicio')}; falta un documento oficial. Se confirma al aceptar una propuesta que lo respalde.<br><button class="b o" data-act="scno" data-id="${id}" data-i="${i}">Quitar del árbol</button></div>`).join('')}</div>`};
