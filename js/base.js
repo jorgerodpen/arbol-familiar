@@ -5,7 +5,7 @@ const ic=n=>`<svg class="ic" viewBox="0 0 512 512" aria-hidden="true">${IC[n]}</
 document.querySelectorAll('[data-ic]').forEach(e=>e.innerHTML=ic(e.dataset.ic));
 /* al desplegar un apartado (p. ej. «Editar ficha»), súbelo a la vista: si no, el contenido se abre fuera de pantalla y parece que no pasa nada */
 document.addEventListener('toggle',e=>{const d=e.target;if(d.tagName==='DETAILS'&&d.open&&d.closest('.pb'))setTimeout(()=>d.scrollIntoView({block:'start',behavior:'smooth'}),30)},true);
-const S={era:true,recs:[],indi:{},fam:{},root:null,sel:null,view:'arbol',tab:'hist',gens:10,dir:null,D:[],prop:[],hist:{},demo:false,sample:false,dq:'',dperson:'',vz:null,place:null,path:[],pi:0,stage:{},add:null};
+const S={era:true,recs:[],indi:{},fam:{},root:null,sel:null,view:'arbol',tab:'hist',gens:10,dir:null,D:[],prop:[],hist:{},demo:false,sample:false,dq:'',dperson:'',vz:null,place:null,path:[],pi:0,stage:{},add:null,dpick:new Set()};
 const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 /* grafía simplificada para comparar nombres: sin tildes ni h, y=i, v=b, z=c, letras dobles */
 const fold=s=>norm(s).replace(/h/g,'').replace(/y/g,'i').replace(/v/g,'b').replace(/z/g,'c').replace(/(.)\1+/g,'$1');

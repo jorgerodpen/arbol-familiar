@@ -18,6 +18,11 @@ const quien=d=>d.who?`Subido por ${d.who}${d.fecha&&!isNaN(new Date(d.fecha))?' 
 const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 function titFecha(s){const ys=[...(s||'').matchAll(/\b(1[4-9]\d\d|20\d\d)\b/g)];if(!ys.length)return 0;const y=ys[ys.length-1],pre=s.slice(0,y.index).toLowerCase(),m=pre.match(/(?:(\d{1,2})\s+de\s+)?(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)\s+de\s*$/);
   return +y[1]*10000+(m?(MESES.indexOf(m[2])+1)*100+(+m[1]||0):0)}
+function pendientes(){return S.D.filter(d=>!(d.tr||d.title)&&enRama(pids(d))&&/\.(pdf|jpe?g|png|tiff?)$/i.test(d.name))}
+function fnv(n){let h=2166136261;for(let i=0;i<n.length;i++){h^=n.charCodeAt(i);h=Math.imul(h,16777619)>>>0}return h.toString(16).padStart(8,'0')}   /* igual que clave() del lanzador */
+function dBar(){const P=pendientes().length,k=S.dpick.size;
+  return S.dsel?`<span class="sub">${k} elegido${k===1?'':'s'} (toca los documentos sin transcribir)</span><button class="b" data-act="tmulti" data-m="sel" ${k?'':'disabled'}>Transcribir los elegidos</button><button class="b o" data-act="dpickall">Elegir todos los pendientes (${P})</button><button class="b o" data-act="dsel">Cancelar</button>`
+    :P?`<button class="b o" data-act="tmulti" data-m="todos">Transcribir todos los pendientes (${P})</button><button class="b o" data-act="dsel">Elegir cuáles…</button>`:''}
 function dGrid(){
   const f=S.dfilter||'todos',q=norm(S.dq||'');
   const items=S.D.map((d,i)=>({d,i})).filter(({d})=>
@@ -30,7 +35,7 @@ function dGrid(){
   const pg=items.slice(S.dpage*PS,S.dpage*PS+PS),pager=np>1?`<div class="pager"><button class="b o" data-act="dpage" data-p="${S.dpage-1}" ${S.dpage?'':'disabled'}>‹ Anterior</button><span class="sub">Página ${S.dpage+1} de ${np} · ${items.length} documentos</span><button class="b o" data-act="dpage" data-p="${S.dpage+1}" ${S.dpage<np-1?'':'disabled'}>Siguiente ›</button></div>`:'';
   if(!items.length)return `<p class="sub">${!S.dir&&!S.sample?'Entra primero con Google para guardar documentos.':'No hay documentos con estos filtros.'}</p>`;
   if(f==='sinv')return pg.map(({d,i})=>`<div class="sheet" style="overflow:hidden"><div class="th" data-th="${esc(d.name)}" style="width:84px;height:100px;float:right;margin-left:10px"></div><b>${esc(d.title||d.name)}</b><small class="sub" style="display:block">${esc(d.name)}</small>${quien(d)?`<small class="sub" style="display:block">${esc(quien(d))}</small>`:''}<div style="margin-top:6px">${(S.stage[d.name]||[]).map(x=>`<span class="chip">${esc(nm(x))} <span data-act="unstage" data-i="${i}" data-p="${x}" title="Quitar">${ic('close-outline')}</span></span>`).join('')}</div><div style="display:flex;gap:8px;margin-top:8px;max-width:560px;flex-wrap:wrap"><input type="text" class="pp-input" placeholder="${(S.stage[d.name]||[]).length?'Añadir otra persona…':'¿A quién menciona? Puedes elegir varias'}" id="asg${i}" style="margin:0;flex:1;min-width:180px"><button class="b" data-act="archivar" data-i="${i}">Vincular${(S.stage[d.name]||[]).length?' ('+S.stage[d.name].length+')':''}</button><button class="b o" data-act="vopen" data-i="${i}">Abrir</button></div></div>`).join('')+pager;
-  return `<div class="gal">${pg.map(({d,i})=>`<div class="tile" data-act="vopen" data-i="${i}"><div class="th" data-th="${esc(d.name)}" style="height:200px;padding:6px">${esc(d.name)}</div><div style="margin-top:6px;line-height:1.25">${esc(d.title||d.name)}</div><small>${dlabel(d)}</small>${quien(d)?`<small class="sub" style="display:block">${esc(quien(d))}</small>`:''}${d.title?'':`<small class="sub" style="display:block">${ic('hourglass-outline')} La IA aún no lo ha leído</small>`}</div>`).join('')}</div>`+pager;
+  return `<div class="gal">${pg.map(({d,i})=>`<div class="tile${S.dsel&&S.dpick.has(d.name)?' pick':''}" data-act="vopen" data-i="${i}">${S.dsel&&!d.tr&&!d.title?`<span class="ck">${S.dpick.has(d.name)?'✓':''}</span>`:''}<div class="th" data-th="${esc(d.name)}" style="height:200px;padding:6px">${esc(d.name)}</div><div style="margin-top:6px;line-height:1.25">${esc(d.title||d.name)}</div><small>${dlabel(d)}</small>${quien(d)?`<small class="sub" style="display:block">${esc(quien(d))}</small>`:''}${d.title?'':`<small class="sub" style="display:block">${ic('hourglass-outline')} La IA aún no lo ha leído</small>`}</div>`).join('')}</div>`+pager;
 }
 function vDocs(){
   const f=['sinv','vinc','sinp'].includes(S.dfilter)?S.dfilter:'todos',DR=S.D.filter(d=>enRama(pids(d))),nsv=DR.filter(d=>!pids(d).length).length,nv=DR.length-nsv,nsp=DR.filter(d=>!(d.tr||d.title)).length;
@@ -40,6 +45,7 @@ function vDocs(){
       <select id="dord" class="so"><option value="nombre"${(S.dord||'nombre')==='nombre'?' selected':''}>Orden: nombre</option><option value="nuevos"${S.dord==='nuevos'?' selected':''}>Orden: últimos subidos</option><option value="fecha"${S.dord==='fecha'?' selected':''}>Orden: fecha del documento (antiguos primero)</option></select>
       <span style="flex:1"></span><label class="b" style="color:#fff">+ Añadir documentos<input type="file" multiple hidden data-up=""></label></div>
     ${S.D.length?'':'<div class="drop">Arrastra aquí los documentos, o pulsa «Añadir documentos». Un documento puede mencionar a <b>varias personas</b>: lo vinculas a todas al abrirlo.</div>'}
+    <div id="dbar" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px">${dBar()}</div>
     <div id="dgrid">${dGrid()}</div></div>`;
   thumbs();
 }

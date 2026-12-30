@@ -8,9 +8,9 @@ Uso:  uv run arbol.py config            busca y enlaza la carpeta de Drive (una 
       uv run arbol.py analizar          hace el análisis completo con la IA (sin Chrome)
       uv run arbol.py chrome            sesión interactiva con Chrome para buscar documentos oficiales
       uv run arbol.py doc NOMBRE        transcribe y analiza solo ese documento
-      uv run arbol.py url arbolfamiliar://analizar   lo que llama la web (acepta solo «analizar» y «doc/NOMBRE»)
+      uv run arbol.py url arbolfamiliar://analizar   lo que llama la web (acepta «analizar», «chrome», «doc/NOMBRE» y «docs/…»)
 """
-import os, sys, json, re, subprocess, shutil, hashlib, unicodedata, datetime, getpass, platform, glob, urllib.request, urllib.parse
+import struct, os, sys, json, re, subprocess, shutil, hashlib, unicodedata, datetime, getpass, platform, glob, urllib.request, urllib.parse
 from pathlib import Path
 APP = Path(os.environ.get("ARBOL_APP") or Path.home() / ".arbol-familiar"); APP.mkdir(parents=True, exist_ok=True)
 RAW = "https://raw.githubusercontent.com/jorgerodpen/arbol-familiar/main/ia/"
@@ -200,19 +200,46 @@ def cmd_pasada():   # análisis: solo lee las transcripciones ya hechas y el ár
     finally:
         try: cand.unlink()
         except Exception: pass
-def cmd_doc(n):   # transcribe UN documento: primera lectura y, en otra llamada aparte, segunda lectura ciega
+def transcribe(d, n):   # UN documento: primera lectura y, en otra llamada aparte, segunda lectura ciega
+    sal = ampliar(d, {n}, {n}, True)
+    dime("Transcribiendo:", n)
+    if llama(base_t(sal) + f"PRIMERA LECTURA del documento: {n}", d, [sal]) == 0 and md(d, n):
+        dime("Segunda lectura:", n); segunda(d, n, sal); return True
+    return False
+def cmd_doc(n):
     d = carpeta(); n = NFC(n)
     if not (d / "Documentos" / n).is_file(): sys.exit("No existe ese documento en la carpeta.")
     cand = candado(d, f"{getpass.getuser()} en {platform.node()}", "documento " + n)
     try:
         fresca(d, "transcribir.md")
         if not (d / "transcribir.md").exists(): sys.exit("Falta transcribir.md")
-        sal = ampliar(d, {n}, {n}, True)
-        dime("Transcribiendo:", n)
-        if llama(base_t(sal) + f"PRIMERA LECTURA del documento: {n}", d, [sal]) == 0 and md(d, n):
-            dime("Segunda lectura:", n); segunda(d, n, sal)
-            dime("Transcrito. Ya se puede analizar con «Lanzar la IA de análisis».")
-        else: dime("No pude transcribirlo: vuelve a intentarlo.")
+        dime("Transcrito. Ya se puede analizar con «Lanzar la IA de análisis»." if transcribe(d, n) else "No pude transcribirlo: vuelve a intentarlo.")
+    finally:
+        try: cand.unlink()
+        except Exception: pass
+def clave(n):   # identificador corto del nombre (FNV-1a de 32 bits sobre UTF-16): igual que en la web, para no mandar nombres largos en la dirección
+    h = 2166136261
+    for u in struct.unpack("<%dH" % (len(n.encode("utf-16-le")) // 2), n.encode("utf-16-le")): h = ((h ^ u) * 16777619) & 0xffffffff
+    return "%08x" % h
+def cmd_docs(arg):   # transcribe varios: «todos» los que no tienen transcripción, o los elegidos en la web (por clave)
+    d = carpeta()
+    pend = sorted(NFC(f.name) for f in (d / "Documentos").iterdir() if f.is_file() and f.suffix.lower() in TIPOS and not f.name.startswith(".") and not md(d, NFC(f.name)))
+    L = pend if arg == "todos" else [n for n in pend if clave(n) in set(arg.split(","))]
+    if not L: sys.exit("No hay documentos pendientes de transcribir entre los pedidos.")
+    dime(f"Se transcribirán {len(L)} documento(s), cada uno con dos lecturas (gasta bastante de tu plan de Claude):"); [dime("  -", n) for n in L[:15]]
+    if len(L) > 15: dime(f"  … y {len(L) - 15} más")
+    if input("¿Empezar? (s/n) ").strip().lower() not in ("s", "si", "sí"): sys.exit("No se ha hecho nada.")
+    cand = candado(d, f"{getpass.getuser()} en {platform.node()}", f"{len(L)} documentos")
+    try:
+        fresca(d, "transcribir.md")
+        if not (d / "transcribir.md").exists(): sys.exit("Falta transcribir.md")
+        fallos = []
+        for k, n in enumerate(L, 1):
+            dime(f"\nDocumento {k} de {len(L)}")
+            try:
+                if not transcribe(d, n): fallos.append(n)
+            except Exception as e: dime("Fallo en", n, e); fallos.append(n)
+        dime(f"Terminado: {len(L) - len(fallos)} transcrito(s)." + (f" No se pudieron: {', '.join(fallos)}. Vuelve a lanzarlo para reintentar." if fallos else " Ya se puede analizar con «Lanzar la IA de análisis»."))
     finally:
         try: cand.unlink()
         except Exception: pass
@@ -380,6 +407,8 @@ def cmd_url(u):
     if x == "chrome": return cmd_chrome()
     m = re.fullmatch(r"doc/([^/\\]{1,200})", x)
     if m and not m[1].startswith("."): return cmd_doc(m[1])
+    m = re.fullmatch(r"docs/(todos|[0-9a-f]{8}(?:,[0-9a-f]{8}){0,199})", x)
+    if m: return cmd_docs(m[1])
     sys.exit("Orden no permitida.")
 
 if __name__ == "__main__":

@@ -88,6 +88,12 @@ document.addEventListener('click',async e=>{
         toast('Copia en la papelera de Drive')}catch(e){toast('No se pudo borrar: '+(e.message||e))}busy('');return render()}
     if(act==='avok'){S.rv=S.rv||{};(S.rv.ok=S.rv.ok||[]).push(a.dataset.k);await saveRv();return render()}
     if(act==='unir2'){mergePersons(a.dataset.a,a.dataset.b);S.vz=null;await save();toast('Fichas unidas');return render()}
+    if(act==='dsel'){S.dsel=!S.dsel;S.dpick=new Set();return render()}
+    if(act==='dpickall'){S.dpick=new Set(pendientes().map(d=>d.name));$('#dbar').innerHTML=dBar();$('#dgrid').innerHTML=dGrid();thumbs();return}
+    if(act==='tmulti'){if(!S.dir||S.sample)return toast('Para esto entra primero con Google');
+      const x=await readJson('pasada-en-curso.json',null);if(x&&Date.now()-new Date(x.desde)<3*36e5)return toast(`Ya hay en curso: ${x.cosa||'un análisis'} (${x.quien}, desde las ${String(x.desde).slice(11,16)}). Espera a que acabe.`);
+      const L=a.dataset.m==='sel'?[...S.dpick]:null;if(L&&(!L.length||L.length>200))return toast(L.length?'Elige 200 como máximo':'No hay nada elegido');
+      location.href='arbolfamiliar://docs/'+(L?L.map(n=>fnv(n.normalize('NFC'))).join(','):'todos');S.dsel=false;S.dpick=new Set();toast('Se abrirá una ventana del lanzador y te pedirá confirmar. Si no se abre nada, instálalo primero: Más → Instalar la IA de análisis en mi ordenador');return}
     if(act==='dpage'){S.dpage=+a.dataset.p;$('#dgrid').innerHTML=dGrid();thumbs();$('#dgrid').scrollIntoView({block:'start'});return}
     if(act==='dfilter'){S.dpage=0;S.dfilter=a.dataset.f;return render()}
     if(act==='place'){
@@ -105,7 +111,7 @@ document.addEventListener('click',async e=>{
       await linkDoc(S.D[S.vi].name,id);await openDoc(S.vi);return render();
     }
     if(act==='unlink'){await linkDoc(S.D[S.vi].name,a.dataset.p,false);await openDoc(S.vi);return render()}
-    if(act==='vopen')return openDoc(i);
+    if(act==='vopen'){if(S.dsel){const d=S.D[i];if(!d||d.tr||d.title)return;S.dpick.has(d.name)?S.dpick.delete(d.name):S.dpick.add(d.name);$('#dbar').innerHTML=dBar();$('#dgrid').innerHTML=dGrid();thumbs();return}return openDoc(i)}
     if(act==='vname'){const k=S.D.findIndex(d=>d.name===a.dataset.n);if(k>=0)return openDoc(k);return toast('No encuentro ese documento')}
     if(act==='vclose')return vclose();
     if(act==='vz'){if(+a.dataset.d)vzoom(+a.dataset.d);else{V.z=1;vapply()}return}

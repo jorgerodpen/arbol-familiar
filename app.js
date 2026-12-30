@@ -5,7 +5,7 @@ const ic=n=>`<svg class="ic" viewBox="0 0 512 512" aria-hidden="true">${IC[n]}</
 document.querySelectorAll('[data-ic]').forEach(e=>e.innerHTML=ic(e.dataset.ic));
 /* al desplegar un apartado (p. ej. «Editar ficha»), súbelo a la vista: si no, el contenido se abre fuera de pantalla y parece que no pasa nada */
 document.addEventListener('toggle',e=>{const d=e.target;if(d.tagName==='DETAILS'&&d.open&&d.closest('.pb'))setTimeout(()=>d.scrollIntoView({block:'start',behavior:'smooth'}),30)},true);
-const S={era:true,recs:[],indi:{},fam:{},root:null,sel:null,view:'arbol',tab:'hist',gens:10,dir:null,D:[],prop:[],hist:{},demo:false,sample:false,dq:'',dperson:'',vz:null,place:null,path:[],pi:0,stage:{},add:null};
+const S={era:true,recs:[],indi:{},fam:{},root:null,sel:null,view:'arbol',tab:'hist',gens:10,dir:null,D:[],prop:[],hist:{},demo:false,sample:false,dq:'',dperson:'',vz:null,place:null,path:[],pi:0,stage:{},add:null,dpick:new Set()};
 const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 /* grafía simplificada para comparar nombres: sin tildes ni h, y=i, v=b, z=c, letras dobles */
 const fold=s=>norm(s).replace(/h/g,'').replace(/y/g,'i').replace(/v/g,'b').replace(/z/g,'c').replace(/(.)\1+/g,'$1');
@@ -705,6 +705,11 @@ const quien=d=>d.who?`Subido por ${d.who}${d.fecha&&!isNaN(new Date(d.fecha))?' 
 const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 function titFecha(s){const ys=[...(s||'').matchAll(/\b(1[4-9]\d\d|20\d\d)\b/g)];if(!ys.length)return 0;const y=ys[ys.length-1],pre=s.slice(0,y.index).toLowerCase(),m=pre.match(/(?:(\d{1,2})\s+de\s+)?(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)\s+de\s*$/);
   return +y[1]*10000+(m?(MESES.indexOf(m[2])+1)*100+(+m[1]||0):0)}
+function pendientes(){return S.D.filter(d=>!(d.tr||d.title)&&enRama(pids(d))&&/\.(pdf|jpe?g|png|tiff?)$/i.test(d.name))}
+function fnv(n){let h=2166136261;for(let i=0;i<n.length;i++){h^=n.charCodeAt(i);h=Math.imul(h,16777619)>>>0}return h.toString(16).padStart(8,'0')}   /* igual que clave() del lanzador */
+function dBar(){const P=pendientes().length,k=S.dpick.size;
+  return S.dsel?`<span class="sub">${k} elegido${k===1?'':'s'} (toca los documentos sin transcribir)</span><button class="b" data-act="tmulti" data-m="sel" ${k?'':'disabled'}>Transcribir los elegidos</button><button class="b o" data-act="dpickall">Elegir todos los pendientes (${P})</button><button class="b o" data-act="dsel">Cancelar</button>`
+    :P?`<button class="b o" data-act="tmulti" data-m="todos">Transcribir todos los pendientes (${P})</button><button class="b o" data-act="dsel">Elegir cuáles…</button>`:''}
 function dGrid(){
   const f=S.dfilter||'todos',q=norm(S.dq||'');
   const items=S.D.map((d,i)=>({d,i})).filter(({d})=>
@@ -717,7 +722,7 @@ function dGrid(){
   const pg=items.slice(S.dpage*PS,S.dpage*PS+PS),pager=np>1?`<div class="pager"><button class="b o" data-act="dpage" data-p="${S.dpage-1}" ${S.dpage?'':'disabled'}>‹ Anterior</button><span class="sub">Página ${S.dpage+1} de ${np} · ${items.length} documentos</span><button class="b o" data-act="dpage" data-p="${S.dpage+1}" ${S.dpage<np-1?'':'disabled'}>Siguiente ›</button></div>`:'';
   if(!items.length)return `<p class="sub">${!S.dir&&!S.sample?'Entra primero con Google para guardar documentos.':'No hay documentos con estos filtros.'}</p>`;
   if(f==='sinv')return pg.map(({d,i})=>`<div class="sheet" style="overflow:hidden"><div class="th" data-th="${esc(d.name)}" style="width:84px;height:100px;float:right;margin-left:10px"></div><b>${esc(d.title||d.name)}</b><small class="sub" style="display:block">${esc(d.name)}</small>${quien(d)?`<small class="sub" style="display:block">${esc(quien(d))}</small>`:''}<div style="margin-top:6px">${(S.stage[d.name]||[]).map(x=>`<span class="chip">${esc(nm(x))} <span data-act="unstage" data-i="${i}" data-p="${x}" title="Quitar">${ic('close-outline')}</span></span>`).join('')}</div><div style="display:flex;gap:8px;margin-top:8px;max-width:560px;flex-wrap:wrap"><input type="text" class="pp-input" placeholder="${(S.stage[d.name]||[]).length?'Añadir otra persona…':'¿A quién menciona? Puedes elegir varias'}" id="asg${i}" style="margin:0;flex:1;min-width:180px"><button class="b" data-act="archivar" data-i="${i}">Vincular${(S.stage[d.name]||[]).length?' ('+S.stage[d.name].length+')':''}</button><button class="b o" data-act="vopen" data-i="${i}">Abrir</button></div></div>`).join('')+pager;
-  return `<div class="gal">${pg.map(({d,i})=>`<div class="tile" data-act="vopen" data-i="${i}"><div class="th" data-th="${esc(d.name)}" style="height:200px;padding:6px">${esc(d.name)}</div><div style="margin-top:6px;line-height:1.25">${esc(d.title||d.name)}</div><small>${dlabel(d)}</small>${quien(d)?`<small class="sub" style="display:block">${esc(quien(d))}</small>`:''}${d.title?'':`<small class="sub" style="display:block">${ic('hourglass-outline')} La IA aún no lo ha leído</small>`}</div>`).join('')}</div>`+pager;
+  return `<div class="gal">${pg.map(({d,i})=>`<div class="tile${S.dsel&&S.dpick.has(d.name)?' pick':''}" data-act="vopen" data-i="${i}">${S.dsel&&!d.tr&&!d.title?`<span class="ck">${S.dpick.has(d.name)?'✓':''}</span>`:''}<div class="th" data-th="${esc(d.name)}" style="height:200px;padding:6px">${esc(d.name)}</div><div style="margin-top:6px;line-height:1.25">${esc(d.title||d.name)}</div><small>${dlabel(d)}</small>${quien(d)?`<small class="sub" style="display:block">${esc(quien(d))}</small>`:''}${d.title?'':`<small class="sub" style="display:block">${ic('hourglass-outline')} La IA aún no lo ha leído</small>`}</div>`).join('')}</div>`+pager;
 }
 function vDocs(){
   const f=['sinv','vinc','sinp'].includes(S.dfilter)?S.dfilter:'todos',DR=S.D.filter(d=>enRama(pids(d))),nsv=DR.filter(d=>!pids(d).length).length,nv=DR.length-nsv,nsp=DR.filter(d=>!(d.tr||d.title)).length;
@@ -727,6 +732,7 @@ function vDocs(){
       <select id="dord" class="so"><option value="nombre"${(S.dord||'nombre')==='nombre'?' selected':''}>Orden: nombre</option><option value="nuevos"${S.dord==='nuevos'?' selected':''}>Orden: últimos subidos</option><option value="fecha"${S.dord==='fecha'?' selected':''}>Orden: fecha del documento (antiguos primero)</option></select>
       <span style="flex:1"></span><label class="b" style="color:#fff">+ Añadir documentos<input type="file" multiple hidden data-up=""></label></div>
     ${S.D.length?'':'<div class="drop">Arrastra aquí los documentos, o pulsa «Añadir documentos». Un documento puede mencionar a <b>varias personas</b>: lo vinculas a todas al abrirlo.</div>'}
+    <div id="dbar" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px">${dBar()}</div>
     <div id="dgrid">${dGrid()}</div></div>`;
   thumbs();
 }
@@ -1305,6 +1311,12 @@ document.addEventListener('click',async e=>{
         toast('Copia en la papelera de Drive')}catch(e){toast('No se pudo borrar: '+(e.message||e))}busy('');return render()}
     if(act==='avok'){S.rv=S.rv||{};(S.rv.ok=S.rv.ok||[]).push(a.dataset.k);await saveRv();return render()}
     if(act==='unir2'){mergePersons(a.dataset.a,a.dataset.b);S.vz=null;await save();toast('Fichas unidas');return render()}
+    if(act==='dsel'){S.dsel=!S.dsel;S.dpick=new Set();return render()}
+    if(act==='dpickall'){S.dpick=new Set(pendientes().map(d=>d.name));$('#dbar').innerHTML=dBar();$('#dgrid').innerHTML=dGrid();thumbs();return}
+    if(act==='tmulti'){if(!S.dir||S.sample)return toast('Para esto entra primero con Google');
+      const x=await readJson('pasada-en-curso.json',null);if(x&&Date.now()-new Date(x.desde)<3*36e5)return toast(`Ya hay en curso: ${x.cosa||'un análisis'} (${x.quien}, desde las ${String(x.desde).slice(11,16)}). Espera a que acabe.`);
+      const L=a.dataset.m==='sel'?[...S.dpick]:null;if(L&&(!L.length||L.length>200))return toast(L.length?'Elige 200 como máximo':'No hay nada elegido');
+      location.href='arbolfamiliar://docs/'+(L?L.map(n=>fnv(n.normalize('NFC'))).join(','):'todos');S.dsel=false;S.dpick=new Set();toast('Se abrirá una ventana del lanzador y te pedirá confirmar. Si no se abre nada, instálalo primero: Más → Instalar la IA de análisis en mi ordenador');return}
     if(act==='dpage'){S.dpage=+a.dataset.p;$('#dgrid').innerHTML=dGrid();thumbs();$('#dgrid').scrollIntoView({block:'start'});return}
     if(act==='dfilter'){S.dpage=0;S.dfilter=a.dataset.f;return render()}
     if(act==='place'){
@@ -1322,7 +1334,7 @@ document.addEventListener('click',async e=>{
       await linkDoc(S.D[S.vi].name,id);await openDoc(S.vi);return render();
     }
     if(act==='unlink'){await linkDoc(S.D[S.vi].name,a.dataset.p,false);await openDoc(S.vi);return render()}
-    if(act==='vopen')return openDoc(i);
+    if(act==='vopen'){if(S.dsel){const d=S.D[i];if(!d||d.tr||d.title)return;S.dpick.has(d.name)?S.dpick.delete(d.name):S.dpick.add(d.name);$('#dbar').innerHTML=dBar();$('#dgrid').innerHTML=dGrid();thumbs();return}return openDoc(i)}
     if(act==='vname'){const k=S.D.findIndex(d=>d.name===a.dataset.n);if(k>=0)return openDoc(k);return toast('No encuentro ese documento')}
     if(act==='vclose')return vclose();
     if(act==='vz'){if(+a.dataset.d)vzoom(+a.dataset.d);else{V.z=1;vapply()}return}
