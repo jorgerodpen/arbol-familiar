@@ -736,6 +736,35 @@ addEventListener('pointerup',pend);addEventListener('pointercancel',pend);
   camino(id).forEach(i=>svg.querySelectorAll(`[data-id="${i}"],[data-t="${i}"]`).forEach(x=>{if(!x.classList.contains('lin-on')){x.classList.add('lin-on','lin-d');marcados.push(x)}}));
   svg.classList.add('lin')});
  document.addEventListener('mouseout',e=>{if(hid&&!e.relatedTarget?.closest?.('#svg .sec'))limpia()})}
+
+
+/* Imprimir / guardar en PDF (A4 apaisado): se dibuja otra vez lo que se ve y se reparte en hojas. Si cabe legible en una, una; si no, una vista general con las hojas numeradas y después cada trozo a tamaño legible.
+   El diálogo de impresión del navegador ofrece «Guardar como PDF». */
+function imprime(){
+  const{html}=(S.clasico?clasicoSvg:fanSvg)(),PX=96/25.4,W=277,H=180;   /* mm útiles de una hoja (sin la cabecera) */
+  const tmp=document.createElement('div');tmp.innerHTML=`<svg style="position:absolute;visibility:hidden"><g>${html}</g></svg>`;document.body.append(tmp);
+  const cj=[...tmp.querySelectorAll('.sec')].map(g=>g.getBBox());tmp.remove();   /* el encuadre sale de las personas, no de los círculos de la escala */
+  const bb={x:Math.min(...cj.map(b=>b.x)),y:Math.min(...cj.map(b=>b.y))};bb.width=Math.max(...cj.map(b=>b.x+b.width))-bb.x;bb.height=Math.max(...cj.map(b=>b.y+b.height))-bb.y;
+  const m=24,bx=bb.x-m,by=bb.y-m,bw=bb.width+2*m,bh=bb.height+2*m,sFit=Math.min(W/bw,H/bh),KT=S.clasico?1:1.4,LEG=KT/PX;   /* LEG: tamaño legible (mm por unidad) */
+  /* a esa escala, la letra que se ve en pantalla a «k» píxeles por unidad: se muestra el texto que cabe, igual que al hacer zoom */
+  const vis=(svg,k)=>svg.querySelectorAll('text.bas').forEach(t=>{const d=t.nextElementSibling,dd=!!d&&d.classList.contains('det')&&d.dataset.fs*k>=(+d.dataset.fs<4?6:8);if(d&&d.classList.contains('det'))d.style.display=dd?'':'none';t.style.display=dd||t.dataset.fs*k<6?'none':''});
+  const titulo=`${S.clasico?'Árbol':'Abanico'} de ${nm(S.root)} · ${S.gens} generaciones`;
+  const pag=(vb,k,n,tot,extra)=>{const d=document.createElement('section');d.className='pag';d.innerHTML=`<header><b>${esc(titulo)}</b><span>${tot>1?`Hoja ${n} de ${tot}`:''}</span></header><svg viewBox="${vb.join(' ')}" preserveAspectRatio="xMidYMid meet"><g>${html}${extra||''}</g></svg>`;vis(d.querySelector('svg'),k);return d};
+  const hojas=[];
+  /* una sola hoja si a ese tamaño cada persona conserva su nombre legible (letra de 8 px o más); si no, vista general + trozos */
+  const una=pag([bx,by,bw,bh],sFit*PX*.75,1,1);
+  const letra=Math.min(...[...una.querySelectorAll('.sec text')].map(t=>+t.getAttribute('font-size')||99))*sFit*PX;   /* letra más pequeña, en píxeles */
+  if(S.clasico?letra>=7.5:[...una.querySelectorAll('g[data-t]')].every(g=>[...g.querySelectorAll('text')].some(t=>t.style.display!=='none')))hojas.push(una);
+  else{
+    const wu=W/LEG,hu=H/LEG,ov=30,cols=Math.max(1,Math.ceil((bw-ov)/(wu-ov))),rows=Math.max(1,Math.ceil((bh-ov)/(hu-ov))),fs=bw/38;
+    const hay=(x,y)=>cj.some(b=>b.x<x+wu&&b.x+b.width>x&&b.y<y+hu&&b.y+b.height>y),T=[];let marco='';for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const x=bx+c*(wu-ov),y=by+r*(hu-ov);if(!hay(x,y))continue;T.push([x,y]);marco+=`<rect x="${x}" y="${y}" width="${wu}" height="${hu}" fill="none" stroke="var(--warn)" stroke-width="${fs/12}" stroke-dasharray="${fs/3} ${fs/4}"/><text x="${x+fs/2}" y="${y+fs*1.4}" font-size="${fs}" style="fill:var(--warn);font-family:var(--sans);font-weight:700">${T.length+1}</text>`}
+    const tot=T.length+1;hojas.push(pag([bx,by,bw,bh],sFit*PX,1,tot,marco));
+    T.forEach(([x,y],i)=>hojas.push(pag([x,y,wu,hu],KT,i+2,tot)))}
+  const cont=document.createElement('div');cont.id='imprime';hojas.forEach(h=>cont.append(h));document.body.append(cont);
+  const fin=()=>{cont.remove();removeEventListener('afterprint',fin)};addEventListener('afterprint',fin);
+  toast(hojas.length>1?`${hojas.length} hojas A4. Elige «Guardar como PDF» en el destino de la impresión.`:'1 hoja A4. Elige «Guardar como PDF» en el destino de la impresión.');
+  setTimeout(()=>print(),150);
+}
 /* ---------- otras vistas ---------- */
 /* PDF con pdf.js (carpeta pdfjs/, Apache-2.0): se carga solo la primera vez que hace falta */
 const abs=u=>new URL(u,location.href).href;let PJ,PQ=Promise.resolve();
@@ -1321,6 +1350,7 @@ document.addEventListener('click',async e=>{
     if(act==='drive'||act==='entrar')return openDrive().catch(e=>toast(e.message));
     if(act==='cerrar'){S.sel=null;S.place=null;return render()}
     if(act==='zin')return S.lmap&&S.view==='lugares'?S.lmap.zoomIn():zoomAt(1.25,innerWidth/2,innerHeight/2);
+    if(act==='imprimir')return imprime();
     if(act==='vista'){S.clasico=!S.clasico;S.vz=null;return render()}
     if(act==='pruebas'){S.pruebas=!S.pruebas;return render()}
     if(act==='era'){S.era=!S.era;return render()}
