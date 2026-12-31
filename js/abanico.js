@@ -1,7 +1,7 @@
 /* ---------- abanico ---------- */
 const P=(r,a)=>[(r*Math.sin(a*Math.PI/180)).toFixed(1),(-r*Math.cos(a*Math.PI/180)).toFixed(1)];
 const sector=(r1,r2,a1,a2)=>`M${P(r2,a1)}A${r2} ${r2} 0 0 1 ${P(r2,a2)}L${P(r1,a2)}A${r1} ${r1} 0 0 0 ${P(r1,a1)}Z`;
-const QC=['var(--q1)','var(--q2)','var(--q3)','var(--q4)'],SPAN=240,R0=58,RW=92;let RWm=RW;
+const QC=['var(--q1)','var(--q2)','var(--q3)','var(--q4)'],SPAN=270,R0=58,RW=92;let RWm=RW;
 function fanSvg(){
   const N=S.gens,DU=dudosas();let out='',txt='',bad='',gmax=2;const pts=[];
   /* 1) grosor de cada anillo: lo que pide el nombre más largo de esa generación (percentil 75), entre 84 y 128, sin saltos bruscos entre generaciones vecinas */
