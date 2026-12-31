@@ -105,12 +105,12 @@ function vArbol(){
   st.innerHTML=`<svg id="svg"><g id="gz">${html}</g></svg>`;
   $('#gens').innerHTML=Array.from({length:Math.max(pm,S.gens)-1},(_,k)=>k+2).map(n=>`<option value="${n}" ${n==S.gens?'selected':''}>${n} generaciones</option>`).join('');
   const sig=(S.clasico?'c':'a')+R+'/'+S.root;
-  if(!S.vz||S.vz.sig!==sig){const W=st.clientWidth,H=st.clientHeight;let k=Math.min(W/(2*R)*.95,H/(1.5*R)*.88),x=W/2,y=H/2+.25*R*k;
+  if(!S.vz||S.vz.sig!==sig){const W=st.clientWidth,H=$('#svg').clientHeight||st.clientHeight;let k=Math.min(W/(2*R)*.95,H/(1.5*R)*.88),x=W/2,y=H/2+.25*R*k;
     try{let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;st.querySelectorAll(S.clasico?'#gz .sec,#gz .era':'#gz .sec').forEach(g=>{const b=g.getBBox();x0=Math.min(x0,b.x);y0=Math.min(y0,b.y);x1=Math.max(x1,b.x+b.width);y1=Math.max(y1,b.y+b.height)});
       const mt=84,mb=104,mx=24,w=x1-x0,h=y1-y0;if(w>0&&h>0&&W>0&&H>0){k=Math.min((W-2*mx)/w,(H-mt-mb)/h,4);x=W/2-(x0+w/2)*k;y=mt+(H-mt-mb)/2-(y0+h/2)*k}}catch{}
     S.vz={k,x,y,R,sig}}
   if(S.revelado!==sig){S.revelado=sig;$('#svg').classList.add('revela')}   /* el abanico se abre una vez por árbol, no en cada clic */
-  $('#vista').textContent=S.clasico?'Abanico':'Árbol clásico';
+  $('#vista').textContent=S.clasico?'Abanico':'Clásico';
   applyZ();
 }
 function applyZ(){const g=$('#gz');if(!g)return;g.setAttribute('transform',`translate(${S.vz.x} ${S.vz.y}) scale(${S.vz.k})`);$('#zp').textContent=Math.round(S.vz.k*100)+'%';document.querySelectorAll('.mk').forEach(m=>m.setAttribute('transform',`translate(${m.dataset.x} ${m.dataset.y}) scale(${1/S.vz.k})`));document.querySelectorAll('#gz text.bas').forEach(t=>{const d=t.nextElementSibling,dd=!!d&&d.classList.contains('det')&&d.dataset.fs*S.vz.k>=(+d.dataset.fs<4?6:8);if(d&&d.classList.contains('det'))d.style.display=dd?'':'none';t.style.display=dd||t.dataset.fs*S.vz.k<6?'none':''})}
