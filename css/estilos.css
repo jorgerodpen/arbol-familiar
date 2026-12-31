@@ -175,7 +175,7 @@ body{line-height:1.55}
 .pg .num{font:inherit;font-size:20px;line-height:1.2;font-family:var(--serif);font-variant-numeric:tabular-nums}.pg .pct{font-size:14px;margin-left:4px;color:inherit}
 .pg .gan,.pg .gan .num{color:var(--ok);font-weight:700}
 .chip.off{color:var(--mute-2);border:1px dashed var(--line-4);text-decoration:none}a.chip.off:hover{color:var(--ink)}
-#ctl #vista,#ctl #imprimir{width:auto;border-radius:var(--r-3);padding:0 12px;font-size:13px}
+#ctl #vista{width:auto;border-radius:var(--r-3);padding:0 12px;font-size:13px}
 .sec rect{cursor:pointer;transition:filter .15s}.sec:hover rect{filter:brightness(.96)}.sec.sel rect:first-of-type{stroke:var(--ink);stroke-width:2}.sec .y{font-family:var(--serif)}
 #imprime{display:none}
 @page{size:A4 landscape;margin:10mm}
@@ -189,3 +189,4 @@ body{line-height:1.55}
   .pag svg{flex:1;min-height:0;width:100%;background:#fff}
   .pag .sec text{fill:#222}
 }
+#ctl #imprimir .ic{width:18px;height:18px;vertical-align:middle}
