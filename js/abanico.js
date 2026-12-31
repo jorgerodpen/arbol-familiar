@@ -37,7 +37,7 @@ function fanSvg(){
     const[f,m]=parents(id);if(g<N)reparte(f,m,g+1,a1,a2,0);
   };
   /* reparte [a1,a2] entre padre y madre según su peso; en la raíz deja un hueco claro entre las dos ramas principales */
-  const reparte=(f,m,g,a1,a2,hueco)=>{const wf=peso(f,g),wm=peso(m,g);if(!wf||!wm)return void(wf?walk(f,g,a1,a2):walk(m,g,a1,a2));
+  const reparte=(f,m,g,a1,a2,hueco)=>{const wf=Math.sqrt(peso(f,g)),wm=Math.sqrt(peso(m,g));   /* raíz cuadrada: más familiares, más sitio, pero sin que una rama grande se coma el abanico */if(!wf||!wm)return void(wf?walk(f,g,a1,a2):walk(m,g,a1,a2));
     const af=(a2-a1-hueco)*wf/(wf+wm);walk(f,g,a1,a1+af);walk(m,g,a1+af+hueco,a2)};
   {const[a,b]=parents(S.root);if(famc(S.root))reparte(a,b,2,-SPAN/2,SPAN/2,5)}
   const R=rA[N+1],c0=sibs(S.root),n0=c0.length,cols=n0>3?Math.ceil(n0/2):n0,rows=n0>3?2:1,rr=Math.min(28,(n0>3?46:R0-6)/cols);
