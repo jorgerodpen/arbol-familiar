@@ -75,7 +75,7 @@ async function saveRv(){if(S.dir)await writeFile(S.dir,'revisado.json',JSON.stri
 async function saveFte(){if(S.dir)await writeFile(S.dir,'fuentes.json',JSON.stringify(S.fte||[],null,1))}
 async function saveInd(){if(S.dir)await writeFile(S.dir,'indicios.json',JSON.stringify(S.ind||[],null,1))}
 const FL=s=>(s||'').split(';').map(x=>x.trim()).filter(Boolean);
-const docChips=(s,act,i,extra)=>{const l=FL(s);return l.length?`<div class="why">${l.length>1?'Documentos':'Documento'}: ${l.map((f,j)=>{const n=f.split('/').pop(),d=S.D.find(d=>d.name===n);return `<span class="chip" data-act="${act}" data-i="${i}" data-j="${j}">${ic('document-text-outline')} ${esc(d?.title||n)}${j===0?(extra||''):''}</span>`}).join(' ')}</div>`:''};
+const docChips=(s,act,i,extra,url)=>{const l=FL(s);return l.length?`<div class="why">${l.length>1?'Documentos':'Documento'}: ${l.map((f,j)=>{const n=f.split('/').pop(),d=S.D.find(d=>d.name===n);if(!d&&act==='isrc')return /^https?:\/\//.test(url||'')?`<a class="chip off" href="${esc(url)}" target="_blank" rel="noopener">${ic('document-text-outline')} Sin descargar: ${esc(n)}</a>`:`<span class="chip off">${ic('document-text-outline')} Sin descargar: ${esc(n)}</span>`;return `<span class="chip" data-act="${act}" data-i="${i}" data-j="${j}">${ic('document-text-outline')} ${esc(d?.title||n)}${j===0?(extra||''):''}</span>`}).join(' ')}</div>`:''};
 const docsDe=ids=>S.D.filter(d=>(d.ids||[]).some(i=>ids.includes(i))).map(d=>d.name);
 const nameChips=(names,label)=>{const l=[...new Set(names)];return l.length?`<div class="why">${label||(l.length>1?'Documentos':'Documento')}: ${l.map(n=>{const d=S.D.find(d=>d.name===n);return d?`<span class="chip" data-act="odoc" data-n="${esc(n)}">${ic('document-text-outline')} ${esc(d.title||n)}</span>`:''}).join(' ')}</div>`:''};
 /* Indicios: cosas que aún no se pueden corroborar pero pueden estar en los documentos */
@@ -90,7 +90,7 @@ function vInd(){
       ${ps.length?`<div class="why">Personas: ${ps.map(id=>`<span class="chip" data-act="tperson" data-id="${id}">${esc(nm(id))}</span>`).join(' ')}</div>`:''}
       ${x.motivo?`<div class="why">${esc(fd(x.motivo))}</div>`:''}
       <div class="why"><b>Por demostrar.</b>${falta?` Falta: ${esc(fd(falta))}`:''}${nsr?` La IA ya probó ${nsr} vía${nsr>1?'s':''} sin resultado.`:''}</div>
-      ${docChips(x.fuente,'isrc',i)}
+      ${docChips(x.fuente,'isrc',i,'',x.enlace)}
       ${mas.length?`<details><summary>Ver más</summary>${mas.map(t=>`<div class="why">${t}</div>`).join('')}</details>`:''}
       ${x.anadir?(x.puesto?`<div class="why">* Ya está en el árbol como <b>por demostrar</b>. Se confirma al aceptar una propuesta con documento, o se quita desde su ficha.</div>`:`<button class="b o" data-act="iponer" data-i="${i}">Añadir al árbol (por demostrar)</button>`):''}
       ${cm.map(c=>`<div class="why" style="border-left:3px solid var(--line);padding-left:10px"><b>Contexto${c.fecha?' ('+esc(c.fecha)+')':''}:</b> ${esc(c.texto)}${c.revisado?`${c.respuesta?`<br><i>IA: ${esc(c.respuesta)}</i>`:''}`:' <span class="sub">(la IA lo revisará en su próxima pasada)</span>'}</div>`).join('')}

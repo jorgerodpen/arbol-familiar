@@ -174,3 +174,4 @@ body{line-height:1.55}
 .mp span{display:inline-block;margin-top:6px;padding-top:4px;border-top:3px solid var(--line-4);font-weight:600;font-size:15px}.mp.va span{border-top-color:var(--c)}
 .pg .num{font:inherit;font-size:20px;line-height:1.2;font-family:var(--serif);font-variant-numeric:tabular-nums}.pg .pct{font-size:14px;margin-left:4px;color:inherit}
 .pg .gan,.pg .gan .num{color:var(--ok);font-weight:700}
+.chip.off{color:var(--mute-2);border:1px dashed var(--line-4);text-decoration:none}a.chip.off:hover{color:var(--ink)}
