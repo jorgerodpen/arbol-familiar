@@ -590,14 +590,24 @@ async function trCaducados(){if(!S.dir||S.sample)return;try{const L=await readJs
 /* ---------- abanico ---------- */
 const P=(r,a)=>[(r*Math.sin(a*Math.PI/180)).toFixed(1),(-r*Math.cos(a*Math.PI/180)).toFixed(1)];
 const sector=(r1,r2,a1,a2)=>`M${P(r2,a1)}A${r2} ${r2} 0 0 1 ${P(r2,a2)}L${P(r1,a2)}A${r1} ${r1} 0 0 0 ${P(r1,a1)}Z`;
-const QC=['var(--q1)','var(--q2)','var(--q3)','var(--q4)'],SPAN=240,R0=58,RW=92;
+const QC=['var(--q1)','var(--q2)','var(--q3)','var(--q4)'],SPAN=240,R0=58,RW=92;let RWm=RW;
 function fanSvg(){
   const N=S.gens,DU=dudosas();let out='',txt='',bad='',gmax=2;const pts=[];
-  const walk=(id,g,k)=>{
+  /* 1) grosor de cada anillo: lo que pide el nombre más largo de esa generación (percentil 75), entre 84 y 128, sin saltos bruscos entre generaciones vecinas */
+  const porG=[];{const rec=(id,g)=>{if(!id||g>N)return;(porG[g]=porG[g]||[]).push(id);parents(id).forEach(p=>rec(p,g+1))};parents(S.root).forEach(p=>rec(p,2))}
+  const W=[0,0];for(let g=2;g<=N;g++){
+    const L=(porG[g]||[]).map(id=>{const t=nm(id),w=t.split(' ').map(x=>x.length);return Math.max(...w,Math.ceil(t.length/2))}).sort((a,b)=>a-b),l=L.length?L[Math.min(L.length-1,Math.floor(L.length*.75))]:0;
+    let w=Math.max(84,Math.min(128,14+6.7*l))+((porG[g]||[]).length>12?8:0);if(g>2)w=Math.max(W[g-1]-12,Math.min(W[g-1]+12,w));W[g]=w}
+  const rA=[0,0,R0];for(let g=2;g<=N;g++)rA[g+1]=rA[g]+W[g];   /* rA[g]=radio interior de la generación g */
+  RWm=N>1?(rA[N+1]-R0)/(N-1):RW;
+  /* 2) reparto angular: cada persona ocupa lo que suman sus antepasados (en grados); una persona sin padres necesita al menos lo que mide su casilla (~26 px) */
+  const memo=new Map(),peso=(id,g)=>{if(!id||g>N)return 0;const k=id+'@'+g;if(memo.has(k))return memo.get(k);
+    const mn=Math.min(40,26/(rA[g]+W[g]/2)*180/Math.PI),sp=g<N?parents(id).reduce((a,p)=>a+peso(p,g+1),0):0,v=Math.max(mn,sp);memo.set(k,v);return v};
+  const walk=(id,g,a1,a2)=>{
     if(!id||g>N)return;
     gmax=Math.max(gmax,g);
-    const n=1<<(g-1),a1=-SPAN/2+SPAN*k/n,a2=a1+SPAN/n,am=(a1+a2)/2;
-    const r1=R0+(g-2)*RW,r2=r1+RW,rm=(r1+r2)/2,aw=(a2-a1)*Math.PI/180*rm;
+    const am=(a1+a2)/2;
+    const r1=rA[g],r2=rA[g]+W[g],rm=(r1+r2)/2,aw=(a2-a1)*Math.PI/180*rm,RWg=W[g];
     const q=Math.min(3,Math.floor((am+SPAN/2)/(SPAN/4))),col=g===2?'var(--fan-mid)':QC[q];
     {const y=+(get(S.indi[id],'BIRT.DATE')||'').match(/\d{4}/)?.[0];if(y)pts.push([rm,y])}
     const off=S.rama&&ramas()[S.rama==='pat'?'mat':'pat'].has(id);out+=`<g class="sec ${id===S.sel?'sel':''}${off?' off':''}" data-id="${id}" style="--g:${g}"><title>${esc(nm(id))} ${life(id)} · ${NIVEL[nivel(id)]}</title><path d="${sector(r1,r2,a1,a2)}" fill="var(--fan-empty)" stroke="none"/><path d="${sector(r1,r2,a1,a2)}" fill="${DU.has(id)?'var(--fan-tent)':col}" fill-opacity="${DU.has(id)?.85:S.pruebas&&nivel(id)<2?.18:Math.max(.45,.95-.08*g)}"${DU.has(id)?' stroke="var(--warn)" stroke-width="2.5"':S.pruebas&&nivel(id)<2?' stroke="var(--warn)" stroke-dasharray="3 3" stroke-width="1"':''}/></g>`;
@@ -605,7 +615,7 @@ function fanSvg(){
     const[gv,sv]=split(id),ws=gv.split(' ').filter(Boolean),sw=sv.split(' ').filter(Boolean);
     /* nombre en el menor número de líneas posible: se prueban todos los cortes de las palabras en 1, 2, 3… líneas y se elige el de letra más grande (la que cabe a lo largo del anillo y a lo ancho del sector) */
     const corta=(w,n)=>{let b=null;const go=(a,k,cur,mx)=>{if(k===1){const l=w.slice(a).join(' '),M=Math.max(mx,l.length);if(!b||M<b[0])b=[M,[...cur,l]];return}for(let z=a+1;z<=w.length-k+1;z++){const l=w.slice(a,z).join(' ');go(z,k-1,[...cur,l],Math.max(mx,l.length))}};go(0,n,[],0);return b};
-    const mejor=w=>{let b=null;for(let n=1;n<=Math.min(w.length,6);n++){const[mx,L]=corta(w,n),fs=Math.min(13,(RW-14)/(.56*mx),aw/(n*1.25));if(!b||fs>b[1]+.05)b=[L,fs]}return b};
+    const mejor=w=>{let b=null;for(let n=1;n<=Math.min(w.length,6);n++){const[mx,L]=corta(w,n),fs=Math.min(13,(RWg-14)/(.56*mx),aw/(n*1.25));if(!b||fs>b[1]+.05)b=[L,fs]}return b};
     const tx=(ls,fs,c)=>{const rot=am-90+(am<0?180:0);return`<text class="${c}" transform="translate(${P(rm,am)}) rotate(${rot})" text-anchor="middle" data-fs="${fs.toFixed(1)}" font-size="${fs.toFixed(1)}"${off?' opacity=".2"':''}${c==='det'?' style="display:none"':''}>${ls.map((s,i)=>`<tspan x="0" dy="${i?'1.2em':(.35-(ls.length-1)*.6).toFixed(2)+'em'}">${esc(s)}</tspan>`).join('')}</text>`};
     const ch=mejor([...ws,sw[0]].filter(Boolean)),fu=mejor([...ws,...sw]),dist=sw.length>1;
     /* a zoom normal: nombre y primer apellido si la letra sale a 6,5 o más; al acercar: nombre completo (también el único texto de los sectores más finos) */
@@ -613,17 +623,20 @@ function fanSvg(){
     if(bas||det)txt+=`<g data-t="${id}">`+(bas?tx(bas[0],bas[1],'bas'):'<text class="bas" data-fs="0" style="display:none"></text>')+(det?tx(det[0],det[1],'det'):'')+'</g>';
     const nb=sibsAll(id).length,nbt=sibsAll(id).filter(tentP).length;
     if(nb&&Math.max(aw,(r2-r1))>=18&&aw>=18){const[bx,by]=P(r2-1,am);bad+=`<g class="bad" data-act="sibs" data-id2="${id}"><title>${nb} hermano${nb>1?'s':''}${nbt?` (${nbt} sin confirmar *)`:''}: pulsa para verlos</title><circle cx="${bx}" cy="${by}" r="9"${nbt?' style="stroke:var(--warn);stroke-width:2.5"':''}/><text x="${bx}" y="${by}">+${nb}</text></g>`}
-    const[f,m]=parents(id);walk(f,g+1,2*k);walk(m,g+1,2*k+1);
+    const[f,m]=parents(id);if(g<N)reparte(f,m,g+1,a1,a2,0);
   };
-  if(famc(S.root)){const[a,b]=parents(S.root);walk(a,2,0);walk(b,2,1)}
-  const R=R0+(N-1)*RW,c0=sibs(S.root),n0=c0.length,cols=n0>3?Math.ceil(n0/2):n0,rows=n0>3?2:1,rr=Math.min(28,(n0>3?46:R0-6)/cols);
+  /* reparte [a1,a2] entre padre y madre según su peso; en la raíz deja un hueco claro entre las dos ramas principales */
+  const reparte=(f,m,g,a1,a2,hueco)=>{const wf=peso(f,g),wm=peso(m,g);if(!wf||!wm)return void(wf?walk(f,g,a1,a2):walk(m,g,a1,a2));
+    const af=(a2-a1-hueco)*wf/(wf+wm);walk(f,g,a1,a1+af);walk(m,g,a1+af+hueco,a2)};
+  {const[a,b]=parents(S.root);if(famc(S.root))reparte(a,b,2,-SPAN/2,SPAN/2,5)}
+  const R=rA[N+1],c0=sibs(S.root),n0=c0.length,cols=n0>3?Math.ceil(n0/2):n0,rows=n0>3?2:1,rr=Math.min(28,(n0>3?46:R0-6)/cols);
   const centro=c0.map((id,i)=>{
     const r=Math.floor(i/cols),c=i%cols,inRow=Math.min(cols,n0-r*cols),x=(c-(inRow-1)/2)*2*rr,y=rows===1?0:(r-.5)*2*rr;
     return `<g class="sec ${id===S.sel?'sel':''}" data-id="${id}"><title>${esc(nm(id))}</title><circle cx="${x}" cy="${y}" r="${rr-1}" fill="${id===S.root?'var(--surface)':'var(--fan-hole)'}" stroke="var(--line-4)" stroke-width="1.5" style="cursor:pointer"/><text x="${x}" y="${y+(rr>20?6:4)}" text-anchor="middle" font-size="${rr>20?18:rr>12?12:9}" style="font-family:var(--serif);fill:var(--fan-text);pointer-events:none">${esc(ini(id))}</text></g>`}).join('');
   /* nombre bajo el centro: en dos líneas si hay varios hermanos, y con un borde claro para que se lea aunque toque el abanico */
   const lin=n0>3?[`${split(S.root)[0]} y ${n0-1} hermanos`]:[c0.map(i=>split(i)[0]).join(' y '),split(c0[0])[1]].filter(Boolean),
     etiqueta=lin.map((t,k)=>`<tspan x="0" dy="${k?16:0}">${esc(t)}</tspan>`).join('');
-  const[eraR,era]=S.era?eraSvg(pts,R0+(gmax-1)*RW):['',''];
+  const[eraR,era]=S.era?eraSvg(pts,rA[gmax+1]):['',''];
   return{html:eraR+centro+`<text text-anchor="middle" y="${R0+18}" font-size="13" style="fill:var(--fan-text-2);pointer-events:none;paint-order:stroke;stroke:var(--fan-empty);stroke-width:5px;stroke-linejoin:round">${etiqueta}</text>`+out+`<g class="lab">${txt}</g>${era}<g>${bad}</g>`,R};
 }
 /* Escala de años: marcas cada 50 años (…1900, 1950, 2000…) sobre los anillos, según el año de nacimiento de las personas que se ven.
@@ -632,14 +645,14 @@ function eraSvg(pts,R){  /* devuelve [círculos completos (van debajo del árbol
   if(!pts.length)return ['',''];
   const ys=pts.map(p=>p[1]),lo=Math.min(...ys),hi=Math.max(...ys),n=pts.length,mr=pts.reduce((s,p)=>s+p[0],0)/n,my=ys.reduce((s,y)=>s+y,0)/n;
   let sl=pts.reduce((s,p)=>s+(p[0]-mr)*(p[1]-my),0)/(pts.reduce((s,p)=>s+(p[0]-mr)**2,0)||1);  /* años por unidad de radio (negativo: más lejos = más antiguo) */
-  sl=Math.max(-45/RW,Math.min(-15/RW,sl>=0||!isFinite(sl)?-30/RW:sl));
+  sl=Math.max(-45/RWm,Math.min(-15/RWm,sl>=0||!isFinite(sl)?-30/RWm:sl));
   const rad=y=>mr+(y-my)/sl,out=[],rings=[];
   const yOut=my+(R-mr)*sl;  /* año estimado en el borde exterior: las filas sin fechas también cuentan */
   for(let y=Math.floor(Math.min(lo,yOut)/50)*50;y<=Math.ceil(hi/50)*50;y+=50){
-    const r=rad(y);if(r<R0-RW*.4||r>R+RW*.3)continue;
+    const r=rad(y);if(r<R0-RWm*.4||r>R+RWm*.3)continue;
     const a=SPAN/2,[x1,y1]=P(r,-a),[x2,y2]=P(r,a),[lx,ly]=P(r,a+7),[mx,my2]=P(r,-a-7);
     const lab=(x,yy,anc)=>`<text x="${x}" y="${(+yy+4).toFixed(1)}" text-anchor="${anc}" font-size="12" style="fill:var(--fan-ring);paint-order:stroke;stroke:var(--fan-empty);stroke-width:4px;stroke-linejoin:round">${y}</text>`;
-    out.push(`<g style="pointer-events:none"><title>Hacia ${y}: año aproximado de nacimiento en este anillo</title>${lab(lx,ly,'start')}${lab(mx,my2,'end')}</g>`);rings.push(`<circle r="${r.toFixed(1)}" fill="none" stroke="var(--fan-ring)" stroke-opacity=".4" stroke-width="1" stroke-dasharray="2 5" style="pointer-events:none"/>`);
+    out.push(`<g style="pointer-events:none"><title>Hacia ${y}: año aproximado de nacimiento en este anillo</title>${lab(lx,ly,'start')}${lab(mx,my2,'end')}</g>`);rings.push(`<circle r="${r.toFixed(1)}" fill="none" stroke="var(--fan-ring)" stroke-opacity=".2" stroke-width="1" stroke-dasharray="2 5" style="pointer-events:none"/>`);
   }
   return [`<g class="era">${rings.join('')}</g>`,`<g class="era">${out.join('')}</g>`];
 }
