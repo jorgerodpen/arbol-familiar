@@ -20,6 +20,7 @@ document.addEventListener('click',async e=>{
     if(act==='drive'||act==='entrar')return openDrive().catch(e=>toast(e.message));
     if(act==='cerrar'){S.sel=null;S.place=null;return render()}
     if(act==='zin')return S.lmap&&S.view==='lugares'?S.lmap.zoomIn():zoomAt(1.25,innerWidth/2,innerHeight/2);
+    if(act==='vista'){S.clasico=!S.clasico;S.vz=null;return render()}
     if(act==='pruebas'){S.pruebas=!S.pruebas;return render()}
     if(act==='era'){S.era=!S.era;return render()}
     if(act==='guia'){const w=/Win/.test(navigator.platform),R='https://raw.githubusercontent.com/jorgerodpen/arbol-familiar/main/ia/app/',
