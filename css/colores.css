@@ -1,32 +1,32 @@
 /* Colores, sombras y radios de la app. Editar solo aquí: todo lo demás los usa mediante var(--nombre). */
 :root{
   /* lienzo */
-  --bg:#f5f4f0; --bg-hi:#fcfbf9; --bg-lo:#e9e6df;
+  --bg:#ecefe9; --bg-hi:#f3f5f0; --bg-lo:#e2e6df;
   /* superficies */
-  --surface:#fff; --surface-2:#f0eee8; --surface-3:#e4e1d8; --surface-4:#faf9f6; --surface-5:#e8e4d9; --track:rgba(0,0,0,.05);
-  --glass:rgba(255,255,255,.72); --glass-2:rgba(255,255,255,.9); --glass-3:rgba(255,255,255,.96); --veil:rgba(241,237,228,.82); --veil-2:rgba(241,237,228,.92);
+  --surface:#fdfdfb; --surface-2:#e8ece5; --surface-3:#dbe1d8; --surface-4:#f4f6f1; --surface-5:#dfe5db; --track:rgba(23,35,31,.07);
+  --glass:#fdfdfb; --glass-2:#fdfdfb; --glass-3:#fdfdfb; --veil:rgba(236,239,233,.84); --veil-2:rgba(236,239,233,.94);
   /* texto */
-  --ink:#1c1b18; --ink-2:#44413a; --ink-3:#2f2d28; --ink-4:#5a5140; --mute:#5d5a52; --mute-2:#57534b; --mute-3:#57534b;
+  --ink:#17231f; --ink-2:#3b4a44; --ink-3:#26332e; --ink-4:#4a5a52; --mute:#55635c; --mute-2:#454f4a; --mute-3:#454f4a;
   /* líneas (--field-line: borde de campos y controles, ≥3:1 sobre blanco) */
-  --field-line:#85806f; --brand:#2b5aa8;
-  --line:rgba(60,50,30,.12); --line-2:#e8e5dd; --line-3:#cdc8ba; --line-4:#d8d3c5; --line-5:#b9b3a2; --line-6:#b9a578;
+  --field-line:#76847c; --brand:#1f5a46;
+  --line:rgba(23,35,31,.16); --line-2:#dde3da; --line-3:#c3ccc0; --line-4:#cfd7cb; --line-5:#aab5a8; --line-6:#a8b19a;
   /* acento y estados */
-  --accent:#b42318; --warn:#b3400a; --warn-bg:#fff3ea; --ok:#1b6e3a; --ok-bg:#e3f2e6; --ok-bg-2:#dff1e3; --ok-bg-3:#e3f2e6; --ok-ink:#17381f; --ok-line:#3f8f57;
-  --bad-bg:#fbe6e4; --danger:#b42318; --gold:#f5c542; --gold-soft:rgba(242,193,78,.4); --hl-shade:rgba(0,0,0,.45);
-  --doubt-bg:#fdeaa8; --doubt-ink:#432f00; --doubt-line:#a86f00; --notice:#fff1c2; --ink-btn:#1c1b18; --ink-btn-text:#fff;
-  --prio-2:#7a5f10; --prio-3:#5b6472; --paterna:#2f6590; --materna:#9b3f55;
+  --accent:#9c2a22; --warn:#a8420d; --warn-bg:#fff3ea; --ok:#1f6b3f; --ok-bg:#e1f1e5; --ok-bg-2:#dcefe1; --ok-bg-3:#e1f1e5; --ok-ink:#143a22; --ok-line:#3f8f57;
+  --bad-bg:#f9e4e1; --danger:#9c2a22; --gold:#e3b43d; --gold-soft:rgba(242,193,78,.4); --hl-shade:rgba(0,0,0,.45);
+  --doubt-bg:#fbe9a3; --doubt-ink:#432f00; --doubt-line:#a86f00; --notice:#f7edc4; --ink-btn:#1f5a46; --ink-btn-text:#fff;
+  --prio-2:#7a5a0c; --prio-3:#55606a; --paterna:#2c6288; --materna:#8e3a50;
   /* mapa */
-  --map-water:#dfeaf0; --map-water-2:#e8eef0; --map-bg:#ebe7dc; --land:#f8f6f0; --land-line:#cbc5b3; --bubble:#2a3a4a;
+  --map-water:#d9e5ea; --map-water-2:#e3ebed; --map-bg:#e6e9df; --land:#f6f7f1; --land-line:#b9c2b4; --bubble:#1f3a33;
   /* abanico */
-  --q1:#f1e3c0; --q2:#d3e9d2; --q3:#d3e2f3; --q4:#f4d7da; --fan-mid:#ece8dc; --fan-empty:#f3f1ec; --fan-hole:#f7f5ee; --fan-tent:#f6c1ad; --fan-text:#2f2d28; --fan-text-2:#44413a; --fan-ring:#57534b;
+  --q1:#eadba4; --q2:#c4dccd; --q3:#cad8e6; --q4:#e8cbc4; --fan-mid:#e4e8df; --fan-empty:#eef1ea; --fan-hole:#f6f7f1; --fan-tent:#f2bfa8; --fan-text:#26332e; --fan-text-2:#3b4a44; --fan-ring:#52605a;
   /* visor oscuro */
-  --dark:#121212; --dark-2:#1a1a1a; --dark-3:#2a2a2a; --dark-4:#3a3a3a; --dark-5:#1c1c1c; --dark-line:#333333; --dark-ink:#ebe8e1; --dark-mute:#9a958a; --dark-text:#cfcbc0; --dark-shade:#000a; --toast:#1f1e1b;
-  --hover:rgba(0,0,0,.05); --hover-2:rgba(0,0,0,.08); --shade:rgba(0,0,0,.2);
+  --dark:#0f1412; --dark-2:#171d1a; --dark-3:#26302b; --dark-4:#34413a; --dark-5:#19201d; --dark-line:#2f3a35; --dark-ink:#e9eee9; --dark-mute:#96a39b; --dark-text:#c8d1cb; --dark-shade:#000a; --toast:#17231f;
+  --hover:rgba(23,35,31,.06); --hover-2:rgba(23,35,31,.1); --shade:rgba(0,0,0,.2);
   /* sombras y radios */
-  --shadow-sm:0 1px 2px rgba(60,50,30,.06),0 2px 8px rgba(60,50,30,.06);
-  --shadow-md:0 2px 6px rgba(60,50,30,.06),0 10px 28px rgba(60,50,30,.12);
-  --shadow-lg:0 4px 12px rgba(60,50,30,.08),0 18px 48px rgba(60,50,30,.18);
-  --radius:14px; --radius-lg:24px; --radius-pill:999px;
-  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,Cambria,serif;
-  --sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --shadow-sm:0 1px 2px rgba(23,35,31,.1);
+  --shadow-md:0 4px 14px rgba(23,35,31,.14);
+  --shadow-lg:0 10px 32px rgba(23,35,31,.2);
+  --r-1:4px; --r-2:8px; --r-3:14px; --radius:8px; --radius-lg:14px; --radius-pill:999px;
+  --serif:Charter,"Bitstream Charter","Sitka Text",Cambria,Georgia,serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
 }
