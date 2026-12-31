@@ -21,7 +21,7 @@ function fanSvg(){
     const ch=mejor([...ws,sw[0]].filter(Boolean)),fu=mejor([...ws,...sw]),dist=sw.length>1;
     /* a zoom normal: nombre y primer apellido si la letra sale a 6,5 o más; al acercar: nombre completo (también el único texto de los sectores más finos) */
     const bas=ch&&ch[1]>=6.5?ch:null,det=fu&&fu[1]>=.9&&(dist||!bas)?fu:null;
-    if(bas||det)txt+=(bas?tx(bas[0],bas[1],'bas'):'<text class="bas" data-fs="0" style="display:none"></text>')+(det?tx(det[0],det[1],'det'):'');
+    if(bas||det)txt+=`<g data-t="${id}">`+(bas?tx(bas[0],bas[1],'bas'):'<text class="bas" data-fs="0" style="display:none"></text>')+(det?tx(det[0],det[1],'det'):'')+'</g>';
     const nb=sibsAll(id).length,nbt=sibsAll(id).filter(tentP).length;
     if(nb&&Math.max(aw,(r2-r1))>=18&&aw>=18){const[bx,by]=P(r2-1,am);bad+=`<g class="bad" data-act="sibs" data-id2="${id}"><title>${nb} hermano${nb>1?'s':''}${nbt?` (${nbt} sin confirmar *)`:''}: pulsa para verlos</title><circle cx="${bx}" cy="${by}" r="9"${nbt?' style="stroke:var(--warn);stroke-width:2.5"':''}/><text x="${bx}" y="${by}">+${nb}</text></g>`}
     const[f,m]=parents(id);walk(f,g+1,2*k);walk(m,g+1,2*k+1);
@@ -87,3 +87,14 @@ addEventListener('pointermove',e=>{
 const pend=e=>{ptrs.delete(e.pointerId);pinch=0;if(ptrs.size){const[p]=[...ptrs.values()];drag={x:p[0],y:p[1],moved:true}}else{S.dragged=!!drag?.moved;drag=null;setTimeout(()=>S.dragged=false,0)}};
 addEventListener('pointerup',pend);addEventListener('pointercancel',pend);
 
+
+/* Linaje al pasar el ratón: se atenúa todo salvo la persona y sus antepasados (solo con ratón, no al tocar) */
+{let hid=null,marcados=[];const limpia=()=>{marcados.forEach(e=>e.classList.remove('lin-on'));marcados=[];$('#svg')?.classList.remove('lin');hid=null};
+ const ancest=id=>{const r=[];const f=(i,d)=>{if(!i||d>S.gens)return;r.push(i);parents(i).forEach(p=>f(p,d+1))};f(id,1);return r};
+ matchMedia('(hover:hover)').matches&&document.addEventListener('mouseover',e=>{
+  const g=e.target.closest?.('#svg .sec[data-id]'),svg=$('#svg');
+  if(!g||!svg)return hid&&limpia();
+  const id=g.dataset.id;if(id===hid)return;limpia();hid=id;
+  ancest(id).forEach(i=>svg.querySelectorAll(`[data-id="${i}"],[data-t="${i}"]`).forEach(x=>{x.classList.add('lin-on');marcados.push(x)}));
+  svg.classList.add('lin')});
+ document.addEventListener('mouseout',e=>{if(hid&&!e.relatedTarget?.closest?.('#svg .sec'))limpia()})}
