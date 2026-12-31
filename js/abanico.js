@@ -170,7 +170,8 @@ function imprime(){
   else{
     const wu=W/LEG,hu=H/LEG,ov=30,cols=Math.max(1,Math.ceil((bw-ov)/(wu-ov))),rows=Math.max(1,Math.ceil((bh-ov)/(hu-ov))),fs=bw/38;
     const hay=(x,y)=>cj.some(b=>b.x<x+wu&&b.x+b.width>x&&b.y<y+hu&&b.y+b.height>y),T=[];let marco='';for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const x=bx+c*(wu-ov),y=by+r*(hu-ov);if(!hay(x,y))continue;T.push([x,y]);marco+=`<rect x="${x}" y="${y}" width="${wu}" height="${hu}" fill="none" stroke="var(--warn)" stroke-width="${fs/12}" stroke-dasharray="${fs/3} ${fs/4}"/><text x="${x+fs/2}" y="${y+fs*1.4}" font-size="${fs}" style="fill:var(--warn);font-family:var(--sans);font-weight:700">${T.length+1}</text>`}
-    const tot=T.length+1;hojas.push(pag([bx,by,bw,bh],sFit*PX,1,tot,marco));
+    const tot=T.length+1,gw=Math.max(bw,(cols-1)*(wu-ov)+wu)+fs/2,gh=Math.max(bh,(rows-1)*(hu-ov)+hu)+fs/2;   /* la vista general incluye todas las hojas enteras, también las que sobresalen del dibujo */
+    hojas.push(pag([bx-fs/4,by-fs/4,gw,gh],Math.min(W/gw,H/gh)*PX,1,tot,marco));
     T.forEach(([x,y],i)=>hojas.push(pag([x,y,wu,hu],KT,i+2,tot)))}
   const cont=document.createElement('div');cont.id='imprime';hojas.forEach(h=>cont.append(h));document.body.append(cont);
   const fin=()=>{cont.remove();removeEventListener('afterprint',fin)};addEventListener('afterprint',fin);
