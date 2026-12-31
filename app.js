@@ -603,12 +603,13 @@ function fanSvg(){
   /* 2) reparto angular: cada persona ocupa lo que suman sus antepasados (en grados); una persona sin padres necesita al menos lo que mide su casilla (~26 px) */
   const memo=new Map(),peso=(id,g)=>{if(!id||g>N)return 0;const k=id+'@'+g;if(memo.has(k))return memo.get(k);
     const mn=Math.min(40,26/(rA[g]+W[g]/2)*180/Math.PI),sp=g<N?parents(id).reduce((a,p)=>a+peso(p,g+1),0):0,v=Math.max(mn,sp);memo.set(k,v);return v};
-  const walk=(id,g,a1,a2)=>{
+  /* el color es el del abuelo del que se desciende: cada línea conserva su color aunque cambie el reparto de ángulos */
+  const walk=(id,g,a1,a2,qi)=>{
     if(!id||g>N)return;
     gmax=Math.max(gmax,g);
     const am=(a1+a2)/2;
     const r1=rA[g],r2=rA[g]+W[g],rm=(r1+r2)/2,aw=(a2-a1)*Math.PI/180*rm,RWg=W[g];
-    const q=Math.min(3,Math.floor((am+SPAN/2)/(SPAN/4))),col=g===2?'var(--fan-mid)':QC[q];
+    const col=g===2?'var(--fan-mid)':QC[Math.min(3,qi)];
     {const y=+(get(S.indi[id],'BIRT.DATE')||'').match(/\d{4}/)?.[0];if(y)pts.push([rm,y])}
     const off=S.rama&&ramas()[S.rama==='pat'?'mat':'pat'].has(id);out+=`<g class="sec ${id===S.sel?'sel':''}${off?' off':''}" data-id="${id}" style="--g:${g}"><title>${esc(nm(id))} ${life(id)} · ${NIVEL[nivel(id)]}</title><path d="${sector(r1,r2,a1,a2)}" fill="var(--fan-empty)" stroke="none"/><path d="${sector(r1,r2,a1,a2)}" fill="${DU.has(id)?'var(--fan-tent)':col}" fill-opacity="${DU.has(id)?.85:S.pruebas&&nivel(id)<2?.18:Math.max(.45,.95-.08*g)}"${DU.has(id)?' stroke="var(--warn)" stroke-width="2.5"':S.pruebas&&nivel(id)<2?' stroke="var(--warn)" stroke-dasharray="3 3" stroke-width="1"':''}/></g>`;
     /* el texto va aparte y encaja en la casilla: se prueba con 3 líneas, 2 líneas o 1 */
@@ -623,11 +624,11 @@ function fanSvg(){
     if(bas||det)txt+=`<g data-t="${id}">`+(bas?tx(bas[0],bas[1],'bas'):'<text class="bas" data-fs="0" style="display:none"></text>')+(det?tx(det[0],det[1],'det'):'')+'</g>';
     const nb=sibsAll(id).length,nbt=sibsAll(id).filter(tentP).length;
     if(nb&&Math.max(aw,(r2-r1))>=18&&aw>=18){const[bx,by]=P(r2-1,am);bad+=`<g class="bad" data-act="sibs" data-id2="${id}"><title>${nb} hermano${nb>1?'s':''}${nbt?` (${nbt} sin confirmar *)`:''}: pulsa para verlos</title><circle cx="${bx}" cy="${by}" r="9"${nbt?' style="stroke:var(--warn);stroke-width:2.5"':''}/><text x="${bx}" y="${by}">+${nb}</text></g>`}
-    const[f,m]=parents(id);if(g<N)reparte(f,m,g+1,a1,a2,0);
+    const[f,m]=parents(id);if(g<N)reparte(f,m,g+1,a1,a2,0,qi);
   };
   /* reparte [a1,a2] entre padre y madre según su peso; en la raíz deja un hueco claro entre las dos ramas principales */
-  const reparte=(f,m,g,a1,a2,hueco)=>{const wf=Math.sqrt(peso(f,g)),wm=Math.sqrt(peso(m,g));   /* raíz cuadrada: más familiares, más sitio, pero sin que una rama grande se coma el abanico */if(!wf||!wm)return void(wf?walk(f,g,a1,a2):walk(m,g,a1,a2));
-    const af=(a2-a1-hueco)*wf/(wf+wm);walk(f,g,a1,a1+af);walk(m,g,a1+af+hueco,a2)};
+  const reparte=(f,m,g,a1,a2,hueco,qi)=>{const fq=g===2?0:g===3?qi*2:qi,mq=g===2?1:g===3?qi*2+1:qi;const wf=Math.sqrt(peso(f,g)),wm=Math.sqrt(peso(m,g));   /* raíz cuadrada: más familiares, más sitio, pero sin que una rama grande se coma el abanico */if(!wf||!wm)return void(wf?walk(f,g,a1,a2,fq):walk(m,g,a1,a2,mq));
+    const af=(a2-a1-hueco)*wf/(wf+wm);walk(f,g,a1,a1+af,fq);walk(m,g,a1+af+hueco,a2,mq)};
   {const[a,b]=parents(S.root);if(famc(S.root))reparte(a,b,2,-SPAN/2,SPAN/2,0)}
   const R=rA[N+1],c0=sibs(S.root),n0=c0.length,cols=n0>3?Math.ceil(n0/2):n0,rows=n0>3?2:1,rr=Math.min(28,(n0>3?46:R0-6)/cols);
   const centro=c0.map((id,i)=>{
