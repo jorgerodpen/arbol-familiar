@@ -99,7 +99,7 @@ def md(d, n):
     except Exception: return ""
 def lectura_hecha(t):
     i = t.find("Diferencias entre lecturas")
-    return i >= 0 and not re.search(r"\bpendientes?\b", t[i:i + 400].lower())   # con límite de palabra: «dependientes» no es «pendiente»
+    return i >= 0 and not re.match(r"\W*(segunda lectura\W*)?pendientes?\b", t[i + 27:i + 80].lower())   # solo cuenta como pendiente si la sección EMPIEZA así; una duda que mencione «pendientes» (defunciones pendientes) no la anula
 def lotes(d, maximo):
     """(por transcribir, por analizar): lo que aún no tiene .md (o lo dejó una IA externa sin comprobar) y lo transcrito con sus dos lecturas que aún no se ha analizado."""
     docs = [NFC(n) for n in os.listdir(d / "Documentos") if not n.endswith(".md") and not n.startswith(".")]
