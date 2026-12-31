@@ -30,8 +30,8 @@ const lecH=(h,c)=>h.replace(LEC,m=>{const n=c.n++,u=m.match(USR);return u?`<span
 const nDud=t=>(String(t).match(DUD)||[]).length;
 function ayuda(){
   $('#menu').style.display='none';
-  const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:150;background:rgba(241,237,228,.92);backdrop-filter:blur(4px);overflow:auto;padding:5vh 16px';
-  o.innerHTML=`<div style="max-width:680px;margin:0 auto;background:#fff;border-radius:18px;padding:28px 32px;box-shadow:0 8px 30px rgba(0,0,0,.12);line-height:1.5;font-size:16px">
+  const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:150;background:var(--veil-2);backdrop-filter:blur(4px);overflow:auto;padding:5vh 16px';
+  o.innerHTML=`<div style="max-width:680px;margin:0 auto;background:var(--surface);border-radius:18px;padding:28px 32px;box-shadow:0 8px 30px var(--shade);line-height:1.5;font-size:16px">
   <div style="display:flex;justify-content:space-between;align-items:center"><h1 style="font:500 30px var(--serif);margin:0">Cómo funciona</h1><button class="b o" id="ayc">Cerrar</button></div>
   <p>Este es <b>nuestro árbol familiar</b>: un sitio para ver quiénes somos, guardar los documentos y fotos antiguos que tengamos por casa y completarlo entre todos poco a poco.</p>
   <h3>Moverse por el árbol</h3>
@@ -590,7 +590,7 @@ async function trCaducados(){if(!S.dir||S.sample)return;try{const L=await readJs
 /* ---------- abanico ---------- */
 const P=(r,a)=>[(r*Math.sin(a*Math.PI/180)).toFixed(1),(-r*Math.cos(a*Math.PI/180)).toFixed(1)];
 const sector=(r1,r2,a1,a2)=>`M${P(r2,a1)}A${r2} ${r2} 0 0 1 ${P(r2,a2)}L${P(r1,a2)}A${r1} ${r1} 0 0 0 ${P(r1,a1)}Z`;
-const QC=['#e6dac0','#cfe4c6','#cddbe8','#efd2d2'],SPAN=240,R0=58,RW=92;
+const QC=['var(--q1)','var(--q2)','var(--q3)','var(--q4)'],SPAN=240,R0=58,RW=92;
 function fanSvg(){
   const N=S.gens,DU=dudosas();let out='',txt='',bad='',gmax=2;const pts=[];
   const walk=(id,g,k)=>{
@@ -598,9 +598,9 @@ function fanSvg(){
     gmax=Math.max(gmax,g);
     const n=1<<(g-1),a1=-SPAN/2+SPAN*k/n,a2=a1+SPAN/n,am=(a1+a2)/2;
     const r1=R0+(g-2)*RW,r2=r1+RW,rm=(r1+r2)/2,aw=(a2-a1)*Math.PI/180*rm;
-    const q=Math.min(3,Math.floor((am+SPAN/2)/(SPAN/4))),col=g===2?'#ebe5d8':QC[q];
+    const q=Math.min(3,Math.floor((am+SPAN/2)/(SPAN/4))),col=g===2?'var(--fan-mid)':QC[q];
     {const y=+(get(S.indi[id],'BIRT.DATE')||'').match(/\d{4}/)?.[0];if(y)pts.push([rm,y])}
-    const off=S.rama&&ramas()[S.rama==='pat'?'mat':'pat'].has(id);out+=`<g class="sec ${id===S.sel?'sel':''}${off?' off':''}" data-id="${id}"><title>${esc(nm(id))} ${life(id)} · ${NIVEL[nivel(id)]}</title><path d="${sector(r1,r2,a1,a2)}" fill="#f4f2ed" stroke="none"/><path d="${sector(r1,r2,a1,a2)}" fill="${DU.has(id)?'#f0b9a6':col}" fill-opacity="${DU.has(id)?.85:S.pruebas&&nivel(id)<2?.18:Math.max(.45,.95-.08*g)}"${DU.has(id)?' stroke="#c2410c" stroke-width="2.5"':S.pruebas&&nivel(id)<2?' stroke="#c2410c" stroke-dasharray="3 3" stroke-width="1"':''}/></g>`;
+    const off=S.rama&&ramas()[S.rama==='pat'?'mat':'pat'].has(id);out+=`<g class="sec ${id===S.sel?'sel':''}${off?' off':''}" data-id="${id}"><title>${esc(nm(id))} ${life(id)} · ${NIVEL[nivel(id)]}</title><path d="${sector(r1,r2,a1,a2)}" fill="var(--fan-empty)" stroke="none"/><path d="${sector(r1,r2,a1,a2)}" fill="${DU.has(id)?'var(--fan-tent)':col}" fill-opacity="${DU.has(id)?.85:S.pruebas&&nivel(id)<2?.18:Math.max(.45,.95-.08*g)}"${DU.has(id)?' stroke="var(--warn)" stroke-width="2.5"':S.pruebas&&nivel(id)<2?' stroke="var(--warn)" stroke-dasharray="3 3" stroke-width="1"':''}/></g>`;
     /* el texto va aparte y encaja en la casilla: se prueba con 3 líneas, 2 líneas o 1 */
     const[gv,sv]=split(id),ws=gv.split(' ').filter(Boolean),sw=sv.split(' ').filter(Boolean);
     /* nombre en el menor número de líneas posible: se prueban todos los cortes de las palabras en 1, 2, 3… líneas y se elige el de letra más grande (la que cabe a lo largo del anillo y a lo ancho del sector) */
@@ -612,19 +612,19 @@ function fanSvg(){
     const bas=ch&&ch[1]>=6.5?ch:null,det=fu&&fu[1]>=.9&&(dist||!bas)?fu:null;
     if(bas||det)txt+=(bas?tx(bas[0],bas[1],'bas'):'<text class="bas" data-fs="0" style="display:none"></text>')+(det?tx(det[0],det[1],'det'):'');
     const nb=sibsAll(id).length,nbt=sibsAll(id).filter(tentP).length;
-    if(nb&&Math.max(aw,(r2-r1))>=18&&aw>=18){const[bx,by]=P(r2-1,am);bad+=`<g class="bad" data-act="sibs" data-id2="${id}"><title>${nb} hermano${nb>1?'s':''}${nbt?` (${nbt} sin confirmar *)`:''}: pulsa para verlos</title><circle cx="${bx}" cy="${by}" r="9"${nbt?' style="stroke:#c2410c;stroke-width:2.5"':''}/><text x="${bx}" y="${by}">+${nb}</text></g>`}
+    if(nb&&Math.max(aw,(r2-r1))>=18&&aw>=18){const[bx,by]=P(r2-1,am);bad+=`<g class="bad" data-act="sibs" data-id2="${id}"><title>${nb} hermano${nb>1?'s':''}${nbt?` (${nbt} sin confirmar *)`:''}: pulsa para verlos</title><circle cx="${bx}" cy="${by}" r="9"${nbt?' style="stroke:var(--warn);stroke-width:2.5"':''}/><text x="${bx}" y="${by}">+${nb}</text></g>`}
     const[f,m]=parents(id);walk(f,g+1,2*k);walk(m,g+1,2*k+1);
   };
   if(famc(S.root)){const[a,b]=parents(S.root);walk(a,2,0);walk(b,2,1)}
   const R=R0+(N-1)*RW,c0=sibs(S.root),n0=c0.length,cols=n0>3?Math.ceil(n0/2):n0,rows=n0>3?2:1,rr=Math.min(28,(n0>3?46:R0-6)/cols);
   const centro=c0.map((id,i)=>{
     const r=Math.floor(i/cols),c=i%cols,inRow=Math.min(cols,n0-r*cols),x=(c-(inRow-1)/2)*2*rr,y=rows===1?0:(r-.5)*2*rr;
-    return `<g class="sec ${id===S.sel?'sel':''}" data-id="${id}"><title>${esc(nm(id))}</title><circle cx="${x}" cy="${y}" r="${rr-1}" fill="${id===S.root?'#fff':'#f6f3ea'}" stroke="#d9d2bf" stroke-width="1.5" style="cursor:pointer"/><text x="${x}" y="${y+(rr>20?6:4)}" text-anchor="middle" font-size="${rr>20?18:rr>12?12:9}" style="font-family:var(--serif);fill:#3b372d;pointer-events:none">${esc(ini(id))}</text></g>`}).join('');
+    return `<g class="sec ${id===S.sel?'sel':''}" data-id="${id}"><title>${esc(nm(id))}</title><circle cx="${x}" cy="${y}" r="${rr-1}" fill="${id===S.root?'var(--surface)':'var(--fan-hole)'}" stroke="var(--line-4)" stroke-width="1.5" style="cursor:pointer"/><text x="${x}" y="${y+(rr>20?6:4)}" text-anchor="middle" font-size="${rr>20?18:rr>12?12:9}" style="font-family:var(--serif);fill:var(--fan-text);pointer-events:none">${esc(ini(id))}</text></g>`}).join('');
   /* nombre bajo el centro: en dos líneas si hay varios hermanos, y con un borde claro para que se lea aunque toque el abanico */
   const lin=n0>3?[`${split(S.root)[0]} y ${n0-1} hermanos`]:[c0.map(i=>split(i)[0]).join(' y '),split(c0[0])[1]].filter(Boolean),
     etiqueta=lin.map((t,k)=>`<tspan x="0" dy="${k?16:0}">${esc(t)}</tspan>`).join('');
   const[eraR,era]=S.era?eraSvg(pts,R0+(gmax-1)*RW):['',''];
-  return{html:eraR+centro+`<text text-anchor="middle" y="${R0+18}" font-size="13" style="fill:#4f4a40;pointer-events:none;paint-order:stroke;stroke:#f4f2ed;stroke-width:5px;stroke-linejoin:round">${etiqueta}</text>`+out+`<g class="lab">${txt}</g>${era}<g>${bad}</g>`,R};
+  return{html:eraR+centro+`<text text-anchor="middle" y="${R0+18}" font-size="13" style="fill:var(--fan-text-2);pointer-events:none;paint-order:stroke;stroke:var(--fan-empty);stroke-width:5px;stroke-linejoin:round">${etiqueta}</text>`+out+`<g class="lab">${txt}</g>${era}<g>${bad}</g>`,R};
 }
 /* Escala de años: marcas cada 50 años (…1900, 1950, 2000…) sobre los anillos, según el año de nacimiento de las personas que se ven.
    Cada anillo es una generación, no un año fijo: la posición de cada marca sale de una recta (mínimos cuadrados) año~radio con vuestras fechas. Se dibuja dentro del abanico, así que escala con el zoom. */
@@ -638,8 +638,8 @@ function eraSvg(pts,R){  /* devuelve [círculos completos (van debajo del árbol
   for(let y=Math.floor(Math.min(lo,yOut)/50)*50;y<=Math.ceil(hi/50)*50;y+=50){
     const r=rad(y);if(r<R0-RW*.4||r>R+RW*.3)continue;
     const a=SPAN/2,[x1,y1]=P(r,-a),[x2,y2]=P(r,a),[lx,ly]=P(r,a+7),[mx,my2]=P(r,-a-7);
-    const lab=(x,yy,anc)=>`<text x="${x}" y="${(+yy+4).toFixed(1)}" text-anchor="${anc}" font-size="12" style="fill:#6b6454;paint-order:stroke;stroke:#f4f2ed;stroke-width:4px;stroke-linejoin:round">${y}</text>`;
-    out.push(`<g style="pointer-events:none"><title>Hacia ${y}: año aproximado de nacimiento en este anillo</title>${lab(lx,ly,'start')}${lab(mx,my2,'end')}</g>`);rings.push(`<circle r="${r.toFixed(1)}" fill="none" stroke="#6b6454" stroke-opacity=".4" stroke-width="1" stroke-dasharray="2 5" style="pointer-events:none"/>`);
+    const lab=(x,yy,anc)=>`<text x="${x}" y="${(+yy+4).toFixed(1)}" text-anchor="${anc}" font-size="12" style="fill:var(--fan-ring);paint-order:stroke;stroke:var(--fan-empty);stroke-width:4px;stroke-linejoin:round">${y}</text>`;
+    out.push(`<g style="pointer-events:none"><title>Hacia ${y}: año aproximado de nacimiento en este anillo</title>${lab(lx,ly,'start')}${lab(mx,my2,'end')}</g>`);rings.push(`<circle r="${r.toFixed(1)}" fill="none" stroke="var(--fan-ring)" stroke-opacity=".4" stroke-width="1" stroke-dasharray="2 5" style="pointer-events:none"/>`);
   }
   return [`<g class="era">${rings.join('')}</g>`,`<g class="era">${out.join('')}</g>`];
 }
@@ -736,7 +736,7 @@ function vDocs(){
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px"><button class="b ${f==='todos'?'':'o'}" data-act="dfilter" data-f="todos">Todos</button><button class="b ${f==='vinc'?'':'o'}" data-act="dfilter" data-f="vinc">Vinculados${nv?` (${nv})`:''}</button><button class="b ${f==='sinv'?'':'o'}" data-act="dfilter" data-f="sinv">Sin vincular${nsv?` (${nsv})`:''}</button><button class="b ${f==='sinp'?'':'o'}" data-act="dfilter" data-f="sinp">Sin procesar${nsp?` (${nsp})`:''}</button>
       <input type="text" id="dq" placeholder="Buscar por título o persona…" value="${esc(S.dq)}" style="width:260px;margin:0">
       <select id="dord" class="so"><option value="nombre"${(S.dord||'nombre')==='nombre'?' selected':''}>Orden: nombre</option><option value="nuevos"${S.dord==='nuevos'?' selected':''}>Orden: últimos subidos</option><option value="fecha"${S.dord==='fecha'?' selected':''}>Orden: fecha del documento (antiguos primero)</option></select>
-      <span style="flex:1"></span><label class="b" style="color:#fff">+ Añadir documentos<input type="file" multiple hidden data-up=""></label></div>
+      <span style="flex:1"></span><label class="b" style="color:var(--ink-btn-text)">+ Añadir documentos<input type="file" multiple hidden data-up=""></label></div>
     ${S.D.length?'':'<div class="drop">Arrastra aquí los documentos, o pulsa «Añadir documentos». Un documento puede mencionar a <b>varias personas</b>: lo vinculas a todas al abrirlo.</div>'}
     <div id="dbar" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px">${dBar()}</div>
     <div id="dgrid">${dGrid()}</div></div>`;
@@ -845,7 +845,7 @@ function placeSel(i){
 const chips=L=>L.slice(0,8).map(id=>`<span class="chip" data-act="tperson" data-id="${id}">${esc(nm(id))}</span>`).join(' ');
 function tablaProg(){
   const pg=progreso();
-  const GN=[pg&&pg[0]&&pg[0].n>1?'Hermanos':'Tú','Padres','Abuelos','Bisabuelos','Tatarabuelos','Trastatarabuelos'],full=(a,b)=>a>=b?'<span style="color:#2e7d32">'+ic('checkmark-outline')+' '+a+'/'+b+'</span>':a+'/'+b;
+  const GN=[pg&&pg[0]&&pg[0].n>1?'Hermanos':'Tú','Padres','Abuelos','Bisabuelos','Tatarabuelos','Trastatarabuelos'],full=(a,b)=>a>=b?'<span style="color:var(--ok)">'+ic('checkmark-outline')+' '+a+'/'+b+'</span>':a+'/'+b;
   const tabla=pg?`<h3>Cuánto falta</h3><p class="sub">Antepasados de ${esc(clabel(S.root))}, generación a generación. Una celda completa lleva ${ic('checkmark-outline')}.</p>
     <div style="overflow:auto"><table class="pg"><tr><th>Generación</th><th>En el árbol</th><th>Nacimiento</th><th>Lugar</th><th>Defunción</th><th>Con documento</th></tr>
     ${pg.map(r=>`<tr><td>${r.g}. ${GN[r.g-1]||'Generación '+r.g}</td><td>${full(r.n,r.pos)}</td><td>${full(r.nac,r.n)}</td><td>${full(r.lug,r.n)}</td><td>${r.fall?full(r.fdat,r.fall):'–'}</td><td>${full(r.doc,r.n)}</td></tr>`).join('')}</table></div>
@@ -865,9 +865,9 @@ function ramasProg(){
     return{n,pct:Math.round(100*n/pos),c,ys,doc:todos.filter(doc).length,ndoc:todos.length,
       nl:todos.filter(i=>get(S.indi[i],'BIRT.DATE')&&get(S.indi[i],'BIRT.PLAC')).length,abiertas:todos.filter(i=>!parc(i).length).length}};
   const A=G.map(st),pc=(a,b)=>b?Math.round(100*a/b):0,NM=['','','hasta los abuelos','hasta los bisabuelos','hasta los tatarabuelos','hasta los trastatarabuelos'];
-  const col=['#3b6e8f','#a24c5c'],gana=[0,0];
+  const col=['var(--paterna)','var(--materna)'],gana=[0,0];
   const fila=(t,v,txt,mejor,barra)=>{const w=mejor==null?-1:v[0]===v[1]?-1:(mejor==='max'?v[0]>v[1]:v[0]<v[1])?0:1;if(w>=0)gana[w]++;
-    return `<tr><td>${t}</td>${[0,1].map(k=>`<td${w===k?' style="font-weight:600;color:#2e7d32"':''}>${txt[k]}${w===k?' '+ic('checkmark-outline'):''}${barra?`<div style="height:6px;border-radius:3px;background:var(--line);margin-top:4px;min-width:90px"><div style="width:${v[k]}%;height:100%;border-radius:3px;background:${col[k]}"></div></div>`:''}</td>`).join('')}</tr>`};
+    return `<tr><td>${t}</td>${[0,1].map(k=>`<td${w===k?' style="font-weight:600;color:var(--ok)"':''}>${txt[k]}${w===k?' '+ic('checkmark-outline'):''}${barra?`<div style="height:6px;border-radius:3px;background:var(--line);margin-top:4px;min-width:90px"><div style="width:${v[k]}%;height:100%;border-radius:3px;background:${col[k]}"></div></div>`:''}</td>`).join('')}</tr>`};
   const filas=[
     fila('Antepasados en el árbol',A.map(a=>a.pct),A.map(a=>`${a.pct}% · ${a.n} de ${pos}`),'max',true),
     fila('Generaciones completas',A.map(a=>a.c),A.map(a=>a.c?(a.c===1?'solo '+['el padre','la madre'][A.indexOf(a)]:NM[a.c]||a.c+' generaciones'):'ninguna'),'max'),
@@ -880,7 +880,7 @@ function ramasProg(){
     <div style="overflow:auto"><table class="pg"><tr><th></th><th style="color:${col[0]}">Rama paterna${f?' · '+esc(short(f)):''}</th><th style="color:${col[1]}">Rama materna${m?' · '+esc(short(m)):''}</th></tr>${filas}</table></div>`}
 function vProg(){const t=tablaProg().replace('<h3>Cuánto falta</h3>','<h3>Generación a generación</h3>');$('#stage').innerHTML=`<div class="col"><h1>Progreso</h1>${ramasProg()}${t||'<p class="sub">Todavía no hay árbol.</p>'}${regBusq()}</div>`}
 /* la IA marca con prioridad 1 lo que se comprueba rápido y hace avanzar; las listas salen ordenadas por prioridad */
-const rapido=x=>{const n=x.prioridad;if(!(n>=1&&n<=3))return '';const c=['#c2410c','#8a6d1d','#6b7280'][n-1];return `<div class="why"><span class="chip" style="font-size:12px;cursor:default;border-color:${c};color:${c}">Prioridad ${['alta','media','baja'][n-1]}</span>${x.porque?' '+esc(x.porque):''}</div>`};
+const rapido=x=>{const n=x.prioridad;if(!(n>=1&&n<=3))return '';const c=['var(--warn)','var(--prio-2)','var(--prio-3)'][n-1];return `<div class="why"><span class="chip" style="font-size:12px;cursor:default;border-color:${c};color:${c}">Prioridad ${['alta','media','baja'][n-1]}</span>${x.porque?' '+esc(x.porque):''}</div>`};
 /* lo que la IA buscó con Chrome: lo que no abrió, aparte de lo que miró y no encontró */
 function regBusq(){
   const B=(S.busq||[]).filter(b=>b&&b.sitio),bl=b=>/^bloqueado/i.test(b.resultado||''),dd=b=>/^(imagen|índice|ficha)$/.test(b.nivel||'')?b.nivel+' · ':'';
@@ -898,7 +898,7 @@ function vHuecos(){
       ${x.chrome?`<div class="why"><b>Búsqueda con Chrome (${esc(x.chrome.fecha||'')}):</b> ${esc(x.chrome.resultado||'')}${(x.chrome.fichas||[]).map(f=>`<br>· ${esc(f.titulo||'')}${f.signatura?' ('+esc(f.signatura)+')':''}${f.nota?': '+esc(f.nota):''}${/^https?:\/\//.test(f.url||'')?` <a href="${esc(f.url)}" target="_blank" rel="noopener">abrir ${ic('open-outline')}</a>`:''}`).join('')}</div>`:''}
       ${S.frj===i?`<label style="display:block;margin-top:10px;font-size:14px">¿Qué habéis encontrado? <span class="sub">(opcional; si había un documento, subidlo en Documentos)</span></label><textarea id="frj" rows="3" placeholder="Ej.: No hay nada de esos años / Hay un libro de 1850 a 1870, folio 45…"></textarea>
         <button class="b" data-act="fte2" data-i="${i}">Marcar como consultada</button><button class="b o" data-act="fcancela">Cancelar</button>`
-      :`${/^https?:\/\//.test(x.url||'')?`<a class="b" href="${esc(x.url)}" target="_blank" rel="noopener" style="display:inline-block;text-decoration:none;color:#fff">Abrir ${ic('open-outline')}</a>`:''}${/^[^@\s]+@[^@\s]+$/.test(x.correo||'')?`<a class="b" href="mailto:${esc(x.correo)}?subject=${encodeURIComponent(x.asunto||'')}&body=${encodeURIComponent(x.cuerpo||'')}" style="display:inline-block;text-decoration:none;color:#fff">Escribir al archivo ${ic('mail-outline')}</a>`:''}<button class="b o" data-act="fte" data-i="${i}">Ya la he mirado</button>
+      :`${/^https?:\/\//.test(x.url||'')?`<a class="b" href="${esc(x.url)}" target="_blank" rel="noopener" style="display:inline-block;text-decoration:none;color:var(--ink-btn-text)">Abrir ${ic('open-outline')}</a>`:''}${/^[^@\s]+@[^@\s]+$/.test(x.correo||'')?`<a class="b" href="mailto:${esc(x.correo)}?subject=${encodeURIComponent(x.asunto||'')}&body=${encodeURIComponent(x.cuerpo||'')}" style="display:inline-block;text-decoration:none;color:var(--ink-btn-text)">Escribir al archivo ${ic('mail-outline')}</a>`:''}<button class="b o" data-act="fte" data-i="${i}">Ya la he mirado</button>
       <details><summary>Más opciones</summary><button class="b o" data-act="fpista" data-i="${i}">Guardar una pista</button></details>`}</div>`;
   $('#stage').innerHTML=`<div class="col">${revHead()}<p class="sub">${S.view==='fuentes'?'Archivos donde podéis buscar o pedir copia vosotros: la IA no puede abrirlos sola.':'Lo que no cuadra en el árbol.'}</p>
     ${S.view==='fuentes'&&ftp.length?`<h3>Posibles fuentes (${ftp.length})</h3>${ftp.map(fcard).join('')}`:''}
@@ -961,7 +961,7 @@ function vProp(){
   };
   const isD=p=>p.campo==='DOCUMENTO'&&p.fuente,pr=([p])=>{const L=[p.persona,...(link(p)?String(p.valor).split(',').map(s=>s.trim()):[])];return enRama(L)&&enBusq(L)},oth=S.prop.map((p,i)=>[p,i]).filter(([p])=>!isD(p)).filter(pr),dcs=S.prop.map((p,i)=>[p,i]).filter(([p])=>isD(p)).filter(pr);
   const grupo=dcs.length>1?`<div class="sheet"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><b style="font-size:18px">La IA ha encontrado ${dcs.length} documentos</b><button class="b" data-act="aceptadocs" style="margin:0">Analizar todos</button></div><details class="grp" style="margin-top:10px"><summary class="sub" style="cursor:pointer">Ver uno a uno</summary>${dcs.map(([p,i])=>card(p,i)).join('')}</details></div>`:dcs.map(([p,i])=>card(p,i)).join('');
-  $('#stage').innerHTML=`<div class="col">${revHead()}<p class="sub">Cambios que sugiere la IA. No se cambia nada hasta que aceptes.</p>${oth.map(([p,i])=>card(p,i)).join('')}${grupo||''}${S.prop.length?'':'<p class="sub">No hay propuestas pendientes.</p>'}${decididas().length?`<details style="margin-top:18px"><summary class="sub" style="cursor:pointer">Ya decididas (${decididas().length})</summary>${decididas().slice(0,60).map(({p,ok,f})=>`<div class="sheet" style="padding:10px 14px"><span class="chip" style="cursor:default;background:${ok?'#e4f1e4':'#f6e4e4'}">${ok?ic('checkmark-outline')+' Aceptada':ic('close-outline')+' Rechazada'}${f?' · '+esc(f):''}</span> ${esc(resumenProp(p))}${p.explicacion?`<div class="why"><b>Contexto:</b> ${esc(p.explicacion)}</div>`:''}</div>`).join('')}</details>`:''}</div>`;
+  $('#stage').innerHTML=`<div class="col">${revHead()}<p class="sub">Cambios que sugiere la IA. No se cambia nada hasta que aceptes.</p>${oth.map(([p,i])=>card(p,i)).join('')}${grupo||''}${S.prop.length?'':'<p class="sub">No hay propuestas pendientes.</p>'}${decididas().length?`<details style="margin-top:18px"><summary class="sub" style="cursor:pointer">Ya decididas (${decididas().length})</summary>${decididas().slice(0,60).map(({p,ok,f})=>`<div class="sheet" style="padding:10px 14px"><span class="chip" style="cursor:default;background:${ok?'var(--ok-bg-3)':'var(--bad-bg)'}">${ok?ic('checkmark-outline')+' Aceptada':ic('close-outline')+' Rechazada'}${f?' · '+esc(f):''}</span> ${esc(resumenProp(p))}${p.explicacion?`<div class="why"><b>Contexto:</b> ${esc(p.explicacion)}</div>`:''}</div>`).join('')}</details>`:''}</div>`;
 }
 /* si el documento no se puede traer solo, queda como indicio con el enlace de origen */
 function aIndicio(p){
@@ -1101,7 +1101,7 @@ async function renderPanel(){
   const hist=histDe(id).map(h=>`<div class="ev"><div><small>${esc([h.fecha,h.lugar].filter(Boolean).join(' · '))}</small><h4>${esc(h.titulo)}</h4><p>${esc(h.texto||'')}</p>${(h.fuentes||[]).map(f=>`<span class="chip" data-act="vname" data-n="${esc(f)}">${ic('document-text-outline')} ${esc(f)}</span>`).join('')}</div></div>`).join('')+
     kids(n,'NOTE').map(k=>`<div class="ev"><div><small>Nota</small><p>${esc(k.val).replace(/\n/g,'<br>')}</p></div></div>`).join('');
   const docsH=(docs.map(d=>`<div class="frow" data-act="vname" data-n="${esc(d.name)}"><div class="th" data-th="${esc(d.name)}" style="width:46px;height:58px;flex:none"></div><div><b style="font-weight:600">${esc(d.title||d.name)}</b><small class="sub" style="display:block">${pids(d).filter(x=>x!==id).length?'También: '+esc(pids(d).filter(x=>x!==id).map(short).join(', ')):esc(d.name)}</small></div></div>`).join('')||'<p class="sub">Todavía no hay documentos de esta persona.</p>')+
-    `<div class="drop" data-drop="${id}">Arrastra documentos aquí o <label class="b" style="color:#fff">elegir archivos<input type="file" multiple hidden data-up="${id}"></label></div>`;
+    `<div class="drop" data-drop="${id}">Arrastra documentos aquí o <label class="b" style="color:var(--ink-btn-text)">elegir archivos<input type="file" multiple hidden data-up="${id}"></label></div>`;
   const edit=`<h4>Añadir familiar</h4><p>${[['padre','Padre'],['madre','Madre'],['pareja','Pareja'],['hijo','Hijo/a'],['hermano','Hermano/a']].map(([k,t])=>`<button class="b ${S.add===k?'':'o'}" data-act="add" data-rel="${k}">+ ${t}</button>`).join('')}</p>
     ${S.add?`<div class="addf"><label>Nombre</label><input type="text" id="a1" placeholder="Nombre">
     <label>Apellidos</label><input type="text" id="a2" placeholder="Apellidos">
@@ -1119,7 +1119,7 @@ async function renderPanel(){
     <label>Lugar de defunción</label><input type="text" id="e4" value="${esc(g('DEAT.PLAC'))}">
     <label>Añadir una nota</label><textarea id="e5" rows="3" style="width:100%;border:1px solid var(--line);border-radius:12px;padding:8px;font:inherit"></textarea>
     <button class="b" data-act="guardar">Guardar</button>
-    <p style="margin-top:22px"><button class="b o" data-act="borrar" style="color:#a33">Borrar a ${esc(nm(id))}</button></p>`;
+    <p style="margin-top:22px"><button class="b o" data-act="borrar" style="color:var(--danger)">Borrar a ${esc(nm(id))}</button></p>`;
   const keep=el.dataset.id===id?el.scrollTop:0;el.dataset.id=id;
   el.innerHTML=`<div class="ph"><div class="av">${ini(id)}</div><div><h2>${esc(nm(id))}</h2><small>${life(id)}</small>${(e=>[e.nac,e.def].filter(Boolean).map(t=>`<div class="est" title="Estimación orientativa, no consta en ningún documento ni se guarda en el árbol">≈ ${esc(t)}</div>`).join(''))(estimar(id))}</div><button class="x" data-act="cerrar">${ic('close-outline')}</button></div>
     ${scHtml(id)}<div class="pb">${info}<p><button class="b o" data-act="raiz">Ver árbol desde aquí</button></p>
@@ -1153,8 +1153,8 @@ async function scConfirma(p){let hit=false;
     return(p.campo==='VINCULAR'||p.campo==='ARCHIVAR')&&ids.includes(id)&&ids.includes(a)};
   if(p.campo!=='DOCUMENTO')for(const id of ids)quita(id,k=>(id===p.persona&&k.val===p.campo)||(k.val==='PERSONA'&&liga(id,k)));
   if(hit)await saveInd();return hit}
-const scHtml=id=>{const L=scMarks(id);if(!L.length)return dudosas().has(id)?`<div class="why" style="margin:8px 14px;border-left:4px solid #c2410c;background:#fff4ec"><b style="color:#c2410c">* Sin confirmar</b><br>Cuelga de una persona sin confirmar: tampoco está probada hasta que se confirme esa.</div>`:'';const E={...ETQ,PERSONA:'Esta persona'};
-  return `<div class="why" style="margin:8px 14px;border-left:4px solid #c2410c;background:#fff4ec"><b style="color:#c2410c">* Sin confirmar</b><br>${L.map((k,i)=>`<div style="margin-top:6px">${esc(k.val==='PERSONA'?'Esta persona se ha añadido a partir de un indicio':E[k.val]+': '+fd(get(S.indi[id],k.val))+' viene de un indicio')}; falta un documento oficial. Se confirma al aceptar una propuesta que lo respalde.<br><button class="b o" data-act="scno" data-id="${id}" data-i="${i}">Quitar del árbol</button></div>`).join('')}</div>`};
+const scHtml=id=>{const L=scMarks(id);if(!L.length)return dudosas().has(id)?`<div class="why" style="margin:8px 14px;border-left:4px solid var(--warn);background:var(--warn-bg)"><b style="color:var(--warn)">* Sin confirmar</b><br>Cuelga de una persona sin confirmar: tampoco está probada hasta que se confirme esa.</div>`:'';const E={...ETQ,PERSONA:'Esta persona'};
+  return `<div class="why" style="margin:8px 14px;border-left:4px solid var(--warn);background:var(--warn-bg)"><b style="color:var(--warn)">* Sin confirmar</b><br>${L.map((k,i)=>`<div style="margin-top:6px">${esc(k.val==='PERSONA'?'Esta persona se ha añadido a partir de un indicio':E[k.val]+': '+fd(get(S.indi[id],k.val))+' viene de un indicio')}; falta un documento oficial. Se confirma al aceptar una propuesta que lo respalde.<br><button class="b o" data-act="scno" data-id="${id}" data-i="${i}">Quitar del árbol</button></div>`).join('')}</div>`};
 function applyPariente(p){
   const id=p.persona,rel=p.relacion,n=p.nuevo||{};
   if(!S.indi[id])return toast('Esa persona ya no existe'),false;
@@ -1203,7 +1203,7 @@ async function openDoc0(i,hl={}){
   $('#vs').innerHTML=`<button class="vt" data-act="vclose">${ic('close-outline')}</button>
     ${hl.cita||R?`<div class="quote"><small>Parte que justifica la propuesta${hl.pagina?' · página '+hl.pagina:''}</small><br>${hl.cita?'«'+dud(esc(hl.cita))+'»':'(señalada en el documento)'}${hl.cita&&nDud(hl.cita)?`<br><span class="dudn" style="margin-top:6px">${ic('warning-outline')} lectura dudosa en esta frase</span>`:''}</div>`:''}
     <small>Personas en este documento</small>
-    <div style="margin:6px 0 4px">${l.map(x=>`<span class="chip" style="background:#2a2a2a;color:#e9e6df" data-act="vperson" data-id2="${x}">${esc(nm(x))} <span data-act="unlink" data-p="${x}" title="Quitar">${ic('close-outline')}</span></span>`).join('')||'<span class="sub">Ninguna todavía</span>'}</div>
+    <div style="margin:6px 0 4px">${l.map(x=>`<span class="chip" style="background:var(--dark-3);color:var(--dark-ink)" data-act="vperson" data-id2="${x}">${esc(nm(x))} <span data-act="unlink" data-p="${x}" title="Quitar">${ic('close-outline')}</span></span>`).join('')||'<span class="sub">Ninguna todavía</span>'}</div>
     <div style="display:flex;gap:6px;margin:8px 0 14px"><input type="text" class="pp-input" id="vasg" placeholder="Escribe y elige para añadir a otra persona…" style="margin:0"></div>
     <small>${ic('chatbubble-outline')} Comentario (texto libre)</small>
     <textarea id="vdc" rows="3" placeholder="Escribe aquí lo que sepas de este documento: quién sale, qué ocurrió, por qué se hizo… Ej.: Viaje familiar a Illa Pancha, 2023. La IA lo usa para entender mejor el documento." style="width:100%;margin:6px 0 4px;box-sizing:border-box">${esc((S.dd[d.name]||{}).comentario||'')}</textarea>

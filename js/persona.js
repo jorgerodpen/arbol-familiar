@@ -46,7 +46,7 @@ async function renderPanel(){
   const hist=histDe(id).map(h=>`<div class="ev"><div><small>${esc([h.fecha,h.lugar].filter(Boolean).join(' · '))}</small><h4>${esc(h.titulo)}</h4><p>${esc(h.texto||'')}</p>${(h.fuentes||[]).map(f=>`<span class="chip" data-act="vname" data-n="${esc(f)}">${ic('document-text-outline')} ${esc(f)}</span>`).join('')}</div></div>`).join('')+
     kids(n,'NOTE').map(k=>`<div class="ev"><div><small>Nota</small><p>${esc(k.val).replace(/\n/g,'<br>')}</p></div></div>`).join('');
   const docsH=(docs.map(d=>`<div class="frow" data-act="vname" data-n="${esc(d.name)}"><div class="th" data-th="${esc(d.name)}" style="width:46px;height:58px;flex:none"></div><div><b style="font-weight:600">${esc(d.title||d.name)}</b><small class="sub" style="display:block">${pids(d).filter(x=>x!==id).length?'También: '+esc(pids(d).filter(x=>x!==id).map(short).join(', ')):esc(d.name)}</small></div></div>`).join('')||'<p class="sub">Todavía no hay documentos de esta persona.</p>')+
-    `<div class="drop" data-drop="${id}">Arrastra documentos aquí o <label class="b" style="color:#fff">elegir archivos<input type="file" multiple hidden data-up="${id}"></label></div>`;
+    `<div class="drop" data-drop="${id}">Arrastra documentos aquí o <label class="b" style="color:var(--ink-btn-text)">elegir archivos<input type="file" multiple hidden data-up="${id}"></label></div>`;
   const edit=`<h4>Añadir familiar</h4><p>${[['padre','Padre'],['madre','Madre'],['pareja','Pareja'],['hijo','Hijo/a'],['hermano','Hermano/a']].map(([k,t])=>`<button class="b ${S.add===k?'':'o'}" data-act="add" data-rel="${k}">+ ${t}</button>`).join('')}</p>
     ${S.add?`<div class="addf"><label>Nombre</label><input type="text" id="a1" placeholder="Nombre">
     <label>Apellidos</label><input type="text" id="a2" placeholder="Apellidos">
@@ -64,7 +64,7 @@ async function renderPanel(){
     <label>Lugar de defunción</label><input type="text" id="e4" value="${esc(g('DEAT.PLAC'))}">
     <label>Añadir una nota</label><textarea id="e5" rows="3" style="width:100%;border:1px solid var(--line);border-radius:12px;padding:8px;font:inherit"></textarea>
     <button class="b" data-act="guardar">Guardar</button>
-    <p style="margin-top:22px"><button class="b o" data-act="borrar" style="color:#a33">Borrar a ${esc(nm(id))}</button></p>`;
+    <p style="margin-top:22px"><button class="b o" data-act="borrar" style="color:var(--danger)">Borrar a ${esc(nm(id))}</button></p>`;
   const keep=el.dataset.id===id?el.scrollTop:0;el.dataset.id=id;
   el.innerHTML=`<div class="ph"><div class="av">${ini(id)}</div><div><h2>${esc(nm(id))}</h2><small>${life(id)}</small>${(e=>[e.nac,e.def].filter(Boolean).map(t=>`<div class="est" title="Estimación orientativa, no consta en ningún documento ni se guarda en el árbol">≈ ${esc(t)}</div>`).join(''))(estimar(id))}</div><button class="x" data-act="cerrar">${ic('close-outline')}</button></div>
     ${scHtml(id)}<div class="pb">${info}<p><button class="b o" data-act="raiz">Ver árbol desde aquí</button></p>
@@ -98,8 +98,8 @@ async function scConfirma(p){let hit=false;
     return(p.campo==='VINCULAR'||p.campo==='ARCHIVAR')&&ids.includes(id)&&ids.includes(a)};
   if(p.campo!=='DOCUMENTO')for(const id of ids)quita(id,k=>(id===p.persona&&k.val===p.campo)||(k.val==='PERSONA'&&liga(id,k)));
   if(hit)await saveInd();return hit}
-const scHtml=id=>{const L=scMarks(id);if(!L.length)return dudosas().has(id)?`<div class="why" style="margin:8px 14px;border-left:4px solid #c2410c;background:#fff4ec"><b style="color:#c2410c">* Sin confirmar</b><br>Cuelga de una persona sin confirmar: tampoco está probada hasta que se confirme esa.</div>`:'';const E={...ETQ,PERSONA:'Esta persona'};
-  return `<div class="why" style="margin:8px 14px;border-left:4px solid #c2410c;background:#fff4ec"><b style="color:#c2410c">* Sin confirmar</b><br>${L.map((k,i)=>`<div style="margin-top:6px">${esc(k.val==='PERSONA'?'Esta persona se ha añadido a partir de un indicio':E[k.val]+': '+fd(get(S.indi[id],k.val))+' viene de un indicio')}; falta un documento oficial. Se confirma al aceptar una propuesta que lo respalde.<br><button class="b o" data-act="scno" data-id="${id}" data-i="${i}">Quitar del árbol</button></div>`).join('')}</div>`};
+const scHtml=id=>{const L=scMarks(id);if(!L.length)return dudosas().has(id)?`<div class="why" style="margin:8px 14px;border-left:4px solid var(--warn);background:var(--warn-bg)"><b style="color:var(--warn)">* Sin confirmar</b><br>Cuelga de una persona sin confirmar: tampoco está probada hasta que se confirme esa.</div>`:'';const E={...ETQ,PERSONA:'Esta persona'};
+  return `<div class="why" style="margin:8px 14px;border-left:4px solid var(--warn);background:var(--warn-bg)"><b style="color:var(--warn)">* Sin confirmar</b><br>${L.map((k,i)=>`<div style="margin-top:6px">${esc(k.val==='PERSONA'?'Esta persona se ha añadido a partir de un indicio':E[k.val]+': '+fd(get(S.indi[id],k.val))+' viene de un indicio')}; falta un documento oficial. Se confirma al aceptar una propuesta que lo respalde.<br><button class="b o" data-act="scno" data-id="${id}" data-i="${i}">Quitar del árbol</button></div>`).join('')}</div>`};
 function applyPariente(p){
   const id=p.persona,rel=p.relacion,n=p.nuevo||{};
   if(!S.indi[id])return toast('Esa persona ya no existe'),false;

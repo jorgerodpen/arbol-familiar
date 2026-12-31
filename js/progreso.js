@@ -1,6 +1,6 @@
 function tablaProg(){
   const pg=progreso();
-  const GN=[pg&&pg[0]&&pg[0].n>1?'Hermanos':'Tú','Padres','Abuelos','Bisabuelos','Tatarabuelos','Trastatarabuelos'],full=(a,b)=>a>=b?'<span style="color:#2e7d32">'+ic('checkmark-outline')+' '+a+'/'+b+'</span>':a+'/'+b;
+  const GN=[pg&&pg[0]&&pg[0].n>1?'Hermanos':'Tú','Padres','Abuelos','Bisabuelos','Tatarabuelos','Trastatarabuelos'],full=(a,b)=>a>=b?'<span style="color:var(--ok)">'+ic('checkmark-outline')+' '+a+'/'+b+'</span>':a+'/'+b;
   const tabla=pg?`<h3>Cuánto falta</h3><p class="sub">Antepasados de ${esc(clabel(S.root))}, generación a generación. Una celda completa lleva ${ic('checkmark-outline')}.</p>
     <div style="overflow:auto"><table class="pg"><tr><th>Generación</th><th>En el árbol</th><th>Nacimiento</th><th>Lugar</th><th>Defunción</th><th>Con documento</th></tr>
     ${pg.map(r=>`<tr><td>${r.g}. ${GN[r.g-1]||'Generación '+r.g}</td><td>${full(r.n,r.pos)}</td><td>${full(r.nac,r.n)}</td><td>${full(r.lug,r.n)}</td><td>${r.fall?full(r.fdat,r.fall):'–'}</td><td>${full(r.doc,r.n)}</td></tr>`).join('')}</table></div>
@@ -20,9 +20,9 @@ function ramasProg(){
     return{n,pct:Math.round(100*n/pos),c,ys,doc:todos.filter(doc).length,ndoc:todos.length,
       nl:todos.filter(i=>get(S.indi[i],'BIRT.DATE')&&get(S.indi[i],'BIRT.PLAC')).length,abiertas:todos.filter(i=>!parc(i).length).length}};
   const A=G.map(st),pc=(a,b)=>b?Math.round(100*a/b):0,NM=['','','hasta los abuelos','hasta los bisabuelos','hasta los tatarabuelos','hasta los trastatarabuelos'];
-  const col=['#3b6e8f','#a24c5c'],gana=[0,0];
+  const col=['var(--paterna)','var(--materna)'],gana=[0,0];
   const fila=(t,v,txt,mejor,barra)=>{const w=mejor==null?-1:v[0]===v[1]?-1:(mejor==='max'?v[0]>v[1]:v[0]<v[1])?0:1;if(w>=0)gana[w]++;
-    return `<tr><td>${t}</td>${[0,1].map(k=>`<td${w===k?' style="font-weight:600;color:#2e7d32"':''}>${txt[k]}${w===k?' '+ic('checkmark-outline'):''}${barra?`<div style="height:6px;border-radius:3px;background:var(--line);margin-top:4px;min-width:90px"><div style="width:${v[k]}%;height:100%;border-radius:3px;background:${col[k]}"></div></div>`:''}</td>`).join('')}</tr>`};
+    return `<tr><td>${t}</td>${[0,1].map(k=>`<td${w===k?' style="font-weight:600;color:var(--ok)"':''}>${txt[k]}${w===k?' '+ic('checkmark-outline'):''}${barra?`<div style="height:6px;border-radius:3px;background:var(--line);margin-top:4px;min-width:90px"><div style="width:${v[k]}%;height:100%;border-radius:3px;background:${col[k]}"></div></div>`:''}</td>`).join('')}</tr>`};
   const filas=[
     fila('Antepasados en el árbol',A.map(a=>a.pct),A.map(a=>`${a.pct}% · ${a.n} de ${pos}`),'max',true),
     fila('Generaciones completas',A.map(a=>a.c),A.map(a=>a.c?(a.c===1?'solo '+['el padre','la madre'][A.indexOf(a)]:NM[a.c]||a.c+' generaciones'):'ninguna'),'max'),
@@ -35,7 +35,7 @@ function ramasProg(){
     <div style="overflow:auto"><table class="pg"><tr><th></th><th style="color:${col[0]}">Rama paterna${f?' · '+esc(short(f)):''}</th><th style="color:${col[1]}">Rama materna${m?' · '+esc(short(m)):''}</th></tr>${filas}</table></div>`}
 function vProg(){const t=tablaProg().replace('<h3>Cuánto falta</h3>','<h3>Generación a generación</h3>');$('#stage').innerHTML=`<div class="col"><h1>Progreso</h1>${ramasProg()}${t||'<p class="sub">Todavía no hay árbol.</p>'}${regBusq()}</div>`}
 /* la IA marca con prioridad 1 lo que se comprueba rápido y hace avanzar; las listas salen ordenadas por prioridad */
-const rapido=x=>{const n=x.prioridad;if(!(n>=1&&n<=3))return '';const c=['#c2410c','#8a6d1d','#6b7280'][n-1];return `<div class="why"><span class="chip" style="font-size:12px;cursor:default;border-color:${c};color:${c}">Prioridad ${['alta','media','baja'][n-1]}</span>${x.porque?' '+esc(x.porque):''}</div>`};
+const rapido=x=>{const n=x.prioridad;if(!(n>=1&&n<=3))return '';const c=['var(--warn)','var(--prio-2)','var(--prio-3)'][n-1];return `<div class="why"><span class="chip" style="font-size:12px;cursor:default;border-color:${c};color:${c}">Prioridad ${['alta','media','baja'][n-1]}</span>${x.porque?' '+esc(x.porque):''}</div>`};
 /* lo que la IA buscó con Chrome: lo que no abrió, aparte de lo que miró y no encontró */
 function regBusq(){
   const B=(S.busq||[]).filter(b=>b&&b.sitio),bl=b=>/^bloqueado/i.test(b.resultado||''),dd=b=>/^(imagen|índice|ficha)$/.test(b.nivel||'')?b.nivel+' · ':'';
@@ -53,7 +53,7 @@ function vHuecos(){
       ${x.chrome?`<div class="why"><b>Búsqueda con Chrome (${esc(x.chrome.fecha||'')}):</b> ${esc(x.chrome.resultado||'')}${(x.chrome.fichas||[]).map(f=>`<br>· ${esc(f.titulo||'')}${f.signatura?' ('+esc(f.signatura)+')':''}${f.nota?': '+esc(f.nota):''}${/^https?:\/\//.test(f.url||'')?` <a href="${esc(f.url)}" target="_blank" rel="noopener">abrir ${ic('open-outline')}</a>`:''}`).join('')}</div>`:''}
       ${S.frj===i?`<label style="display:block;margin-top:10px;font-size:14px">¿Qué habéis encontrado? <span class="sub">(opcional; si había un documento, subidlo en Documentos)</span></label><textarea id="frj" rows="3" placeholder="Ej.: No hay nada de esos años / Hay un libro de 1850 a 1870, folio 45…"></textarea>
         <button class="b" data-act="fte2" data-i="${i}">Marcar como consultada</button><button class="b o" data-act="fcancela">Cancelar</button>`
-      :`${/^https?:\/\//.test(x.url||'')?`<a class="b" href="${esc(x.url)}" target="_blank" rel="noopener" style="display:inline-block;text-decoration:none;color:#fff">Abrir ${ic('open-outline')}</a>`:''}${/^[^@\s]+@[^@\s]+$/.test(x.correo||'')?`<a class="b" href="mailto:${esc(x.correo)}?subject=${encodeURIComponent(x.asunto||'')}&body=${encodeURIComponent(x.cuerpo||'')}" style="display:inline-block;text-decoration:none;color:#fff">Escribir al archivo ${ic('mail-outline')}</a>`:''}<button class="b o" data-act="fte" data-i="${i}">Ya la he mirado</button>
+      :`${/^https?:\/\//.test(x.url||'')?`<a class="b" href="${esc(x.url)}" target="_blank" rel="noopener" style="display:inline-block;text-decoration:none;color:var(--ink-btn-text)">Abrir ${ic('open-outline')}</a>`:''}${/^[^@\s]+@[^@\s]+$/.test(x.correo||'')?`<a class="b" href="mailto:${esc(x.correo)}?subject=${encodeURIComponent(x.asunto||'')}&body=${encodeURIComponent(x.cuerpo||'')}" style="display:inline-block;text-decoration:none;color:var(--ink-btn-text)">Escribir al archivo ${ic('mail-outline')}</a>`:''}<button class="b o" data-act="fte" data-i="${i}">Ya la he mirado</button>
       <details><summary>Más opciones</summary><button class="b o" data-act="fpista" data-i="${i}">Guardar una pista</button></details>`}</div>`;
   $('#stage').innerHTML=`<div class="col">${revHead()}<p class="sub">${S.view==='fuentes'?'Archivos donde podéis buscar o pedir copia vosotros: la IA no puede abrirlos sola.':'Lo que no cuadra en el árbol.'}</p>
     ${S.view==='fuentes'&&ftp.length?`<h3>Posibles fuentes (${ftp.length})</h3>${ftp.map(fcard).join('')}`:''}

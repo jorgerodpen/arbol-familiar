@@ -10,5 +10,6 @@ h = lambda t: hashlib.md5(t.encode()).hexdigest()[:8]
 i = (R / "index.html").read_text(encoding="utf-8")
 i = re.sub(r'(<script src="js/[a-z]+\.js\?v=[^"]*"></script>\n)+', '<script src="app.js?v=' + h(app) + '"></script>\n', i)
 i = re.sub(r'app\.js\?v=\w+', 'app.js?v=' + h(app), i)
+i = re.sub(r'colores\.css\?v=\w+', 'colores.css?v=' + h((R / "css/colores.css").read_text(encoding="utf-8")), i)
 i = re.sub(r'estilos\.css\?v=\w+', 'estilos.css?v=' + h((R / "css/estilos.css").read_text(encoding="utf-8")), i)
 (R / "index.html").write_text(i, encoding="utf-8")

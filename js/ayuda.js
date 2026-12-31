@@ -1,7 +1,7 @@
 function ayuda(){
   $('#menu').style.display='none';
-  const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:150;background:rgba(241,237,228,.92);backdrop-filter:blur(4px);overflow:auto;padding:5vh 16px';
-  o.innerHTML=`<div style="max-width:680px;margin:0 auto;background:#fff;border-radius:18px;padding:28px 32px;box-shadow:0 8px 30px rgba(0,0,0,.12);line-height:1.5;font-size:16px">
+  const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:150;background:var(--veil-2);backdrop-filter:blur(4px);overflow:auto;padding:5vh 16px';
+  o.innerHTML=`<div style="max-width:680px;margin:0 auto;background:var(--surface);border-radius:18px;padding:28px 32px;box-shadow:0 8px 30px var(--shade);line-height:1.5;font-size:16px">
   <div style="display:flex;justify-content:space-between;align-items:center"><h1 style="font:500 30px var(--serif);margin:0">Cómo funciona</h1><button class="b o" id="ayc">Cerrar</button></div>
   <p>Este es <b>nuestro árbol familiar</b>: un sitio para ver quiénes somos, guardar los documentos y fotos antiguos que tengamos por casa y completarlo entre todos poco a poco.</p>
   <h3>Moverse por el árbol</h3>

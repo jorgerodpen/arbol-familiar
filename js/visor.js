@@ -23,7 +23,7 @@ async function openDoc0(i,hl={}){
   $('#vs').innerHTML=`<button class="vt" data-act="vclose">${ic('close-outline')}</button>
     ${hl.cita||R?`<div class="quote"><small>Parte que justifica la propuesta${hl.pagina?' · página '+hl.pagina:''}</small><br>${hl.cita?'«'+dud(esc(hl.cita))+'»':'(señalada en el documento)'}${hl.cita&&nDud(hl.cita)?`<br><span class="dudn" style="margin-top:6px">${ic('warning-outline')} lectura dudosa en esta frase</span>`:''}</div>`:''}
     <small>Personas en este documento</small>
-    <div style="margin:6px 0 4px">${l.map(x=>`<span class="chip" style="background:#2a2a2a;color:#e9e6df" data-act="vperson" data-id2="${x}">${esc(nm(x))} <span data-act="unlink" data-p="${x}" title="Quitar">${ic('close-outline')}</span></span>`).join('')||'<span class="sub">Ninguna todavía</span>'}</div>
+    <div style="margin:6px 0 4px">${l.map(x=>`<span class="chip" style="background:var(--dark-3);color:var(--dark-ink)" data-act="vperson" data-id2="${x}">${esc(nm(x))} <span data-act="unlink" data-p="${x}" title="Quitar">${ic('close-outline')}</span></span>`).join('')||'<span class="sub">Ninguna todavía</span>'}</div>
     <div style="display:flex;gap:6px;margin:8px 0 14px"><input type="text" class="pp-input" id="vasg" placeholder="Escribe y elige para añadir a otra persona…" style="margin:0"></div>
     <small>${ic('chatbubble-outline')} Comentario (texto libre)</small>
     <textarea id="vdc" rows="3" placeholder="Escribe aquí lo que sepas de este documento: quién sale, qué ocurrió, por qué se hizo… Ej.: Viaje familiar a Illa Pancha, 2023. La IA lo usa para entender mejor el documento." style="width:100%;margin:6px 0 4px;box-sizing:border-box">${esc((S.dd[d.name]||{}).comentario||'')}</textarea>
