@@ -645,18 +645,32 @@ function eraSvg(pts,R){  /* devuelve [círculos completos (van debajo del árbol
 }
 /* Árbol clásico: la persona abajo y los antepasados hacia arriba, cada pareja unida a su hijo por un codo. Mismas personas, colores y clics que el abanico */
 function clasicoSvg(){
-  const N=S.gens,DU=dudosas(),BW=132,BH=54,GX=14,GY=44;let x0=0,cajas='',lineas='';
-  const nom=t=>t.length>20?t.slice(0,19)+'…':t;
+  const N=S.gens,DU=dudosas(),BW=132,BH=54,GX=14,GY=44;let x0=0,cajas='',lineas='',bad='',xl=1e9,xr=-1e9,gmax=1;const pts=[];
+  const fs=(t,mx,w)=>Math.max(6,Math.min(mx,(BW-16)/(w*(t.length||1)))).toFixed(1);   /* la letra se achica hasta que el texto cabe en la casilla */
   const walk=(id,g,lado)=>{
     const ps=g<N?parents(id).filter(Boolean):[],xs=ps.map(p=>walk(p,g+1,lado||(p===parents(id)[0]?'pat':'mat')));
     const x=xs.length?xs.reduce((a,b)=>a+b,0)/xs.length:(x0+=BW+GX)-BW/2-GX;
+    gmax=Math.max(gmax,g);xl=Math.min(xl,x);xr=Math.max(xr,x);{const yr=+(get(S.indi[id],'BIRT.DATE')||'').match(/\d{4}/)?.[0];if(yr)pts.push([g,yr])}
     const y=-(g-1)*(BH+GY),[gv,sv]=split(id),off=S.rama&&lado&&lado!==S.rama&&g>1,tent=DU.has(id);
     xs.forEach(px=>{const my=y-BH-GY/2;lineas+=`<path d="M${x} ${y-BH}V${my}H${px}V${y-BH-GY}" fill="none" stroke="var(--line-5)" stroke-width="1.5"/>`});
     const c=g===1?'var(--ink-3)':lado==='pat'?'var(--paterna)':'var(--materna)';
-    cajas+=`<g class="sec ${id===S.sel?'sel':''}${off?' off':''}" data-id="${id}" style="--g:${g}"><title>${esc(nm(id))} ${life(id)} · ${NIVEL[nivel(id)]}</title><rect x="${x-BW/2}" y="${y-BH}" width="${BW}" height="${BH}" rx="6" fill="${tent?'var(--fan-tent)':'var(--surface)'}" stroke="${tent?'var(--warn)':'var(--line-4)'}" stroke-width="${tent?2.5:1}"/><rect x="${x-BW/2}" y="${y-BH}" width="5" height="${BH}" rx="2" fill="${c}"/><text x="${x+2}" y="${y-BH+19}" text-anchor="middle" font-size="12.5" font-weight="600">${esc(nom(gv))}</text><text x="${x+2}" y="${y-BH+33}" text-anchor="middle" font-size="12">${esc(nom(sv))}</text><text class="y" x="${x+2}" y="${y-BH+47}" text-anchor="middle" font-size="10.5">${life(id)}</text></g>`;
+    cajas+=`<g class="sec ${id===S.sel?'sel':''}${off?' off':''}" data-id="${id}" style="--g:${g}"><title>${esc(nm(id))} ${life(id)} · ${NIVEL[nivel(id)]}</title><rect x="${x-BW/2}" y="${y-BH}" width="${BW}" height="${BH}" rx="6" fill="${tent?'var(--fan-tent)':'var(--surface)'}" stroke="${tent?'var(--warn)':'var(--line-4)'}" stroke-width="${tent?2.5:1}"/><rect x="${x-BW/2}" y="${y-BH}" width="5" height="${BH}" rx="2" fill="${c}"/><text x="${x+2}" y="${y-BH+19}" text-anchor="middle" font-size="${fs(gv,12.5,.62)}" font-weight="600">${esc(gv)}</text><text x="${x+2}" y="${y-BH+33}" text-anchor="middle" font-size="${fs(sv,12,.56)}">${esc(sv)}</text><text class="y" x="${x+2}" y="${y-BH+47}" text-anchor="middle" font-size="10.5">${life(id)}</text></g>`;
+    const nb=sibsAll(id).length,nbt=sibsAll(id).filter(tentP).length;
+    if(nb)bad+=`<g class="bad" data-act="sibs" data-id2="${id}"><title>${nb} hermano${nb>1?'s':''}${nbt?` (${nbt} sin confirmar *)`:''}: pulsa para verlos</title><circle cx="${x+BW/2}" cy="${y-BH}" r="9"${nbt?' style="stroke:var(--warn);stroke-width:2.5"':''}/><text x="${x+BW/2}" y="${y-BH}">+${nb}</text></g>`;
     return x};
   walk(S.root,1,'');
-  return{html:`<g>${lineas}</g>${cajas}`,R:Math.max(x0,(N-1)*(BH+GY))/2+BW}
+  /* escala de años: líneas horizontales; cada fila es una generación y su año sale de una recta (mínimos cuadrados) año~generación con vuestras fechas */
+  let era='';
+  if(S.era&&pts.length){
+    const n=pts.length,mg=pts.reduce((a,p)=>a+p[0],0)/n,my=pts.reduce((a,p)=>a+p[1],0)/n;
+    let sl=pts.reduce((a,p)=>a+(p[0]-mg)*(p[1]-my),0)/(pts.reduce((a,p)=>a+(p[0]-mg)**2,0)||1);
+    sl=Math.max(-45,Math.min(-15,sl>=0||!isFinite(sl)?-30:sl));
+    const L=xl-BW/2-26,Rt=xr+BW/2+26,ls=[],lo=my+(gmax+.4-mg)*sl,hi=my+(.6-mg)*sl;
+    for(let a=Math.ceil(lo/50)*50;a<=hi;a+=50){
+      const g=mg+(a-my)/sl,yy=(-(g-1)*(BH+GY)-BH/2).toFixed(1),t=(x,anc)=>`<text x="${x}" y="${(+yy+4).toFixed(1)}" text-anchor="${anc}" font-size="12" style="fill:var(--fan-ring);paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round">${a}</text>`;
+      ls.push(`<g style="pointer-events:none"><title>Hacia ${a}: año aproximado de nacimiento en esta fila</title><line x1="${L}" x2="${Rt}" y1="${yy}" y2="${yy}" stroke="var(--fan-ring)" stroke-opacity=".4" stroke-dasharray="2 5"/>${t(L-6,'end')}${t(Rt+6,'start')}</g>`)}
+    era=`<g class="era">${ls.join('')}</g>`}
+  return{html:`${era}<g>${lineas}</g>${cajas}<g>${bad}</g>`,R:Math.max(x0,(N-1)*(BH+GY))/2+BW}
 }
 /* generaciones que llegan hasta el antepasado más lejano del árbol, también las sin confirmar (sin tope: el selector llega hasta la generación más lejana) */
 function profMax(raiz){const m=new Map();const f=(i,v)=>{if(!i||v.has(i))return 0;if(m.has(i))return m.get(i);v.add(i);const r=1+Math.max(0,...parents(i).map(p=>f(p,v)));v.delete(i);m.set(i,r);return r};return f(raiz,new Set())}
@@ -667,7 +681,7 @@ function vArbol(){
   $('#gens').innerHTML=Array.from({length:Math.max(pm,S.gens)-1},(_,k)=>k+2).map(n=>`<option value="${n}" ${n==S.gens?'selected':''}>${n} generaciones</option>`).join('');
   const sig=(S.clasico?'c':'a')+R+'/'+S.root;
   if(!S.vz||S.vz.sig!==sig){const W=st.clientWidth,H=st.clientHeight;let k=Math.min(W/(2*R)*.95,H/(1.5*R)*.88),x=W/2,y=H/2+.25*R*k;
-    try{let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;st.querySelectorAll('#gz .sec').forEach(g=>{const b=g.getBBox();x0=Math.min(x0,b.x);y0=Math.min(y0,b.y);x1=Math.max(x1,b.x+b.width);y1=Math.max(y1,b.y+b.height)});
+    try{let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;st.querySelectorAll(S.clasico?'#gz .sec,#gz .era':'#gz .sec').forEach(g=>{const b=g.getBBox();x0=Math.min(x0,b.x);y0=Math.min(y0,b.y);x1=Math.max(x1,b.x+b.width);y1=Math.max(y1,b.y+b.height)});
       const mt=84,mb=104,mx=24,w=x1-x0,h=y1-y0;if(w>0&&h>0&&W>0&&H>0){k=Math.min((W-2*mx)/w,(H-mt-mb)/h,4);x=W/2-(x0+w/2)*k;y=mt+(H-mt-mb)/2-(y0+h/2)*k}}catch{}
     S.vz={k,x,y,R,sig}}
   if(S.revelado!==sig){S.revelado=sig;$('#svg').classList.add('revela')}   /* el abanico se abre una vez por árbol, no en cada clic */
