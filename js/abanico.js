@@ -160,7 +160,7 @@ function imprime(){
   const m=24,bx=bb.x-m,by=bb.y-m,bw=bb.width+2*m,bh=bb.height+2*m,sFit=Math.min(W/bw,H/bh),KT=S.clasico?1:1.4,LEG=KT/PX;   /* LEG: tamaño legible (mm por unidad) */
   /* a esa escala, la letra que se ve en pantalla a «k» píxeles por unidad: se muestra el texto que cabe, igual que al hacer zoom */
   const vis=(svg,k)=>svg.querySelectorAll('text.bas').forEach(t=>{const d=t.nextElementSibling,dd=!!d&&d.classList.contains('det')&&d.dataset.fs*k>=(+d.dataset.fs<4?6:8);if(d&&d.classList.contains('det'))d.style.display=dd?'':'none';t.style.display=dd||t.dataset.fs*k<6?'none':''});
-  const titulo=`${S.clasico?'Árbol':'Abanico'} de ${nm(S.root)} · ${S.gens} generaciones`;
+  const titulo=`${S.clasico?'Árbol':'Abanico'} de los ${split(S.root)[1]||nm(S.root)} · ${S.gens} generaciones`;   /* por apellidos: así no se deja fuera a ningún hermano */
   const pag=(vb,k,n,tot,extra)=>{const d=document.createElement('section');d.className='pag';d.innerHTML=`<header><b>${esc(titulo)}</b><span>${tot>1?`Hoja ${n} de ${tot}`:''}</span></header><svg viewBox="${vb.join(' ')}" preserveAspectRatio="xMidYMid meet"><g>${html}${extra||''}</g></svg>`;vis(d.querySelector('svg'),k);return d};
   const hojas=[];
   /* una sola hoja si a ese tamaño cada persona conserva su nombre legible (letra de 8 px o más); si no, vista general + trozos */

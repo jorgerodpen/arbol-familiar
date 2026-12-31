@@ -192,3 +192,5 @@ body{line-height:1.55}
 #ctl #imprimir .ic{width:18px;height:18px;vertical-align:middle}
 @media(max-width:700px){#ctl{left:10px;right:10px;gap:2px;justify-content:space-between;padding:5px 6px}#ctl select{font-size:14px;max-width:150px}#ctl #vista{padding:0 8px}}
 @media(max-width:480px){#nav button{padding:7px 4px;font-size:12px;letter-spacing:-.3px}}
+/* lo sin confirmar se ve igual en todas partes: texto, fondo y filete en la misma gama */
+.fl.scd{border-radius:var(--r-1);padding:0 4px;box-shadow:inset 0 0 0 1px var(--warn)}

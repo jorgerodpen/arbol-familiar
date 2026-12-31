@@ -72,7 +72,7 @@ async function renderPanel(){
     <h4>Documentos (${docs.length})</h4>${docsH}
     <details ${S.add||S.link?'open':''}><summary>Editar ficha y añadir familiares</summary>${edit}</details></div>`;
   if(keep)el.scrollTop=keep;
-  thumbs();
+  thumbs();pintaDudosas();
 }
 async function addFiles(target,files){
   if(!S.dir)return toast('Para guardar documentos entra primero con Google');

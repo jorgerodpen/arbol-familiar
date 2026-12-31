@@ -24,5 +24,5 @@ async function render(){
   await VIEWS[S.view]();renderPanel();pintaDudosas();
 }
 /* lo sin confirmar (y lo que cuelga de ello) se ve en rojo también en las listas: chips de personas y resultados del buscador */
-function pintaDudosas(){const D=dudosas();document.querySelectorAll('.chip[data-id],.chip[data-pid],[data-pick]').forEach(e=>e.classList.toggle('scd',D.has(e.dataset.id||e.dataset.pid||e.dataset.pick)))}
+function pintaDudosas(){const D=dudosas();document.querySelectorAll('.chip[data-id],.chip[data-pid],[data-pick],.fl[data-id]').forEach(e=>e.classList.toggle('scd',D.has(e.dataset.id||e.dataset.pid||e.dataset.pick)))}
 
