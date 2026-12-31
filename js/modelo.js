@@ -63,9 +63,9 @@ function events(){
   const o=[];
   for(const id in S.indi){
     const n=S.indi[id];if(tentP(id))continue;
-    for(const[t,v]of[['BIRT','Nace'],['DEAT','Fallece']]){
+    for(const[t,v,k]of[['BIRT','Nace'],['DEAT','Fallece'],['BAPM','Es bautizado:'],['CHR','Es bautizado:','BAPM'],['BURI','Es enterrado:'],['CREM','Es incinerado:','BURI'],['RESI','Vive:'],['OCCU','Trabaja de'],['EMIG','Emigra:'],['IMMI','Llega:','EMIG'],['CENS','Aparece en un censo:']]){
       const d=tentF(id,t+'.DATE')?'':get(n,t+'.DATE'),p=tentF(id,t+'.PLAC')?'':get(n,t+'.PLAC');
-      if(d||p)o.push({id,y:+yr(d)||0,date:d,place:p,title:`${v} ${nm(id)}`,kind:t});
+      if(d||(p&&t!=='OCCU'))o.push({id,y:+yr(d)||0,date:d,place:p,title:`${v} ${nm(id)}${t==='OCCU'&&get(n,t)?' · '+get(n,t):''}`,kind:k||t});
     }
   }
   for(const f of Object.values(S.fam)){

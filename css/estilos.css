@@ -135,7 +135,7 @@ label{font-size:14px;color:var(--mute);display:block}
 @media(max-width:600px){#panel{width:calc(100vw - 32px)}}
 @media(max-width:700px){body:has(#panel.on) #ctl{display:none!important}}
 
-.scd{color:var(--warn)!important;background:var(--warn-bg)!important;box-shadow:inset 0 0 0 1px var(--warn)}
+.scd{color:var(--warn)!important;background:var(--warn-bg)!important;box-shadow:none!important;outline:1px dashed var(--warn);outline-offset:-1px}
 .usr{background:var(--ok-bg-2);color:var(--ok-ink);border-radius:3px;padding:0 3px;border-bottom:2px solid var(--ok-line);cursor:pointer}[data-act=vlect]{cursor:pointer}
 
 /* ---- Aspecto: libro de registro. Papel liso, tinta verdoso-negra, tela verde y lacre rojo. Solo usa variables de colores.css ---- */
@@ -193,7 +193,7 @@ body{line-height:1.55}
 @media(max-width:700px){#ctl{left:10px;right:10px;gap:2px;justify-content:space-between;padding:5px 6px}#ctl select{font-size:14px;max-width:150px}#ctl #vista{padding:0 8px}}
 @media(max-width:480px){#nav button{padding:7px 4px;font-size:12px;letter-spacing:-.3px}}
 /* lo sin confirmar se ve igual en todas partes: texto, fondo y filete en la misma gama */
-.fl.scd{border-radius:var(--r-1);padding:0 4px;box-shadow:inset 0 0 0 1px var(--warn)}
+.fl.scd{border-radius:var(--r-1);padding:0 4px}
 /* las líneas de años miden siempre lo mismo, con cualquier zoom */
 .era line,.era circle,.era path{vector-effect:non-scaling-stroke}
 #mm{position:fixed;left:16px;bottom:132px;width:132px;height:100px;background:var(--surface);border:1px solid var(--line-4);border-radius:var(--r-3);box-shadow:var(--shadow-sm);overflow:hidden;pointer-events:none;z-index:15}

@@ -29,7 +29,7 @@ function vTime(){
   S.D.forEach((d,i)=>{const x=S.dd[d.name];if(x&&dkey(x.fecha))items.push({k:dkey(x.fecha),date:x.fecha,title:d.title||d.name,place:x.lugar||'',text:x.comentario||'',ids:pids(d),docs:[i],kind:'DOC'})});
   if(S.rama||(S.bq||'').trim().length>1)for(let i=items.length;i--;)if(!enRama(items[i].ids)||!enBusq(items[i].ids))items.splice(i,1);
   items.sort((a,b)=>a.k-b.k);
-  const icon={BIRT:ic('leaf-outline'),DEAT:ic('flame-outline'),MARR:ic('heart-outline'),HIST:ic('document-text-outline'),DOC:ic('image-outline')};let last='';
+  const icon={BIRT:ic('leaf-outline'),DEAT:ic('flame-outline'),MARR:ic('heart-outline'),HIST:ic('document-text-outline'),DOC:ic('image-outline'),BAPM:ic('water-outline'),BURI:ic('flower-outline'),RESI:ic('home-outline'),OCCU:ic('briefcase-outline'),EMIG:ic('boat-outline'),CENS:ic('people-outline')};let last='';
   $('#stage').innerHTML=`<div class="col" style="max-width:760px"><h1>Cronología</h1><p class="sub">Los hechos de la familia por orden de fecha, con sus documentos. Para que un documento salga aquí, ábrelo y ponle fecha y lugar.</p>
   ${items.length?items.map(t=>{const y=yr(t.date),h=y!==last?`<h2 style="font:500 26px var(--serif);margin:26px 0 6px">${y}</h2>`:'';last=y;
     return h+`<div class="sheet" style="margin:8px 0"><small>${icon[t.kind]||'•'} ${esc(fd(t.date))}${t.place?' · '+esc(t.place):''}</small><div style="font-weight:600;margin:2px 0">${esc(t.title)}</div>${t.text?`<div class="sub">${esc(t.text)}</div>`:''}
