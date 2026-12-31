@@ -174,3 +174,4 @@ body{line-height:1.55}
 .mp span{display:inline-block;margin-top:6px;padding-top:4px;border-top:3px solid var(--line-4);font-weight:600;font-size:15px}.mp.va span{border-top-color:var(--c)}
 .mp small{display:block;margin-top:6px;font-size:13px;line-height:1.4;color:var(--mute)}
 .pg .num{font:600 20px/1.2 var(--serif);font-variant-numeric:tabular-nums}.pg .pct{font-size:14px;margin-left:4px;color:inherit}
+.pg .gan,.pg .gan .num{color:var(--ok);font-weight:600}
