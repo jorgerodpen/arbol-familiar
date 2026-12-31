@@ -39,7 +39,7 @@ function fanSvg(){
   /* reparte [a1,a2] entre padre y madre según su peso; en la raíz deja un hueco claro entre las dos ramas principales */
   const reparte=(f,m,g,a1,a2,hueco)=>{const wf=Math.sqrt(peso(f,g)),wm=Math.sqrt(peso(m,g));   /* raíz cuadrada: más familiares, más sitio, pero sin que una rama grande se coma el abanico */if(!wf||!wm)return void(wf?walk(f,g,a1,a2):walk(m,g,a1,a2));
     const af=(a2-a1-hueco)*wf/(wf+wm);walk(f,g,a1,a1+af);walk(m,g,a1+af+hueco,a2)};
-  {const[a,b]=parents(S.root);if(famc(S.root))reparte(a,b,2,-SPAN/2,SPAN/2,5)}
+  {const[a,b]=parents(S.root);if(famc(S.root))reparte(a,b,2,-SPAN/2,SPAN/2,0)}
   const R=rA[N+1],c0=sibs(S.root),n0=c0.length,cols=n0>3?Math.ceil(n0/2):n0,rows=n0>3?2:1,rr=Math.min(28,(n0>3?46:R0-6)/cols);
   const centro=c0.map((id,i)=>{
     const r=Math.floor(i/cols),c=i%cols,inRow=Math.min(cols,n0-r*cols),x=(c-(inRow-1)/2)*2*rr,y=rows===1?0:(r-.5)*2*rr;
@@ -48,7 +48,8 @@ function fanSvg(){
   const lin=n0>3?[`${split(S.root)[0]} y ${n0-1} hermanos`]:[c0.map(i=>split(i)[0]).join(' y '),split(c0[0])[1]].filter(Boolean),
     etiqueta=lin.map((t,k)=>`<tspan x="0" dy="${k?16:0}">${esc(t)}</tspan>`).join('');
   const[eraR,era]=S.era?eraSvg(pts,rA[gmax+1]):['',''];
-  return{html:eraR+centro+`<text text-anchor="middle" y="${R0+18}" font-size="13" style="fill:var(--fan-text-2);pointer-events:none;paint-order:stroke;stroke:var(--fan-empty);stroke-width:5px;stroke-linejoin:round">${etiqueta}</text>`+out+`<g class="lab">${txt}</g>${era}<g>${bad}</g>`,R};
+  const divisor='';
+  return{html:eraR+centro+`<text text-anchor="middle" y="${R0+18}" font-size="13" style="fill:var(--fan-text-2);pointer-events:none;paint-order:stroke;stroke:var(--fan-empty);stroke-width:5px;stroke-linejoin:round">${etiqueta}</text>`+out+divisor+`<g class="lab">${txt}</g>${era}<g>${bad}</g>`,R};
 }
 /* Escala de años: marcas cada 50 años (…1900, 1950, 2000…) sobre los anillos, según el año de nacimiento de las personas que se ven.
    Cada anillo es una generación, no un año fijo: la posición de cada marca sale de una recta (mínimos cuadrados) año~radio con vuestras fechas. Se dibuja dentro del abanico, así que escala con el zoom. */
