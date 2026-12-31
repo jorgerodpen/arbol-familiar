@@ -79,6 +79,18 @@ def llama(prompt, d, extra_dirs=()):
     return subprocess.run(cmd, cwd=d).returncode
 
 # ---------- candado en Drive (la web lo lee) ----------
+def proceso_vivo(pid):
+    """¿existe ese proceso? En Windows os.kill(pid, 0) no sirve (da error o, peor, termina el proceso), así que se pregunta a Windows."""
+    try:
+        if os.name == "nt":
+            import ctypes
+            k = ctypes.windll.kernel32; h = k.OpenProcess(0x1000, 0, pid)   # PROCESS_QUERY_LIMITED_INFORMATION
+            if not h: return False
+            c = ctypes.c_ulong(); ok = k.GetExitCodeProcess(h, ctypes.byref(c)); k.CloseHandle(h)
+            return not ok or c.value == 259   # 259 = sigue en marcha
+        os.kill(pid, 0); return True
+    except ProcessLookupError: return False
+    except Exception: return True
 def candado(d, quien, cosa):
     f = d / "pasada-en-curso.json"; x = lee(f, None)
     if x:
@@ -86,9 +98,7 @@ def candado(d, quien, cosa):
         except Exception: edad = 1e9
         vivo = True
         if x.get("quien") == quien and x.get("pid"):   # el candado es de este mismo ordenador: si su proceso ya no existe (ventana cerrada, fallo), está huérfano
-            try: os.kill(int(x["pid"]), 0)
-            except ProcessLookupError: vivo = False
-            except Exception: pass
+            vivo = proceso_vivo(int(x["pid"]))
         if vivo and edad < 3 * 3600: sys.exit(f"Ya hay en curso: {x.get('cosa') or 'un análisis'} ({x.get('quien')}, desde las {x.get('desde')[11:16]}). Espera a que acabe.")
     json.dump({"quien": quien, "cosa": cosa, "pid": os.getpid(), "desde": datetime.datetime.now().isoformat(timespec="seconds")}, open(f, "w", encoding="utf-8"))
     return f

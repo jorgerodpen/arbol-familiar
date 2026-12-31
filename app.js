@@ -698,10 +698,11 @@ function vArbol(){
   $('#gens').innerHTML=Array.from({length:Math.max(pm,S.gens)-1},(_,k)=>k+2).map(n=>`<option value="${n}" ${n==S.gens?'selected':''}>${n} generaciones</option>`).join('');
   const sig=(S.clasico?'c':'a')+R+'/'+S.root;
   if(!S.vz||S.vz.sig!==sig){const W=st.clientWidth,H=$('#svg').clientHeight||st.clientHeight;let k=Math.min(W/(2*R)*.95,H/(1.5*R)*.88),x=W/2,y=H/2+.25*R*k;
-    let bb=null;
+    let bb=null,bs=null;
     try{let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;st.querySelectorAll(S.clasico?'#gz .sec,#gz .era':'#gz .sec').forEach(g=>{const b=g.getBBox();x0=Math.min(x0,b.x);y0=Math.min(y0,b.y);x1=Math.max(x1,b.x+b.width);y1=Math.max(y1,b.y+b.height)});
+      {let a0=1e9,b0=1e9,a1=-1e9,b1=-1e9;st.querySelectorAll('#gz .sec').forEach(g=>{const b=g.getBBox();a0=Math.min(a0,b.x);b0=Math.min(b0,b.y);a1=Math.max(a1,b.x+b.width);b1=Math.max(b1,b.y+b.height)});bs=[a0,b0,a1-a0,b1-b0]}
       const mt=84,mb=104,mx=24,w=x1-x0,h=y1-y0;if(w>0&&h>0&&W>0&&H>0){bb=[x0,y0,w,h];k=Math.min((W-2*mx)/w,(H-mt-mb)/h,4);x=W/2-(x0+w/2)*k;y=mt+(H-mt-mb)/2-(y0+h/2)*k}}catch{}
-    S.vz={k,x,y,R,sig,bb,k0:k}}
+    S.vz={k,x,y,R,sig,bb,bs,k0:k}}
   if(S.revelado!==sig){S.revelado=sig;$('#svg').classList.add('revela')}   /* el abanico se abre una vez por árbol, no en cada clic */
   $('#vista').textContent=S.clasico?'Abanico':'Clásico';
   applyZ();
@@ -714,7 +715,7 @@ function miniplano(){const z=S.vz,st=$('#stage');let m=$('#mm');
   m.querySelector('svg>rect').setAttribute('x',-z.x/z.k);m.querySelector('svg>rect').setAttribute('y',-z.y/z.k);m.querySelector('svg>rect').setAttribute('width',W/z.k);m.querySelector('svg>rect').setAttribute('height',H/z.k)}
 function applyZ(){const g=$('#gz');if(!g)return;g.setAttribute('transform',`translate(${S.vz.x} ${S.vz.y}) scale(${S.vz.k})`);$('#zp').textContent=Math.round(S.vz.k*100)+'%';miniplano();document.querySelectorAll('.mk').forEach(m=>m.setAttribute('transform',`translate(${m.dataset.x} ${m.dataset.y}) scale(${1/S.vz.k})`));document.querySelectorAll('#gz text.bas').forEach(t=>{const d=t.nextElementSibling,dd=!!d&&d.classList.contains('det')&&d.dataset.fs*S.vz.k>=(+d.dataset.fs<4?6:8);if(d&&d.classList.contains('det'))d.style.display=dd?'':'none';t.style.display=dd||t.dataset.fs*S.vz.k<6?'none':''})}
 addEventListener('resize',()=>{if(S.view==='arbol'&&S.vz){S.vz=null;vArbol()}});
-function clampZ(){const z=S.vz,st=$('#stage');if(z.R==='map'||!st)return;const W=st.clientWidth,H=st.clientHeight;/* el centro puede salirse de la pantalla tanto como el radio del dibujo, para poder acercarse a cualquier esquina; siempre queda a la vista un trozo */const r=Math.max(0,(+z.R||0)*z.k-80);z.x=Math.max(-r,Math.min(W+r,z.x));z.y=Math.max(-r,Math.min(H+r,z.y))}
+function clampZ(){const z=S.vz,st=$('#stage');if(z.R==='map'||!st)return;const W=st.clientWidth,H=st.clientHeight;/* el centro puede salirse de la pantalla tanto como el radio del dibujo, para poder acercarse a cualquier esquina; siempre queda a la vista un trozo */if(z.bs){const[bx,by,bw,bh]=z.bs;/* se puede arrastrar hasta cualquier borde del dibujo (en el clásico no está centrado en el origen) y siempre queda un trozo a la vista */z.x=Math.max(80-(bx+bw)*z.k,Math.min(W-80-bx*z.k,z.x));z.y=Math.max(80-(by+bh)*z.k,Math.min(H-80-by*z.k,z.y));return}const r=Math.max(0,(+z.R||0)*z.k-80);z.x=Math.max(-r,Math.min(W+r,z.x));z.y=Math.max(-r,Math.min(H+r,z.y))}
 function zoomAt(f,cx,cy){const z=S.vz,k=Math.max(.15,Math.min(8,z.k*f));z.x=cx-(cx-z.x)*k/z.k;z.y=cy-(cy-z.y)*k/z.k;z.k=k;clampZ();applyZ()}
 const stg=$('#stage');addEventListener('dragstart',e=>{if(e.target.closest?.('#vm,#stage'))e.preventDefault()});
 const zv=()=>S.view==='arbol'||(S.view==='lugares'&&!S.lmap);
