@@ -167,3 +167,4 @@ body{line-height:1.55}
 .logo{letter-spacing:-.01em}
 #svg.lin .sec,#svg.lin g[data-t]{opacity:.28;transition:opacity .12s}
 #svg.lin .sec.lin-on,#svg.lin g[data-t].lin-on{opacity:1}
+#svg.lin .sec.lin-d,#svg.lin g[data-t].lin-d{opacity:.6}

@@ -89,12 +89,15 @@ addEventListener('pointerup',pend);addEventListener('pointercancel',pend);
 
 
 /* Linaje al pasar el ratón: se atenúa todo salvo la persona y sus antepasados (solo con ratón, no al tocar) */
-{let hid=null,marcados=[];const limpia=()=>{marcados.forEach(e=>e.classList.remove('lin-on'));marcados=[];$('#svg')?.classList.remove('lin');hid=null};
+{let hid=null,marcados=[];const limpia=()=>{marcados.forEach(e=>e.classList.remove('lin-on','lin-d'));marcados=[];$('#svg')?.classList.remove('lin');hid=null};
  const ancest=id=>{const r=[];const f=(i,d)=>{if(!i||d>S.gens)return;r.push(i);parents(i).forEach(p=>f(p,d+1))};f(id,1);return r};
+ /* descendientes: las personas del camino entre la raíz y la que se señala */
+ const camino=id=>{const on=new Set(),memo=new Map();const has=(n,d)=>{if(!n||d>S.gens)return false;if(n===id)return true;if(memo.has(n))return memo.get(n);let r=false;parents(n).forEach(p=>{if(has(p,d+1))r=true});if(r)on.add(n);memo.set(n,r);return r};has(S.root,1);return[...on]};
  matchMedia('(hover:hover)').matches&&document.addEventListener('mouseover',e=>{
   const g=e.target.closest?.('#svg .sec[data-id]'),svg=$('#svg');
   if(!g||!svg)return hid&&limpia();
   const id=g.dataset.id;if(id===hid)return;limpia();hid=id;
   ancest(id).forEach(i=>svg.querySelectorAll(`[data-id="${i}"],[data-t="${i}"]`).forEach(x=>{x.classList.add('lin-on');marcados.push(x)}));
+  camino(id).forEach(i=>svg.querySelectorAll(`[data-id="${i}"],[data-t="${i}"]`).forEach(x=>{if(!x.classList.contains('lin-on')){x.classList.add('lin-on','lin-d');marcados.push(x)}}));
   svg.classList.add('lin')});
  document.addEventListener('mouseout',e=>{if(hid&&!e.relatedTarget?.closest?.('#svg .sec'))limpia()})}
