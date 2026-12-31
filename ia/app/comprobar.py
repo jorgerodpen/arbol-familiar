@@ -81,6 +81,7 @@ for x in lee("indicios.json", []):
         if i not in ind: A("indicios", f"El indicio «{x.get('titulo','')[:50]}» nombra a una persona que no existe ({i}).")
     for a in arch(x.get("fuente")):
         if a and a not in docs and not a.startswith("http") and re.search(r"\.(pdf|jpe?g|png|tiff?|zip)$", a, re.I): A("indicios", f"El indicio «{x.get('titulo','')[:50]}» cita un archivo que no existe: {a}")
+        elif a and a not in docs and not a.startswith("http"): A("indicios", f"El indicio «{x.get('titulo','')[:50]}» cita en texto una fuente («{a[:60]}»). Si esa página ya está descargada en Documentos, pon en su campo fuente el nombre del fichero (Documentos/<nombre>) para que la web la abra; si no, déjala como está.")
 for n in lee("procesados.json", []):
     if NFC(n) not in docs: A("procesados", f"Consta como transcrito un documento que ya no existe: {n}")
     elif not os.path.exists(os.path.join("Documentos", n + ".md")): A("procesados", f"Consta como transcrito pero no tiene su .md: {n}")
