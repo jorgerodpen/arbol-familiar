@@ -97,6 +97,11 @@ def candado(d, quien, cosa):
 def md(d, n):
     try: return (d / "Documentos" / (n + ".md")).read_text(encoding="utf-8")
     except Exception: return ""
+def segunda_hecha(d, n):   # la señal es una marca en segundas.json que pone el lanzador al acabar la segunda lectura; el texto del .md solo vale para lo anterior a la marca
+    return n in lee(d / "segundas.json", []) or lectura_hecha(md(d, n))
+def marca_segunda(d, n):
+    L = lee(d / "segundas.json", [])
+    if n not in L and "Diferencias entre lecturas" in md(d, n): (d / "segundas.json").write_text(json.dumps(sorted(L + [n]), ensure_ascii=False, indent=1), encoding="utf-8")
 def lectura_hecha(t):
     i = t.find("Diferencias entre lecturas")
     return i >= 0 and not re.match(r"\W*(segunda lectura\W*)?pendientes?\b", t[i + 27:i + 80].lower())   # solo cuenta como pendiente si la sección EMPIEZA así; una duda que mencione «pendientes» (defunciones pendientes) no la anula
@@ -116,7 +121,7 @@ def lotes(d, maximo):
     def falta(n):
         t = md(d, n); return not t or ("IA externa" in t[-800:] and "comprobada" not in t[-800:])
     ok = sorted((n for n in docs if n not in espera), key=prio)
-    return [n for n in ok if n not in hechos and falta(n)][:maximo], [n for n in ok if n not in hechos and not falta(n) and lectura_hecha(md(d, n))][:maximo], hechos | {n for n in docs if md(d, n)}
+    return [n for n in ok if n not in hechos and falta(n)][:maximo], [n for n in ok if n not in hechos and not falta(n) and segunda_hecha(d, n)][:maximo], hechos | {n for n in docs if md(d, n)}
 def digital(p):   # página con texto real: texto suficiente y sin una imagen que ocupe casi toda la página (un escaneo con OCR invisible sí es imagen)
     if len(p.get_text().strip()) < 150: return False
     a = p.rect.width * p.rect.height
@@ -175,13 +180,13 @@ def sub(script, d):
 
 SIN_PREGUNTAR = "Nadie te va a contestar durante el análisis: no pidas confirmación ni preguntes si continúas; ejecuta cada caso completo, con sus búsquedas en línea, y apunta cada búsqueda en busquedas.json."
 def lectura2(d):   # transcripciones que aún no tienen su segunda lectura ciega hecha
-    return [NFC(n) for n in sorted(os.listdir(d / "Documentos")) if not n.endswith(".md") and not n.startswith(".") and md(d, NFC(n)) and not lectura_hecha(md(d, NFC(n)))]
+    return [NFC(n) for n in sorted(os.listdir(d / "Documentos")) if not n.endswith(".md") and not n.startswith(".") and md(d, NFC(n)) and not segunda_hecha(d, NFC(n))]
 def base_t(sal): return "Sigue al pie de la letra las instrucciones del fichero transcribir.md de esta carpeta. " + f"Las páginas ampliadas están en {sal} (INDICE.txt dice qué carpeta es la de cada documento). " + "Nadie te va a contestar: no preguntes nada. Termina con una frase de resumen. "
-def segunda(d, n, sal): return llama(base_t(sal) + f"SEGUNDA LECTURA CIEGA del documento: {n}. Lee primero la imagen desde cero; el `.md` ya existe pero no lo abras hasta haber leído.", d, [sal])
+def segunda(d, n, sal): r = llama(base_t(sal) + f"SEGUNDA LECTURA CIEGA del documento: {n}. Lee primero la imagen desde cero; el `.md` ya existe pero no lo abras hasta haber leído.", d, [sal]); marca_segunda(d, n); return r
 def releer(d, n):   # transcripciones ya procesadas que más tiempo llevan sin releerse (las nunca releídas, primero), para el caso O
     if n <= 0: return []
     hechas = lee(d / "releidos.json", {}); proc = lee(d / "procesados.json", [])
-    cand = [NFC(x) for x in proc if isinstance(x, str) and (d / "Documentos" / x).is_file() and lectura_hecha(md(d, NFC(x)))]
+    cand = [NFC(x) for x in proc if isinstance(x, str) and (d / "Documentos" / x).is_file() and segunda_hecha(d, NFC(x))]
     return sorted(cand, key=lambda x: (hechas.get(x) or "", x))[:n]
 def de_la_familia(d):   # lo que la familia ha escrito y aún no se ha leído: la IA lo trataba como opcional al ir detrás del caso O, así que se le impone
     L = []
