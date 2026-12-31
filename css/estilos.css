@@ -167,3 +167,9 @@ body{line-height:1.55}
 .logo{letter-spacing:-.01em}
 #svg.lin .sec,#svg.lin g[data-t]{opacity:.28;transition:opacity .12s}
 #svg.lin .sec.lin-on,#svg.lin g[data-t].lin-on{opacity:1}
+/* Progreso: marcador grande y cifras absolutas destacadas */
+.marcador{display:flex;justify-content:center;align-items:flex-end;gap:clamp(16px,5vw,56px);margin:18px 0 6px}
+.marcador i{font:300 clamp(48px,8vw,84px)/1 var(--serif);color:var(--line-5);font-style:normal;padding-bottom:22px}
+.mp{text-align:center;color:var(--c)}.mp b{display:block;font:500 clamp(72px,14vw,150px)/.9 var(--serif);letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.mp span{display:inline-block;margin-top:10px;padding-top:6px;border-top:3px solid var(--line-4);font-weight:600;font-size:15px}.mp.va span{border-top-color:var(--c)}
+.pg .num{font:600 22px/1.2 var(--serif);font-variant-numeric:tabular-nums}.pg .pct{font-size:14px;margin-left:4px;color:inherit}
