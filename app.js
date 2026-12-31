@@ -643,13 +643,13 @@ function eraSvg(pts,R){  /* devuelve [círculos completos (van debajo del árbol
   }
   return [`<g class="era">${rings.join('')}</g>`,`<g class="era">${out.join('')}</g>`];
 }
-/* generaciones que llegan hasta el antepasado más lejano del árbol, también las sin confirmar (tope 12) */
+/* generaciones que llegan hasta el antepasado más lejano del árbol, también las sin confirmar (sin tope: el selector llega hasta la generación más lejana) */
 function profMax(raiz){const m=new Map();const f=(i,v)=>{if(!i||v.has(i))return 0;if(m.has(i))return m.get(i);v.add(i);const r=1+Math.max(0,...parents(i).map(p=>f(p,v)));v.delete(i);m.set(i,r);return r};return f(raiz,new Set())}
 function vArbol(){
-  if(!S.gensManual)S.gens=Math.max(2,Math.min(12,profMax(S.root)));
+  const pm=Math.max(2,profMax(S.root));if(!S.gensManual)S.gens=pm;
   const{html,R}=fanSvg(),st=$('#stage');
   st.innerHTML=`<svg id="svg"><g id="gz">${html}</g></svg>`;
-  $('#gens').innerHTML=[2,3,4,5,6,7,8,9,10,11,12].map(n=>`<option value="${n}" ${n==S.gens?'selected':''}>${n} generaciones</option>`).join('');
+  $('#gens').innerHTML=Array.from({length:Math.max(pm,S.gens)-1},(_,k)=>k+2).map(n=>`<option value="${n}" ${n==S.gens?'selected':''}>${n} generaciones</option>`).join('');
   const sig=R+'/'+S.root;
   if(!S.vz||S.vz.sig!==sig){const W=st.clientWidth,H=st.clientHeight;let k=Math.min(W/(2*R)*.95,H/(1.5*R)*.88),x=W/2,y=H/2+.25*R*k;
     try{let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;st.querySelectorAll('#gz .sec').forEach(g=>{const b=g.getBBox();x0=Math.min(x0,b.x);y0=Math.min(y0,b.y);x1=Math.max(x1,b.x+b.width);y1=Math.max(y1,b.y+b.height)});
