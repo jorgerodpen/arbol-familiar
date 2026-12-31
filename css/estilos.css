@@ -172,6 +172,5 @@ body{line-height:1.55}
 .marcador i{font:300 40px/1 var(--serif);color:var(--line-5);font-style:normal;padding-top:6px}
 .mp{text-align:center;color:var(--c);max-width:260px}.mp b{display:block;font:500 clamp(44px,7vw,64px)/1 var(--serif);font-variant-numeric:tabular-nums}
 .mp span{display:inline-block;margin-top:6px;padding-top:4px;border-top:3px solid var(--line-4);font-weight:600;font-size:15px}.mp.va span{border-top-color:var(--c)}
-.mp small{display:block;margin-top:6px;font-size:13px;line-height:1.4;color:var(--mute)}
 .pg .num{font:600 20px/1.2 var(--serif);font-variant-numeric:tabular-nums}.pg .pct{font-size:14px;margin-left:4px;color:inherit}
 .pg .gan,.pg .gan .num{color:var(--ok);font-weight:600}

@@ -885,11 +885,11 @@ function ramasProg(){
   const A=G.map(st),pc=(a,b)=>b?Math.round(100*a/b):0,NM=['','','hasta los abuelos','hasta los bisabuelos','hasta los tatarabuelos','hasta los trastatarabuelos'];
   const col=['var(--paterna)','var(--materna)'],gana=[0,0];
   const fila=(t,v,txt,mejor,barra)=>{const w=mejor==null?-1:v[0]===v[1]?-1:(mejor==='max'?v[0]>v[1]:v[0]<v[1])?0:1;if(w>=0)gana[w]++;
-    return `<tr><td>${t}</td>${[0,1].map(k=>`<td${w===k?' style="font-weight:600;color:var(--ok)"':''}>${txt[k]}${w===k?' '+ic('checkmark-outline'):''}${barra?`<div style="height:6px;border-radius:3px;background:var(--line);margin-top:4px;min-width:90px"><div style="width:${v[k]}%;height:100%;border-radius:3px;background:${col[k]}"></div></div>`:''}</td>`).join('')}</tr>`};
+    return `<tr><td>${t}</td>${[0,1].map(k=>`<td${w===k?' style="font-weight:600;color:var(--ok)"':''}>${txt[k]}</td>`).join('')}</tr>`};
   /* filas con dos puntos en juego: el porcentaje y la cifra absoluta */
   const gan=(v)=>v[0]===v[1]?-1:v[0]>v[1]?0:1;
   const fila2=(t,ab,pct,den)=>{const wa=gan(ab),wp=gan(pct);if(wa>=0)gana[wa]++;if(wp>=0)gana[wp]++;
-    return `<tr><td>${t}</td>${[0,1].map(k=>`<td><span class="${wa===k?'gan':''}"><b class="num">${ab[k]}</b> de ${den[k]}${wa===k?' '+ic('checkmark-outline'):''}</span> <small class="pct ${wp===k?'gan':''}">${pct[k]}%${wp===k?' '+ic('checkmark-outline'):''}</small><div style="height:6px;border-radius:3px;background:var(--line);margin-top:4px;min-width:90px"><div style="width:${pct[k]}%;height:100%;border-radius:3px;background:${col[k]}"></div></div></td>`).join('')}</tr>`};
+    return `<tr><td>${t}</td>${[0,1].map(k=>`<td><span class="${wa===k?'gan':''}"><b class="num">${ab[k]}</b> de ${den[k]}</span> <small class="pct ${wp===k?'gan':''}">${pct[k]}%</small></td>`).join('')}</tr>`};
   const filas=[
     fila2('Antepasados en el árbol',A.map(a=>a.n),A.map(a=>a.pct),A.map(()=>pos)),
     fila('Generaciones completas',A.map(a=>a.c),A.map(a=>`<b class="num">${a.c}</b> ${a.c===1?'generación':'generaciones'}${a.c>1&&NM[a.c]?' <small class="pct">'+NM[a.c]+'</small>':''}`),'max'),
@@ -898,7 +898,7 @@ function ramasProg(){
     fila2('Con fecha y lugar de nacimiento',A.map(a=>a.nl),A.map(a=>pc(a.nl,a.ndoc)),A.map(a=>a.ndoc)),
     fila('Líneas por ampliar (sin padres)',A.map(a=>a.abiertas),A.map(a=>`<b class="num">${a.abiertas}</b>`),null)].join('');
   const marc=gana[0]===gana[1]?'Van empatadas.':`Va por delante la rama ${gana[0]>gana[1]?'paterna':'materna'}.`;
-  return `<h3>Padre contra madre</h3><div class="marcador"><div class="mp${gana[0]>=gana[1]?' va':''}" style="--c:${col[0]}"><b>${gana[0]}</b><span>Rama paterna</span><small>${A[0].n} antepasados · ${A[0].doc} con documento · ${A[0].nl} con fecha y lugar · ${A[0].abiertas} líneas abiertas</small></div><i>–</i><div class="mp${gana[1]>=gana[0]?' va':''}" style="--c:${col[1]}"><b>${gana[1]}</b><span>Rama materna</span><small>${A[1].n} antepasados · ${A[1].doc} con documento · ${A[1].nl} con fecha y lugar · ${A[1].abiertas} líneas abiertas</small></div></div><p class="sub" style="text-align:center">${marc} Cada punto es un apartado ganado, por porcentaje o por cifra absoluta. Antepasados de cada rama hasta ${H} generaciones (${pos} huecos posibles por rama).</p>
+  return `<h3>Padre contra madre</h3><div class="marcador"><div class="mp${gana[0]>=gana[1]?' va':''}" style="--c:${col[0]}"><b>${gana[0]}</b><span>Rama paterna</span></div><i>–</i><div class="mp${gana[1]>=gana[0]?' va':''}" style="--c:${col[1]}"><b>${gana[1]}</b><span>Rama materna</span></div></div><p class="sub" style="text-align:center">${marc} Un punto por apartado ganado.</p>
     <div style="overflow:auto"><table class="pg"><tr><th></th><th style="color:${col[0]}">Rama paterna${f?' · '+esc(short(f)):''}</th><th style="color:${col[1]}">Rama materna${m?' · '+esc(short(m)):''}</th></tr>${filas}</table></div>`}
 function vProg(){const t=tablaProg().replace('<h3>Cuánto falta</h3>','<h3>Generación a generación</h3>');$('#stage').innerHTML=`<div class="col"><h1>Progreso</h1>${ramasProg()}${t||'<p class="sub">Todavía no hay árbol.</p>'}${regBusq()}</div>`}
 /* la IA marca con prioridad 1 lo que se comprueba rápido y hace avanzar; las listas salen ordenadas por prioridad */
