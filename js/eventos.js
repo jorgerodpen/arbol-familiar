@@ -217,7 +217,7 @@ addEventListener('keydown',e=>{
   if(e.key==='Escape')vclose();if(e.key==='ArrowLeft')openDoc((S.vi+S.D.length-1)%S.D.length);if(e.key==='ArrowRight')openDoc((S.vi+1)%S.D.length);
 });
 document.addEventListener('change',e=>{
-  if(e.target.id==='gens'){S.gens=+e.target.value;S.vz=null;return render()}
+  if(e.target.id==='gens'){S.gens=+e.target.value;S.gensManual=true;S.vz=null;return render()}
   if(e.target.dataset.up!==undefined)addFiles(e.target.dataset.up||null,[...e.target.files]);
 });
 $('#fImp').onchange=async e=>{

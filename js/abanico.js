@@ -54,7 +54,10 @@ function eraSvg(pts,R){  /* devuelve [círculos completos (van debajo del árbol
   }
   return [`<g class="era">${rings.join('')}</g>`,`<g class="era">${out.join('')}</g>`];
 }
+/* generaciones que llegan hasta el antepasado más lejano del árbol, también las sin confirmar (tope 12) */
+function profMax(raiz){const m=new Map();const f=(i,v)=>{if(!i||v.has(i))return 0;if(m.has(i))return m.get(i);v.add(i);const r=1+Math.max(0,...parents(i).map(p=>f(p,v)));v.delete(i);m.set(i,r);return r};return f(raiz,new Set())}
 function vArbol(){
+  if(!S.gensManual)S.gens=Math.max(2,Math.min(12,profMax(S.root)));
   const{html,R}=fanSvg(),st=$('#stage');
   st.innerHTML=`<svg id="svg"><g id="gz">${html}</g></svg>`;
   $('#gens').innerHTML=[2,3,4,5,6,7,8,9,10,11,12].map(n=>`<option value="${n}" ${n==S.gens?'selected':''}>${n} generaciones</option>`).join('');
