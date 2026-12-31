@@ -82,7 +82,7 @@ label{font-size:14px;color:var(--mute);display:block}
 .drop.over{background:var(--surface-2)}
 .frow{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line-2);cursor:pointer}
 .col{max-width:880px;margin:0 auto}
-.col h1,.big h1{font:500 34px var(--serif);margin:.2em 0}.col h3{font:600 18px var(--serif);margin:1.4em 0 .3em}
+.col h1,.big h1{font:500 clamp(32px,4.2vw,46px)/1.1 var(--serif);letter-spacing:-.02em;margin:.2em 0 .3em}.col h3{font:600 18px var(--serif);margin:1.4em 0 .3em}
 .sub{color:var(--mute)}
 .sheet{background:var(--glass);border:1px solid var(--line);border-radius:18px;padding:14px 18px;margin:10px 0}
 .big{max-width:520px;margin:12vh auto;text-align:center}
@@ -159,3 +159,9 @@ input[type=text],textarea,select.f,#panel select,.drop,.th,.tile .th{border-radi
 .seg{border-radius:var(--r-2)}.seg button{border-radius:6px}.seg button.on{box-shadow:var(--shadow-sm)}
 .section-label,#vs h3.sec{font-weight:600}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* El abanico se abre al cargar el árbol: es el único movimiento que se dispara solo */
+#svg.revela .sec{animation:brota .5s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--g,1)*70ms)}
+#svg.revela .lab,#svg.revela .bad,#svg.revela .era{animation:brota .4s ease-out .55s both}
+@keyframes brota{from{opacity:0}}
+body{line-height:1.55}
+.logo{letter-spacing:-.01em}

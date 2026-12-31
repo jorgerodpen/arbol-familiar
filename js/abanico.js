@@ -11,7 +11,7 @@ function fanSvg(){
     const r1=R0+(g-2)*RW,r2=r1+RW,rm=(r1+r2)/2,aw=(a2-a1)*Math.PI/180*rm;
     const q=Math.min(3,Math.floor((am+SPAN/2)/(SPAN/4))),col=g===2?'var(--fan-mid)':QC[q];
     {const y=+(get(S.indi[id],'BIRT.DATE')||'').match(/\d{4}/)?.[0];if(y)pts.push([rm,y])}
-    const off=S.rama&&ramas()[S.rama==='pat'?'mat':'pat'].has(id);out+=`<g class="sec ${id===S.sel?'sel':''}${off?' off':''}" data-id="${id}"><title>${esc(nm(id))} ${life(id)} · ${NIVEL[nivel(id)]}</title><path d="${sector(r1,r2,a1,a2)}" fill="var(--fan-empty)" stroke="none"/><path d="${sector(r1,r2,a1,a2)}" fill="${DU.has(id)?'var(--fan-tent)':col}" fill-opacity="${DU.has(id)?.85:S.pruebas&&nivel(id)<2?.18:Math.max(.45,.95-.08*g)}"${DU.has(id)?' stroke="var(--warn)" stroke-width="2.5"':S.pruebas&&nivel(id)<2?' stroke="var(--warn)" stroke-dasharray="3 3" stroke-width="1"':''}/></g>`;
+    const off=S.rama&&ramas()[S.rama==='pat'?'mat':'pat'].has(id);out+=`<g class="sec ${id===S.sel?'sel':''}${off?' off':''}" data-id="${id}" style="--g:${g}"><title>${esc(nm(id))} ${life(id)} · ${NIVEL[nivel(id)]}</title><path d="${sector(r1,r2,a1,a2)}" fill="var(--fan-empty)" stroke="none"/><path d="${sector(r1,r2,a1,a2)}" fill="${DU.has(id)?'var(--fan-tent)':col}" fill-opacity="${DU.has(id)?.85:S.pruebas&&nivel(id)<2?.18:Math.max(.45,.95-.08*g)}"${DU.has(id)?' stroke="var(--warn)" stroke-width="2.5"':S.pruebas&&nivel(id)<2?' stroke="var(--warn)" stroke-dasharray="3 3" stroke-width="1"':''}/></g>`;
     /* el texto va aparte y encaja en la casilla: se prueba con 3 líneas, 2 líneas o 1 */
     const[gv,sv]=split(id),ws=gv.split(' ').filter(Boolean),sw=sv.split(' ').filter(Boolean);
     /* nombre en el menor número de líneas posible: se prueban todos los cortes de las palabras en 1, 2, 3… líneas y se elige el de letra más grande (la que cabe a lo largo del anillo y a lo ancho del sector) */
@@ -63,6 +63,7 @@ function vArbol(){
     try{let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;st.querySelectorAll('#gz .sec').forEach(g=>{const b=g.getBBox();x0=Math.min(x0,b.x);y0=Math.min(y0,b.y);x1=Math.max(x1,b.x+b.width);y1=Math.max(y1,b.y+b.height)});
       const mt=84,mb=104,mx=24,w=x1-x0,h=y1-y0;if(w>0&&h>0&&W>0&&H>0){k=Math.min((W-2*mx)/w,(H-mt-mb)/h,4);x=W/2-(x0+w/2)*k;y=mt+(H-mt-mb)/2-(y0+h/2)*k}}catch{}
     S.vz={k,x,y,R,sig}}
+  if(S.revelado!==sig){S.revelado=sig;$('#svg').classList.add('revela')}   /* el abanico se abre una vez por árbol, no en cada clic */
   applyZ();
 }
 function applyZ(){const g=$('#gz');if(!g)return;g.setAttribute('transform',`translate(${S.vz.x} ${S.vz.y}) scale(${S.vz.k})`);$('#zp').textContent=Math.round(S.vz.k*100)+'%';document.querySelectorAll('.mk').forEach(m=>m.setAttribute('transform',`translate(${m.dataset.x} ${m.dataset.y}) scale(${1/S.vz.k})`));document.querySelectorAll('#gz text.bas').forEach(t=>{const d=t.nextElementSibling,dd=!!d&&d.classList.contains('det')&&d.dataset.fs*S.vz.k>=(+d.dataset.fs<4?6:8);if(d&&d.classList.contains('det'))d.style.display=dd?'':'none';t.style.display=dd||t.dataset.fs*S.vz.k<6?'none':''})}
