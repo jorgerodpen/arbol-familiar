@@ -76,7 +76,20 @@ def limpio():   # sin la configuración personal de cada ordenador (plugins, hoo
         ok = "--setting-sources" in subprocess.run([claude(), "--help"], capture_output=True, text=True, timeout=30).stdout
     except Exception: ok = False
     return ["--setting-sources", "project,local"] if ok else []
+def con_codex():   # IA alternativa: ChatGPT (Codex). Se activa con ARBOL_IA=codex o "ia": "codex" en config.json. Solo para el análisis y la transcripción, no para Chrome
+    return (os.environ.get("ARBOL_IA") or lee(APP / "config.json", {}).get("ia") or "claude").lower() == "codex"
+def codex():
+    c = shutil.which("codex")
+    for x in (Path("/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex"), Path(os.environ.get("LOCALAPPDATA", "x")) / "Programs/codex/codex.exe"):
+        if not c and x.exists(): c = str(x)
+    return c or sys.exit("No encuentro Codex. Instala la app de ChatGPT (trae Codex) o «npm i -g @openai/codex» e inicia sesión con ChatGPT.")
 def llama(prompt, d, extra_dirs=()):
+    if con_codex():
+        cmd = [codex(), "exec", "--skip-git-repo-check", "--ignore-user-config", "-s", "workspace-write", "-C", str(d)]
+        m = os.environ.get("ARBOL_MODELO_CODEX") or lee(APP / "config.json", {}).get("modelo_codex")
+        if m: cmd += ["-m", m]
+        for e in extra_dirs: cmd += ["--add-dir", str(e)]
+        return subprocess.run(cmd + [prompt]).returncode
     cmd = [claude(), "-p", prompt, "--permission-mode", "acceptEdits", "--allowedTools", "Read", "Write", "Edit", "Glob", "Grep", "WebSearch", "WebFetch"] + limpio()
     m = os.environ.get("ARBOL_MODELO") or lee(APP / "config.json", {}).get("modelo")
     if m: cmd += ["--model", m]
@@ -421,6 +434,7 @@ def CMD(o, k, n):   # orden que lanza la sesión de Claude con Chrome para un ob
     d = carpeta(); m = os.environ.get("ARBOL_MODELO") or lee(APP / "config.json", {}).get("modelo")
     return [claude(), "Sigue al pie de la letra las instrucciones del fichero navegar.md de esta carpeta. Esta sesión es interactiva: el administrador está delante, pregúntale lo que haga falta decidir y espera su respuesta. Empieza diciéndole tu plan. Cuando termines, dile al administrador que, si está conforme, escriba /exit para cerrar la sesión (así se recogen las descargas). " + (foco_uno(o, k, n) if o else foco(d)), "--chrome", *limpio(), *(["--model", m] if m else []), "--permission-mode", "acceptEdits", "--allowedTools"] + "Read,Write,Edit,Glob,Grep,mcp__claude-in-chrome__tabs_context_mcp,mcp__claude-in-chrome__tabs_create_mcp,mcp__claude-in-chrome__tabs_close_mcp,mcp__claude-in-chrome__navigate,mcp__claude-in-chrome__get_page_text,mcp__claude-in-chrome__read_page,mcp__claude-in-chrome__find,mcp__claude-in-chrome__computer,mcp__claude-in-chrome__form_input".split(",")
 def cmd_chrome():
+    if con_codex(): sys.exit("La sesión con Chrome solo funciona con Claude (usa la extensión Claude in Chrome). Quita ARBOL_IA=codex o «ia» de config.json.")
     d = carpeta(); n = sum(1 for x in lee(d / "fuentes.json", []) if x.get("estado") != "consultada" and str(x.get("url", "")).startswith("http"))
     if not n and not objetivos(d): sys.exit("No hay nada que buscar con Chrome.")
     lista = objetivos(d, 99); dime("Antepasados a los que les faltan los padres, por orden de prioridad (los ya investigados en esta ronda no salen):")
