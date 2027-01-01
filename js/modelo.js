@@ -64,8 +64,8 @@ function events(){
   for(const id in S.indi){
     const n=S.indi[id];if(tentP(id))continue;
     for(const[t,v,k]of[['BIRT','Nace'],['DEAT','Fallece'],['BAPM','Es bautizado:'],['CHR','Es bautizado:','BAPM'],['BURI','Es enterrado:'],['CREM','Es incinerado:','BURI'],['RESI','Vive:'],['OCCU','Trabaja de'],['EMIG','Emigra:'],['IMMI','Llega:','EMIG'],['CENS','Aparece en un censo:']]){
-      const d=tentF(id,t+'.DATE')?'':get(n,t+'.DATE'),p=tentF(id,t+'.PLAC')?'':get(n,t+'.PLAC');
-      if(d||(p&&t!=='OCCU'))o.push({id,y:+yr(d)||0,date:d,place:p,title:`${v} ${nm(id)}${t==='OCCU'&&get(n,t)?' · '+get(n,t):''}`,kind:k||t});
+      kids(n,t).forEach((e,j)=>{const d=j===0&&tentF(id,t+'.DATE')?'':get(e,'DATE'),p=j===0&&tentF(id,t+'.PLAC')?'':get(e,'PLAC');
+        if(d||(p&&t!=='OCCU'))o.push({id,y:+yr(d)||0,date:d,place:p,title:`${v} ${nm(id)}${t==='OCCU'&&e.val?' · '+e.val:''}`,kind:k||t})});
     }
   }
   for(const f of Object.values(S.fam)){

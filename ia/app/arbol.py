@@ -258,6 +258,7 @@ def cmd_pasada():   # análisis: solo lee las transcripciones ya hechas y el ár
         fresca(d, "procesar.md")
         if not (d / "procesar.md").exists(): sys.exit("Falta procesar.md")
         sub("recortar.py", d)
+        archiva_pistas(d)
         sub("comprobar.py", d)   # los avisos de ahora, para que la IA los vea al empezar (no los de la pasada anterior)
         l2 = lectura2(d)   # el análisis ya no hace segundas lecturas: se hacen al transcribir. Solo avisa de las que falten (esas no se analizan hasta tenerlas)
         if l2: dime("Aviso:", len(l2), "transcripciones sin segunda lectura (no se analizan hasta completarla al transcribir):", "; ".join(l2[:5]))
@@ -374,6 +375,47 @@ def objetivos(d, n=2):
         if True:
             out.append(f"{nom(i)} ({i}, {'rama paterna' if k == 0 else 'rama materna'}{', nacido hacia ' + str(y) if y else ''}; falta: {' y '.join(['padre', 'madre'][j] for j in falta)}{'; indicios: ' + ', '.join(ids) if ids else ''}{'; en el árbol sin confirmar (verifícalos, no los des por buenos): ' + ', '.join(nombres[p] for p in padres(i) if p in tent) if any(p in tent for p in padres(i)) else ''})")
     return out
+# ---------- contexto por objetivo y archivo de Pistas (para no leer megabytes en cada sesión) ----------
+def _pl(s): return re.sub(r"[^a-z0-9]+", " ", "".join(c for c in unicodedata.normalize("NFD", str(s).lower()) if unicodedata.category(c) != "Mn")).strip()
+def contexto(d, o):
+    """Escribe contexto-sesion.md: lo que ya consta de este antepasado (búsquedas hechas, indicios abiertos, últimas pistas). La IA lo lee primero y busca en los ficheros grandes con Grep, sin leerlos enteros."""
+    m = re.search(r"\((\S+?),", o or "")
+    if not m: return
+    i = m[1]; ged = (d / "arbol.ged").read_text(encoding="utf-8")
+    b = re.search(rf"^0 @{re.escape(i)}@ INDI\n((?:[1-9].*\n?)*)", ged, re.M); n = re.search(r"^1 NAME (.*)$", b[1], re.M) if b else None
+    if not n: return
+    g, _, ap = n[1].partition("/"); ap = ap.split("/")[0]
+    claves = [w for w in _pl(ap).split() if len(w) >= 4]; nombre = _pl(g).split()[:1]
+    def puntos(txt):
+        x = _pl(txt); return (3 if _pl(i) in x.split() else 0) + sum(1 for w in claves if w in x) + (1 if nombre and nombre[0] in x else 0)
+    def mejores(L, f, k):
+        p = [(puntos(f(x)), j, x) for j, x in enumerate(L)]; p = [z for z in p if z[0] >= min(2, len(claves) or 1)]
+        return [x for _, _, x in sorted(p, key=lambda z: (-z[0], -z[1]))[:k]]
+    bus = mejores(lee(d / "busquedas.json", []), lambda x: f"{x.get('termino','')} {x.get('detalle','')}", 30)
+    ind = mejores([x for x in lee(d / "indicios.json", []) if x.get("estado") == "abierto"], lambda x: f"{x.get('titulo','')} {x.get('motivo','')} {' '.join(x.get('personas') or [])}", 12)
+    pis = (d / "Pistas.md").read_text(encoding="utf-8") if (d / "Pistas.md").exists() else ""
+    sec = re.split(r"(?m)^(?=## )", pis)[1:]; pi = mejores(sec, lambda x: x, 5)
+    L = [f"# Lo que ya consta de este antepasado ({i})", "Lo genera el lanzador al empezar la sesión con lo que coincide en nombre o apellidos. **Léelo antes que nada.** No es todo: antes de cada búsqueda nueva, comprueba con Grep en `busquedas.json` el sitio y el término, y en `Pistas.md` el nombre. No leas esos ficheros enteros.", "", f"## Búsquedas ya hechas ({len(bus)})"]
+    L += [f"- {x.get('fecha','')} · {x.get('sitio','')} · «{x.get('termino','')}» · {x.get('resultado','')}" + (f" — {str(x.get('detalle',''))[:200]}" if x.get("detalle") else "") for x in bus] or ["- (ninguna)"]
+    L += ["", f"## Indicios abiertos relacionados ({len(ind)})"]
+    L += [f"- {x.get('id')} [{x.get('grado','')}] {x.get('titulo','')} — falta: {str(x.get('falta',''))[:200]}" + "".join(f"\n    · pendiente: {h.get('paso','')[:160]} — {str(h.get('nota',''))[:200]}" for h in (x.get("hoja") or []) if h.get("estado") == "pendiente") for x in ind] or ["- (ninguno)"]
+    L += ["", f"## Últimas secciones de Pistas.md que lo nombran ({len(pi)})"] + [s.strip()[:1500] + ("…" if len(s.strip()) > 1500 else "") + "\n" for s in pi]
+    (d / "contexto-sesion.md").write_text("\n".join(L) + "\n", encoding="utf-8")
+def archiva_pistas(d, limite=150_000, conserva=12):
+    """Pistas.md solo crece: pasa las secciones antiguas a Pistas-archivo.md (se siguen pudiendo buscar con Grep). Comprueba que nada se pierde antes de sustituir el fichero."""
+    f = d / "Pistas.md"
+    try: t = f.read_bytes().decode("utf-8")
+    except OSError: return
+    if len(t.encode("utf-8")) <= limite: return
+    partes = re.split(r"(?m)^(?=## )", t)
+    if len(partes) <= conserva + 1: return
+    cab, secs = partes[0], partes[1:]; viejas, nuevas = secs[:-conserva], secs[-conserva:]
+    a = d / "Pistas-archivo.md"; previo = a.read_bytes().decode("utf-8") if a.exists() else ""
+    nuevo_arch = previo + ("" if not previo or previo.endswith("\n") else "\n") + "".join(viejas)
+    a.write_bytes(nuevo_arch.encode("utf-8"))
+    if a.read_bytes().decode("utf-8") != nuevo_arch or cab + "".join(viejas) + "".join(nuevas) != t: dime("No archivo Pistas.md: la comprobación no cuadra."); return
+    tmp = d / "Pistas.md.tmp"; tmp.write_bytes((cab + "".join(nuevas)).encode("utf-8")); os.replace(tmp, f)
+    dime(f"Pistas.md: {len(viejas)} secciones antiguas pasadas a Pistas-archivo.md.")
 def marca_hecho(d, o, busquedas=0, algo=False):
     m = re.search(r"\((\S+?),", o or "")
     if not m: return
@@ -382,7 +424,7 @@ def marca_hecho(d, o, busquedas=0, algo=False):
     try: json.dump({"hechos": h}, open(f, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     except OSError: pass
 def foco_uno(o, k, n):
-    return f"FOCO DE ESTA SESIÓN (objetivo {k} de {n}): tu objetivo PRINCIPAL es encontrar los padres de este antepasado, que aún no los tiene en el árbol: {o}.{' Como el objetivo trae personas sin confirmar, tu objetivo es VINCULAR a esta persona confirmada con ellas: busca el documento que las una a ella (o que las desmienta).' if 'sin confirmar' in o else ''} Dedica la sesión a él y recorre la escalera de insistencia (3-ter) por tandas, con los puntos de control de 3-quater (al acabar cada peldaño o cada ~40 búsquedas pregunta «¿sigo o cierro?»); lo que no recorras déjalo anotado como pendiente para la siguiente sesión, sin darlo por hecho. Lo que encuentres por el camino sobre sus hermanos, hijos, cónyuges u otros parientes, con documento, también enriquece el árbol y es pista para llegar a los padres: descárgalo, proponlo o anótalo como indicio igual que lo demás, aunque no sean los padres. Las reglas de siempre siguen en vigor (primero fallecidos; adultos vivos solo después y en documentos oficiales, nunca menores ni datos de contacto; los árboles de terceros solo como pista, nunca como prueba). Antes de cerrar: sitios.md y las comprobaciones 9-bis de navegar.md."
+    return f"FOCO DE ESTA SESIÓN (objetivo {k} de {n}): tu objetivo PRINCIPAL es encontrar los padres de este antepasado, que aún no los tiene en el árbol: {o}.{' Como el objetivo trae personas sin confirmar, tu objetivo es VINCULAR a esta persona confirmada con ellas: busca el documento que las una a ella (o que las desmienta).' if 'sin confirmar' in o else ''} Dedica la sesión a él y recorre la escalera de insistencia (3-ter) por tandas, con los puntos de control de 3-quater (al acabar cada peldaño o cada ~40 búsquedas pregunta «¿sigo o cierro?»); lo que no recorras déjalo anotado como pendiente para la siguiente sesión, sin darlo por hecho. Lo que encuentres por el camino sobre sus hermanos, hijos, cónyuges u otros parientes, con documento, también enriquece el árbol y es pista para llegar a los padres: descárgalo, proponlo o anótalo como indicio igual que lo demás, aunque no sean los padres. Antes de nada lee `contexto-sesion.md` (lo que ya consta de esta persona: búsquedas hechas, indicios, últimas pistas) y no leas enteros `Pistas.md` ni `busquedas.json`: usa Grep. Las reglas de siempre siguen en vigor (primero fallecidos; adultos vivos solo después y en documentos oficiales, nunca menores ni datos de contacto; los árboles de terceros solo como pista, nunca como prueba). Antes de cerrar: sitios.md y las comprobaciones 9-bis de navegar.md."
 def foco(d):
     o = "; ".join(objetivos(d))
     return ("FOCO DE ESTA SESIÓN: tu objetivo es SIEMPRE ampliar generaciones: encontrar los padres de los antepasados que aún no los tienen. Estos son los objetivos que el lanzador ha elegido por prioridad y facilidad, en este orden: " + o + ". Dedica la sesión a ellos, uno tras otro, y no pases al siguiente hasta terminar una tanda de la escalera de insistencia (3-ter) con el actual y hacer el punto de control de 3-quater (lo que quede, anotado como pendiente); si terminas con ellos, elige tú el siguiente extremo de línea. " if o else "FOCO DE ESTA SESIÓN: tu objetivo es SIEMPRE ampliar generaciones: encontrar los padres de los antepasados que aún no los tienen. ") + "Las reglas de siempre siguen en vigor (primero fallecidos; adultos vivos solo después y en documentos oficiales, nunca menores ni datos de contacto; los árboles de terceros solo como pista, nunca como prueba). Antes de cerrar: sitios.md y las comprobaciones 9-bis de navegar.md."
@@ -444,6 +486,7 @@ def cmd_chrome():
     try:
         fresca(d, "navegar.md")
         if not (d / "navegar.md").exists(): sys.exit("Falta navegar.md")
+        archiva_pistas(d)
         for x in ("chrome-bloqueos.json", "chrome-bloqueos.txt"):
             try: (d / x).unlink()
             except OSError: pass
@@ -459,6 +502,9 @@ def cmd_chrome():
             while True:
                 p0 = (d / "Pistas.md").read_text(encoding="utf-8") if (d / "Pistas.md").exists() else ""; antes = {f.name for f in dl.iterdir()} if dl.is_dir() else set(); t0 = datetime.datetime.now().timestamp()
                 b0 = len(lee(d / "busquedas.json", []))
+                if o:
+                    try: contexto(d, o)
+                    except Exception as e: dime("No pude preparar el contexto de la sesión:", e)
                 dime(f"Objetivo {k} de {len(objs)}: {o}" if o else "Plan general")
                 subprocess.run(CMD(o, k, len(objs)), cwd=d)
                 nuevas = lee(d / "busquedas.json", [])[b0:]

@@ -200,6 +200,7 @@ document.addEventListener('click',async e=>{
             for(const x of p.indicios||[])(S.ind=S.ind||[]).push({comentarios:[],...x,id:'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),fuente:x.fuente||p.fuente||'',estado:'abierto'});
             await saveInd();
           }
+          else if(p.campo==='EVENTO'){if(!S.indi[p.persona])return toast('Esa persona ya no existe');if(!EVT[p.tipo])return toast('Esta propuesta trae un tipo de hecho desconocido: rechazadla');addEvento(p.persona,p);await save()}
           else if(p.campo==='MARR.DATE'){const fm=S.fam[p.familia];if(!fm)return toast('Esa familia ya no existe');set(fm,'MARR.DATE',p.valor);if(p.lugar)set(fm,'MARR.PLAC',p.lugar);if(p.fuente)fm.kids.push({tag:'NOTE',val:`Fecha de la boda: ${fd(p.valor)}. Fuente: ${p.fuente}`,kids:[]});await save()}
           else{if(!S.indi[p.persona])return toast('Esa persona ya no existe');if(p.campo==='NAME'&&!/\/.+\//.test(p.valor||''))return toast('Esta propuesta no trae los apellidos entre barras: rechazadla');applyField(p.persona,p.campo,p.valor,p.fuente);await save()}
           if(await scConfirma(p))await save();

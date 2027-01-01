@@ -412,8 +412,8 @@ function events(){
   for(const id in S.indi){
     const n=S.indi[id];if(tentP(id))continue;
     for(const[t,v,k]of[['BIRT','Nace'],['DEAT','Fallece'],['BAPM','Es bautizado:'],['CHR','Es bautizado:','BAPM'],['BURI','Es enterrado:'],['CREM','Es incinerado:','BURI'],['RESI','Vive:'],['OCCU','Trabaja de'],['EMIG','Emigra:'],['IMMI','Llega:','EMIG'],['CENS','Aparece en un censo:']]){
-      const d=tentF(id,t+'.DATE')?'':get(n,t+'.DATE'),p=tentF(id,t+'.PLAC')?'':get(n,t+'.PLAC');
-      if(d||(p&&t!=='OCCU'))o.push({id,y:+yr(d)||0,date:d,place:p,title:`${v} ${nm(id)}${t==='OCCU'&&get(n,t)?' · '+get(n,t):''}`,kind:k||t});
+      kids(n,t).forEach((e,j)=>{const d=j===0&&tentF(id,t+'.DATE')?'':get(e,'DATE'),p=j===0&&tentF(id,t+'.PLAC')?'':get(e,'PLAC');
+        if(d||(p&&t!=='OCCU'))o.push({id,y:+yr(d)||0,date:d,place:p,title:`${v} ${nm(id)}${t==='OCCU'&&e.val?' · '+e.val:''}`,kind:k||t})});
     }
   }
   for(const f of Object.values(S.fam)){
@@ -1023,6 +1023,7 @@ const idc=x=>/^[fi]\d+$/.test(x.id||'')?` <span class="sub" style="font-size:12p
 /* con el filtro de rama, los avisos también se limitan a esa rama (los de la IA no llevan personas: solo salen en «Ambas ramas») */
 const notasDup=()=>(S.rv?.notas||[]).filter(n=>enRama(n.par));
 const ETQ={'BIRT.DATE':'Fecha de nacimiento','BIRT.PLAC':'Lugar de nacimiento','DEAT.DATE':'Fecha de defunción','DEAT.PLAC':'Lugar de defunción','MARR.DATE':'Fecha de la boda',NAME:'Nombre',NOTE:'Nota'};
+const EVT={BAPM:'Bautizo',BURI:'Entierro',RESI:'Residencia',OCCU:'Oficio',EMIG:'Emigración',CENS:'Censo'},evTxt=p=>`${EVT[p.tipo]||p.tipo}${p.valor?': '+p.valor:''}${p.fecha?' · '+fd(p.fecha):''}${p.lugar?' · '+p.lugar:''}`;
 const RTV=['prop','ind','fuentes','avisos'];
 const revHead=()=>{const c=S.cnt||{},T=[['prop','Propuestas'],['ind','Indicios'],['fuentes','Fuentes'],['avisos','Avisos']];
   return `<h1>Revisar</h1><div class="seg" role="tablist">${T.map(([v,n])=>`<button role="tab" data-view="${v}" class="${S.view===v?'on':''}">${n}${c[v]?` <span class="n">${c[v]}</span>`:''}</button>`).join('')}</div>`};
@@ -1032,6 +1033,7 @@ function resumenProp(p){
   if(p.campo==='VINCULAR'||p.campo==='ARCHIVAR')return `Vincular «${doc?.title||dn}» con ${ids||'una persona'}`;
   if(p.campo==='PARIENTE'){const n=p.nuevo||{};return `Añadir a ${p.existente?nm(p.existente):`${n.nombre||''} ${n.apellidos||''}`.trim()} como ${{padre:'padre',madre:'madre',pareja:'pareja',hijo:'hijo/a'}[p.relacion]||p.relacion} de ${who}`}
   if(p.campo==='DOCUMENTO')return `Documento «${p.titulo||dn||'sin título'}»${p.menciona?' (menciona a '+p.menciona+')':''}`;
+  if(p.campo==='EVENTO')return `${evTxt(p)} de ${who}`;
   if(p.campo==='NOTE')return `Nota en la ficha de ${who}: ${p.valor}`;
   if(p.campo==='NAME')return `Nombre de ${who}: ${String(p.valor||'').replace(/\//g,'')}`;
   return `${ETQ[p.campo]||p.campo} de ${who}: ${fd(p.valor||'')}`}
@@ -1056,6 +1058,7 @@ function vProp(){
       if((p.indicios||[]).length)b+=`<div class="why"><b>Si lo aceptáis, se apuntarán estos indicios</b> (cosas que sugiere pero no demuestra):<ul style="margin:6px 0 0 18px;padding:0">${p.indicios.map(x=>`<li>${esc(x.titulo)}</li>`).join('')}</ul></div>`;
     }
     else if(p.campo==='NAME'){const[g0,s0]=S.indi[p.persona]?split(p.persona):['',''];h=`Cambiar el nombre de <b>${esc(who)}</b>`;b=`<div class="chg"><span class="old">${esc([g0,s0].filter(Boolean).join(' ')||'(sin nombre)')}</span> ${ic('arrow-forward-outline')} <span class="new">${esc(String(p.valor||'').replace(/\//g,''))}</span></div>`}
+    else if(p.campo==='EVENTO'){h=`Añadir a la ficha de <b>${esc(who)}</b> este hecho: <b>${esc(EVT[p.tipo]||p.tipo)}</b>`;b=`<div class="chg"><span class="new">${esc(evTxt({...p,tipo:''}).replace(/^ · /,'')||'(sin fecha ni lugar)')}</span></div>`}
     else if(p.campo==='NOTE'){h=`Añadir una nota a la ficha de <b>${esc(who)}</b>`;b=`<div class="chg"><span class="new">${esc(p.valor)}</span></div>`}
     else{
       const cur=p.campo==='MARR.DATE'?fd(get(S.fam[p.familia]||{kids:[]},'MARR.DATE')):S.indi[p.persona]?fd(get(S.indi[p.persona],p.campo)):'',et=(ETQ[p.campo]||p.campo).toLowerCase();
@@ -1280,6 +1283,11 @@ function applyPariente(p){
   }
   return x;
 }
+/* un hecho nuevo (bautizo, entierro, residencia, oficio…): puede haber varios del mismo tipo; no se repite el mismo (misma fecha y lugar) */
+function addEvento(id,p){const n=S.indi[id],f=p.fecha||'',l=p.lugar?lugarFull(p.lugar):'',v=p.valor||'';
+  if(kids(n,p.tipo).some(k=>(get(k,'DATE')||'')===f&&(get(k,'PLAC')||'')===l&&(k.val||'')===v))return;
+  const k={tag:p.tipo,val:v,kids:[]};if(f)k.kids.push({tag:'DATE',val:f,kids:[]});if(l)k.kids.push({tag:'PLAC',val:l,kids:[]});
+  if(p.fuente)k.kids.push({tag:'NOTE',val:`Fuente: ${p.fuente}`,kids:[]});n.kids.push(k)}
 function applyField(id,campo,valor,fuente){
   const n=S.indi[id];
   if(campo==='NOTE')n.kids.push({tag:'NOTE',val:valor+(fuente?` (Fuente: ${fuente})`:''),kids:[]});
@@ -1545,6 +1553,7 @@ document.addEventListener('click',async e=>{
             for(const x of p.indicios||[])(S.ind=S.ind||[]).push({comentarios:[],...x,id:'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),fuente:x.fuente||p.fuente||'',estado:'abierto'});
             await saveInd();
           }
+          else if(p.campo==='EVENTO'){if(!S.indi[p.persona])return toast('Esa persona ya no existe');if(!EVT[p.tipo])return toast('Esta propuesta trae un tipo de hecho desconocido: rechazadla');addEvento(p.persona,p);await save()}
           else if(p.campo==='MARR.DATE'){const fm=S.fam[p.familia];if(!fm)return toast('Esa familia ya no existe');set(fm,'MARR.DATE',p.valor);if(p.lugar)set(fm,'MARR.PLAC',p.lugar);if(p.fuente)fm.kids.push({tag:'NOTE',val:`Fecha de la boda: ${fd(p.valor)}. Fuente: ${p.fuente}`,kids:[]});await save()}
           else{if(!S.indi[p.persona])return toast('Esa persona ya no existe');if(p.campo==='NAME'&&!/\/.+\//.test(p.valor||''))return toast('Esta propuesta no trae los apellidos entre barras: rechazadla');applyField(p.persona,p.campo,p.valor,p.fuente);await save()}
           if(await scConfirma(p))await save();

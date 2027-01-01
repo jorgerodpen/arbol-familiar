@@ -116,6 +116,11 @@ function applyPariente(p){
   }
   return x;
 }
+/* un hecho nuevo (bautizo, entierro, residencia, oficio…): puede haber varios del mismo tipo; no se repite el mismo (misma fecha y lugar) */
+function addEvento(id,p){const n=S.indi[id],f=p.fecha||'',l=p.lugar?lugarFull(p.lugar):'',v=p.valor||'';
+  if(kids(n,p.tipo).some(k=>(get(k,'DATE')||'')===f&&(get(k,'PLAC')||'')===l&&(k.val||'')===v))return;
+  const k={tag:p.tipo,val:v,kids:[]};if(f)k.kids.push({tag:'DATE',val:f,kids:[]});if(l)k.kids.push({tag:'PLAC',val:l,kids:[]});
+  if(p.fuente)k.kids.push({tag:'NOTE',val:`Fuente: ${p.fuente}`,kids:[]});n.kids.push(k)}
 function applyField(id,campo,valor,fuente){
   const n=S.indi[id];
   if(campo==='NOTE')n.kids.push({tag:'NOTE',val:valor+(fuente?` (Fuente: ${fuente})`:''),kids:[]});

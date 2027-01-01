@@ -58,6 +58,7 @@ for p in lee("propuestas.json", []):
         for a in arch(p.get("fuente")):
             if a and a not in docs and not a.startswith("http"): A("propuestas", f"La propuesta {c} «{str(p.get('titulo') or p.get('valor'))[:50]}» cita un archivo que no está en Documentos: {a}")
     if c not in ("DOCUMENTO",) and not str(p.get("fuente", "")).strip() and not str(p.get("motivo", "")).strip(): A("propuestas", f"Una propuesta {c} no tiene fuente ni motivo.")
+    if c == "EVENTO" and p.get("tipo") not in ("BAPM", "BURI", "RESI", "OCCU", "EMIG", "CENS"): A("propuestas", f"Una propuesta EVENTO trae un tipo de hecho no válido: {p.get('tipo')}")
     if p.get("persona") and p["persona"] not in ind and c not in ("PARIENTE",): A("propuestas", f"Una propuesta {c} habla de una persona que no está en el árbol ({p['persona']}).")
 for n, ids in lee("vinculos.json", {}).items():
     if NFC(n) not in docs: A("vínculos", f"Hay un vínculo con un documento que ya no existe: {n}")
