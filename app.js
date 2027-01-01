@@ -1343,7 +1343,7 @@ const vclose=()=>{$('#viewer').classList.remove('on');if(S.vurl)URL.revokeObject
 
 /* ---------- eventos ---------- */
 /* el aviso de «ya hay un análisis» se lee siempre de Drive (sin la copia en memoria del id), para que desaparezca en cuanto el candado se borra */
-const enCurso=()=>{S.dir?._fc?.delete('pasada-en-curso.json');return readJson('pasada-en-curso.json',null)};
+const enCurso=async()=>{S.dir?._fc?.delete('pasada-en-curso.json');const x=await readJson('pasada-en-curso.json',null);return x&&Date.now()-new Date(x.latido||x.desde)<(x.latido?10*6e4:3*36e5)?x:null};
 document.addEventListener('click',async e=>{
   const t=e.target;
   if(!t.closest('#nvMas'))$('#mas').style.display='none';
@@ -1372,7 +1372,7 @@ document.addEventListener('click',async e=>{
       l=document.createElement('a');l.href=URL.createObjectURL(new Blob([t]));l.download=w?'Instalar-IA-arbol.bat':'Instalar-IA-arbol.command';l.click();
       toast(w?'Ábrelo con doble clic desde Descargas. Antes: Drive para escritorio con la carpeta sincronizada.':'Ábrelo desde Descargas (clic derecho → Abrir). Antes: Drive para escritorio con la carpeta sincronizada.');return}
     if(act==='pasada'||act==='tdoc'||act==='chrome'){if(!S.dir||S.sample)return toast('Para esto entra primero con Google');if(act==='chrome'&&!confirm('Necesitas Chrome con la extensión de Claude y estar delante: la IA te preguntará lo que necesite y no inicia sesión por ti. Dura cerca de una hora y gasta bastante de tu plan. ¿Seguir?'))return;
-      const x=await enCurso();if(x&&Date.now()-new Date(x.desde)<3*36e5)return toast(`Ya hay un análisis en curso (${x.quien}, desde las ${String(x.desde).slice(11,16)}). Espera a que acabe.`);
+      const x=await enCurso();if(x)return toast(`Ya hay un análisis en curso (${x.quien}, desde las ${String(x.desde).slice(11,16)}). Espera a que acabe.`);
       const d=S.D[S.vi];location.href='arbolfamiliar://'+(act==='chrome'?'chrome':act==='tdoc'&&d?'doc/'+encodeURIComponent(d.name):'analizar');toast('Si no se abre nada, instálalo primero: Más → Instalar la IA de análisis en mi ordenador');return}
     if(act==='mas'){const m=$('#mas'),ar=S.view==='arbol'&&S.root;m.innerHTML=`<button data-view="prog">Progreso</button><button data-act="pasada">Lanzar la IA de análisis en este ordenador</button><button data-act="chrome">Buscar documentos en línea con Chrome</button><button data-act="guia">Instalar la IA de análisis en mi ordenador</button>${ar?`<button data-act="pruebas">${S.pruebas?ic('checkmark-outline')+' ':''}Resaltar lo que falta por demostrar</button><button data-act="era">${S.era?ic('checkmark-outline')+' ':''}Escala de años en el árbol</button>`:''}`;m.style.display=m.style.display==='flex'?'none':'flex';return}
     if(act==='zout')return S.lmap&&S.view==='lugares'?S.lmap.zoomOut():zoomAt(.8,innerWidth/2,innerHeight/2);
@@ -1438,7 +1438,7 @@ document.addEventListener('click',async e=>{
     if(act==='dsel'){S.dsel=!S.dsel;S.dpick=new Set();return render()}
     if(act==='dpickall'){S.dpick=new Set(pendientes().map(d=>d.name));$('#dbar').innerHTML=dBar();$('#dgrid').innerHTML=dGrid();thumbs();return}
     if(act==='tmulti'){if(!S.dir||S.sample)return toast('Para esto entra primero con Google');
-      const x=await enCurso();if(x&&Date.now()-new Date(x.desde)<3*36e5)return toast(`Ya hay en curso: ${x.cosa||'un análisis'} (${x.quien}, desde las ${String(x.desde).slice(11,16)}). Espera a que acabe.`);
+      const x=await enCurso();if(x)return toast(`Ya hay en curso: ${x.cosa||'un análisis'} (${x.quien}, desde las ${String(x.desde).slice(11,16)}). Espera a que acabe.`);
       const L=a.dataset.m==='sel'?[...S.dpick]:null;if(L&&(!L.length||L.length>200))return toast(L.length?'Elige 200 como máximo':'No hay nada elegido');
       location.href='arbolfamiliar://docs/'+(L?L.map(n=>fnv(n.normalize('NFC'))).join(','):'todos');S.dsel=false;S.dpick=new Set();toast('Se abrirá una ventana del lanzador y te pedirá confirmar. Si no se abre nada, instálalo primero: Más → Instalar la IA de análisis en mi ordenador');return}
     if(act==='dpage'){S.dpage=+a.dataset.p;$('#dgrid').innerHTML=dGrid();thumbs();$('#dgrid').scrollIntoView({block:'start'});return}

@@ -10,7 +10,7 @@ Uso:  uv run arbol.py config            busca y enlaza la carpeta de Drive (una 
       uv run arbol.py doc NOMBRE        transcribe y analiza solo ese documento
       uv run arbol.py url arbolfamiliar://analizar   lo que llama la web (acepta «analizar», «chrome», «doc/NOMBRE» y «docs/…»)
 """
-import struct, os, sys, json, re, subprocess, shutil, hashlib, unicodedata, datetime, getpass, platform, glob, urllib.request, urllib.parse
+import struct, os, sys, json, re, time, threading, subprocess, shutil, hashlib, unicodedata, datetime, getpass, platform, glob, urllib.request, urllib.parse
 from pathlib import Path
 APP = Path(os.environ.get("ARBOL_APP") or Path.home() / ".arbol-familiar"); APP.mkdir(parents=True, exist_ok=True)
 RAW = "https://raw.githubusercontent.com/jorgerodpen/arbol-familiar/main/ia/"
@@ -99,13 +99,27 @@ def proceso_vivo(pid):
 def candado(d, quien, cosa):
     f = d / "pasada-en-curso.json"; x = lee(f, None)
     if x:
-        try: edad = (datetime.datetime.now() - datetime.datetime.fromisoformat(x["desde"])).total_seconds()
+        try: edad = (datetime.datetime.now() - datetime.datetime.fromisoformat(x.get("latido") or x["desde"])).total_seconds()
         except Exception: edad = 1e9
+        tope = 600 if x.get("latido") else 3 * 3600   # con latido (se renueva cada minuto) basta con 10 min sin señal; sin él, candados de versiones antiguas: 3 h desde el inicio
         vivo = True
         if x.get("quien") == quien and x.get("pid"):   # el candado es de este mismo ordenador: si su proceso ya no existe (ventana cerrada, fallo), está huérfano
             vivo = proceso_vivo(int(x["pid"]))
-        if vivo and edad < 3 * 3600: sys.exit(f"Ya hay en curso: {x.get('cosa') or 'un análisis'} ({x.get('quien')}, desde las {x.get('desde')[11:16]}). Espera a que acabe.")
-    json.dump({"quien": quien, "cosa": cosa, "pid": os.getpid(), "desde": datetime.datetime.now().isoformat(timespec="seconds")}, open(f, "w", encoding="utf-8"))
+        if vivo and edad < tope: sys.exit(f"Ya hay en curso: {x.get('cosa') or 'un análisis'} ({x.get('quien')}, desde las {x.get('desde')[11:16]}). Espera a que acabe.")
+    ahora = lambda: datetime.datetime.now().isoformat(timespec="seconds")
+    datos = {"quien": quien, "cosa": cosa, "pid": os.getpid(), "desde": ahora(), "latido": ahora()}
+    json.dump(datos, open(f, "w", encoding="utf-8"))
+    time.sleep(3); y = lee(f, None)   # si otro ordenador empezó casi a la vez (Drive tarda en sincronizar), gana el último que escribió
+    if y and y.get("pid") != datos["pid"]: sys.exit(f"Ya hay en curso: {y.get('cosa') or 'un análisis'} ({y.get('quien')}). Empezasteis a la vez; espera a que acabe.")
+    def latido():   # mientras esta sesión siga viva, renueva la señal cada minuto; si el candado se borra al terminar, no lo recrea
+        while True:
+            time.sleep(60)
+            z = lee(f, None)
+            if not z or z.get("pid") != datos["pid"]: return
+            z["latido"] = ahora()
+            try: json.dump(z, open(f, "w", encoding="utf-8"))
+            except OSError: pass
+    threading.Thread(target=latido, daemon=True).start()
     return f
 
 # ---------- preparación (lote, páginas ampliadas, lectura 2) ----------
