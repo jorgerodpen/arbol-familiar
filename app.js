@@ -966,7 +966,8 @@ function ramasProg(){
   const G=[lado(f),lado(m)],H=Math.max(3,...G.map(g=>g.length)),pos=2**H-1;
   const st=(gens,x)=>{const todos=gens.flat(),n=gens.slice(0,H).flat().length;let c=0;while(c<gens.length&&gens[c].length===2**c)c++;
     const ys=todos.map(i=>({i,y:+yr(get(S.indi[i],'BIRT.DATE'))||0})).filter(a=>a.y).sort((a,b)=>a.y-b.y)[0];
-    return{n,pct:Math.round(100*n/pos),c,ys,doc:todos.filter(doc).length,ndoc:todos.length,
+    const dy=S.D.filter(d=>d.ids.some(i=>todos.includes(i))).map(d=>+yr(d.fecha)||0).filter(Boolean).sort((a,b)=>a-b)[0];
+    return{n,pct:Math.round(100*n/pos),c,g:gens.length,dy,ys,doc:todos.filter(doc).length,ndoc:todos.length,
       nl:todos.filter(i=>get(S.indi[i],'BIRT.DATE')&&get(S.indi[i],'BIRT.PLAC')).length,abiertas:todos.filter(i=>!parc(i).length).length}};
   const A=G.map(st),pc=(a,b)=>b?Math.round(100*a/b):0,NM=['','','hasta los abuelos','hasta los bisabuelos','hasta los tatarabuelos','hasta los trastatarabuelos'];
   const col=['var(--paterna)','var(--materna)'],gana=[0,0];
@@ -976,15 +977,18 @@ function ramasProg(){
   const gan=(v)=>v[0]===v[1]?-1:v[0]>v[1]?0:1;
   const fila2=(t,ab,pct,den)=>{const wa=gan(ab),wp=gan(pct);if(wa>=0)gana[wa]++;if(wp>=0)gana[wp]++;
     return `<tr><td>${t}</td>${[0,1].map(k=>`<td><span class="${wa===k?'gan':''}"><b class="num">${ab[k]}</b> de ${den[k]}</span> <small class="pct ${wp===k?'gan':''}">${pct[k]}%</small></td>`).join('')}</tr>`};
+  const num=(t,k,mejor)=>fila(t,A.map(a=>a[k]),A.map(a=>`<b class="num">${a[k]}</b>`),mejor);
   const filas=[
-    fila2('Antepasados en el árbol',A.map(a=>a.n),A.map(a=>a.pct),A.map(()=>pos)),
-    fila('Generaciones completas',A.map(a=>a.c),A.map(a=>`<b class="num">${a.c}</b> ${a.c===1?'generación':'generaciones'}${a.c>1&&NM[a.c]?' <small class="pct">'+NM[a.c]+'</small>':''}`),'max'),
+    num('Más antepasados','n','max'),
     fila('Antepasado más antiguo',A.map(a=>a.ys?a.ys.y:9999),A.map(a=>a.ys?`<b class="num">${a.ys.y}</b> <small class="pct">${esc(short(a.ys.i))}</small>`:'–'),'min'),
-    fila2('Con documento',A.map(a=>a.doc),A.map(a=>pc(a.doc,a.ndoc)),A.map(a=>a.ndoc)),
-    fila2('Con fecha y lugar de nacimiento',A.map(a=>a.nl),A.map(a=>pc(a.nl,a.ndoc)),A.map(a=>a.ndoc)),
-    fila('Líneas por ampliar (sin padres)',A.map(a=>a.abiertas),A.map(a=>`<b class="num">${a.abiertas}</b>`),null)].join('');
+    num('Más generaciones','g','max'),
+    fila('Generación completa más antigua',A.map(a=>a.c),A.map(a=>`<b class="num">${a.c}</b>${a.c>1&&NM[a.c]?' <small class="pct">'+NM[a.c]+'</small>':''}`),'max'),
+    num('Más documentos','doc','max'),
+    fila('Documento más antiguo',A.map(a=>a.dy||9999),A.map(a=>a.dy?`<b class="num">${a.dy}</b>`:'–'),'min'),
+    num('Más personas con fecha y lugar de nacimiento','nl','max'),
+    num('Más líneas','abiertas','max')].join('');
   const marc=gana[0]===gana[1]?'Van empatadas.':`Va por delante la rama ${gana[0]>gana[1]?'paterna':'materna'}.`;
-  return `<h3>Padre contra madre</h3><div class="marcador"><div class="mp${gana[0]>=gana[1]?' va':''}" style="--c:${col[0]}"><b>${gana[0]}</b><span>Rama paterna</span></div><i>–</i><div class="mp${gana[1]>=gana[0]?' va':''}" style="--c:${col[1]}"><b>${gana[1]}</b><span>Rama materna</span></div></div><p class="sub" style="text-align:center">${marc} Un punto por apartado ganado.</p>
+  return `<h3>Padre contra madre</h3><div class="marcador"><div class="mp${gana[0]>=gana[1]?' va':''}" style="--c:${col[0]}"><b>${gana[0]}</b><span>Rama paterna</span></div><i>–</i><div class="mp${gana[1]>=gana[0]?' va':''}" style="--c:${col[1]}"><b>${gana[1]}</b><span>Rama materna</span></div></div><p class="sub" style="text-align:center">${marc} Un punto por apartado ganado (ocho apartados).</p>
     <div style="overflow:auto"><table class="pg"><tr><th></th><th style="color:${col[0]}">Rama paterna${f?' · '+esc(short(f)):''}</th><th style="color:${col[1]}">Rama materna${m?' · '+esc(short(m)):''}</th></tr>${filas}</table></div>`}
 function vProg(){const t=tablaProg().replace('<h3>Cuánto falta</h3>','<h3>Generación a generación</h3>');$('#stage').innerHTML=`<div class="col"><h1>Progreso</h1>${ramasProg()}${t||'<p class="sub">Todavía no hay árbol.</p>'}${regBusq()}</div>`}
 /* la IA marca con prioridad 1 lo que se comprueba rápido y hace avanzar; las listas salen ordenadas por prioridad */
