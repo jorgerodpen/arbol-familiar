@@ -997,10 +997,10 @@ function regBusq(){
 /* fichas de una búsqueda con Chrome: lo que hay que pedir o abrir, por orden, con el número de película y de imagen bien a la vista */
 function fichasHtml(L){
   const A=(L||[]).map(f=>{const n=s=>(String(s||'').match(/\b\d{6,8}\b/g)||[]),im=[f.imagen,f.signatura,f.nota,f.titulo].map(s=>String(s||'').match(/imagen\s+(\d+)\s+de\s+(\d+)/i)).find(Boolean);
-    return{f,fl:[...new Set([...n(f.pelicula),...n(f.signatura)])],im:f.imagen||(im?`${im[1]} de ${im[2]}`:''),n:im?+im[1]:9e9,cat:/\/catalog\//.test(f.url||'')||(!im&&!f.imagen&&n(f.signatura).length>1)}}),
+    return{f,fl:[...new Set([...n(f.pelicula),...n(f.signatura)])],im:f.imagen||(im?`${im[1]} de ${im[2]}`:''),n:im?+im[1]:9e9,cat:!!f.signatura&&!f.pelicula&&!/imagen\s+\d/i.test(f.signatura)}}),
     lk=f=>/^https?:\/\//.test(f.url||'')?` <a href="${esc(f.url)}" target="_blank" rel="noopener">Abrir ${ic('open-outline')}</a>`:'',
     pg=A.filter(x=>!x.cat).sort((a,b)=>(a.f.orden??99)-(b.f.orden??99)||(b.fl.length>0)-(a.fl.length>0)||(a.fl[0]||'').localeCompare(b.fl[0]||'')||a.n-b.n),ct=A.filter(x=>x.cat);
-  return (pg.length?`<div class="why"><b>Qué mirar, por orden</b> (película e imagen son los números que se piden en el Centro):<ol style="margin:6px 0 0 18px;padding:0">${pg.map(x=>`<li style="margin-bottom:8px"><b>${x.fl.length?'Película '+x.fl.join(' / '):/familysearch/i.test(x.f.url||'')?'Película: no consta':esc(x.f.signatura||'')}${x.im?(x.fl.length||/familysearch/i.test(x.f.url||'')||x.f.signatura?' · ':'')+'imagen '+esc(x.im):''}</b>${lk(x.f)}<br>${esc(x.f.titulo||'')}${x.f.buscar||x.f.nota?`<br><i>${esc(x.f.buscar||x.f.nota)}</i>`:''}</li>`).join('')}</ol></div>`:'')
+  return (pg.length?`<div class="why"><b>Qué mirar, por orden</b> (película e imagen son los números que se piden en el Centro):<ol style="margin:6px 0 0 18px;padding:0">${pg.map(x=>`<li style="margin-bottom:8px"><b>${x.fl.length?'Película '+x.fl.join(' / '):/familysearch/i.test(x.f.url||'')?'Película: no consta':esc(x.f.signatura||'')}${x.f.item?' · ítem '+esc(x.f.item):''}${x.im&&!(x.f.item&&/no consta/i.test(x.im))?(x.fl.length||/familysearch/i.test(x.f.url||'')||x.f.signatura?' · ':'')+'imagen '+esc(x.im):''}</b>${lk(x.f)}<br>${esc(x.f.titulo||'')}${x.f.buscar?`<br>Buscar: <i>${esc(x.f.buscar)}</i>`:''}${x.f.nota?`<br><span class="sub">${esc(x.f.nota)}</span>`:''}</li>`).join('')}</ol></div>`:'')
   +(ct.length?`<div class="why"><b>Películas de cada libro</b><ul style="margin:6px 0 0 18px;padding:0">${ct.map(x=>`<li><b>${esc(x.f.signatura||x.fl.join(', '))}</b> · ${esc(x.f.titulo||'')}${x.f.nota?`: ${esc(x.f.nota)}`:''}${lk(x.f)}</li>`).join('')}</ul></div>`:'')}
 function vHuecos(){
   const d=dupCandidates().slice(0,30),l=loose(),av=avisos();
@@ -1010,6 +1010,7 @@ function vHuecos(){
       ${(x.personas||[]).filter(id=>S.indi[id]).length?`<div class="why">Para: ${x.personas.filter(id=>S.indi[id]).map(id=>`<span class="chip" data-act="tperson" data-id="${id}">${esc(nm(id))}</span>`).join(' ')}</div>`:''}
       ${nameChips(FL(x.documentos).map(f=>f.split('/').pop()),'Documentos en los que se basa')}
       ${x.buscar?`<div class="why"><b>Qué buscar:</b> ${esc(x.buscar)}</div>`:''}
+      ${x.centro?fichasHtml(x.centro):''}
       ${x.comentario?`<div class="why"><b>Comentario de la IA:</b> ${esc(x.comentario)}</div>`:''}
       ${x.chrome?`<div class="why"><b>Búsqueda con Chrome (${esc(x.chrome.fecha||'')}):</b> ${esc(x.chrome.resultado||'')}</div>${fichasHtml(x.chrome.fichas)}`:''}
       ${S.frj===i?`<label style="display:block;margin-top:10px;font-size:14px">¿Qué habéis encontrado? <span class="sub">(opcional; si había un documento, subidlo en Documentos)</span></label><textarea id="frj" rows="3" placeholder="Ej.: No hay nada de esos años / Hay un libro de 1850 a 1870, folio 45…"></textarea>
