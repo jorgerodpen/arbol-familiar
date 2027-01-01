@@ -370,17 +370,20 @@ def recoge_descargas(d, antes, t0, p0="", obj=""):  # lo que la IA descargó con
     dl = Path.home() / "Downloads"; ok = []
     for f in sorted(dl.iterdir()) if dl.is_dir() else []:
         if f.name in antes or not f.is_file() or f.suffix.lower() not in TIPOS or f.stat().st_size > 25 * 2**20 or f.stat().st_mtime < t0: continue
-        if not re.fullmatch(r"[A-Za-z0-9ÁÉÍÓÚÜÑáéíóúüñ _.,()-]+", f.name) or (d / "Documentos" / f.name).exists(): continue
+        if not re.fullmatch(r"[A-Za-z0-9ÁÉÍÓÚÜÑáéíóúüñ _.,()-]+", f.name): continue
         if not es_real(f): dime("No se mueve (su contenido no es", f.suffix.lower(), "de verdad, parece una página de error):", f.name); continue
         h = hashlib.sha256(f.read_bytes()).hexdigest()
         if any(g.is_file() and g.stat().st_size == f.stat().st_size and hashlib.sha256(g.read_bytes()).hexdigest() == h for g in (d / "Documentos").iterdir()): continue
-        ok.append(f)
+        n, i = f.name, 1   # mismo nombre pero otro contenido (p. ej. «byte.jpeg» del visor): se guarda con nombre nuevo, sin pisar ni dejarlo atrás
+        while (d / "Documentos" / n).exists(): i += 1; n = f"{f.stem} ({i}){f.suffix}"
+        if n != f.name: dime("Ya había otro archivo llamado", f.name, "con distinto contenido; se guarda como", n)
+        ok.append((f, n))
     if len(ok) > 40: dime(f"Descargas: {len(ok)} archivos nuevos (demasiados), no se mueve nada"); return
     L = lee(d / "descargas.json", []); P = lee(d / "propuestas.json", []); sin = []
-    for f in ok:
-        shutil.move(str(f), str(d / "Documentos" / f.name))
-        L = [x for x in L if x.get("archivo") != f.name]; L.append({"archivo": f.name, "fecha": HOY, "origen": "IA con Chrome", "estado": "pendiente"})
-        if not any(str(p.get("fuente", "")).endswith("/" + f.name) for p in P):  # red de seguridad: si la IA no creó la propuesta, se crea una básica
+    for f, n in ok:
+        shutil.move(str(f), str(d / "Documentos" / n))
+        L = [x for x in L if x.get("archivo") != n]; L.append({"archivo": n, "fecha": HOY, "origen": "IA con Chrome", "estado": "pendiente"})
+        if not any(str(p.get("fuente", "")).endswith("/" + n) for p in P):  # red de seguridad: si la IA no creó la propuesta, se crea una básica
             u = t = ""
             try:
                 pis = (d / "Pistas.md").read_text(encoding="utf-8"); nuevo = pis[len(p0):] if p0 and pis.startswith(p0[:2000]) else pis
@@ -393,9 +396,9 @@ def recoge_descargas(d, antes, t0, p0="", obj=""):  # lo que la IA descargó con
                     for l in ls:
                         if cl in quita(l): t = re.sub(r"^[-*\s]+", "", l)[:500]; u = (re.search(r"https?://[^\s)»]+", l) or [""])[0]; break
             except Exception: pass
-            P.append({"url": u, "persona": "", "campo": "DOCUMENTO", "valor": "", "fuente": "Documentos/" + f.name, "descargado": True, "titulo": re.sub(r"[_ ]+", " ", f.stem).strip() or f.name, "menciona": "", "motivo": ("Descargado con Chrome. Según las notas de la IA: " + t + " Aún no se ha leído.") if t else "Descargado con Chrome" + (f" durante la búsqueda de {obj.split(' (')[0]}" if obj else "") + ", sin explicación de la IA."})
-            if not t: sin.append(f.name)
-        dime("Descargado y movido a Documentos:", f.name)
+            P.append({"url": u, "persona": "", "campo": "DOCUMENTO", "valor": "", "fuente": "Documentos/" + n, "descargado": True, "titulo": re.sub(r"[_ ]+", " ", f.stem).strip() or n, "menciona": "", "motivo": ("Descargado con Chrome. Según las notas de la IA: " + t + " Aún no se ha leído.") if t else "Descargado con Chrome" + (f" durante la búsqueda de {obj.split(' (')[0]}" if obj else "") + ", sin explicación de la IA."})
+            if not t: sin.append(n)
+        dime("Descargado y movido a Documentos:", n)
     json.dump(L, open(d / "descargas.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1); json.dump(P, open(d / "propuestas.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     if sin:   # la familia decide con el título y el motivo delante: si la IA no explicó el documento, se le echa un vistazo breve (solo las primeras páginas)
         dime("Leyendo las primeras páginas de", len(sin), "documento(s) sin explicación para ponerles título…")
