@@ -50,7 +50,7 @@ document.addEventListener('click',async e=>{
         if(f(v(k))!==get(n,p))set(n,p,f(v(k)));
       const nn=`${v('e6')} /${v('e7')}/`;if(nn!==get(n,'NAME').replace(/\s+/g,' ').trim())set(n,'NAME',nn);
       if(v('e8')!==get(n,'SEX'))v('e8')?set(n,'SEX',v('e8')):n.kids=n.kids.filter(k=>k.tag!=='SEX');
-      if(v('e5'))n.kids.push({tag:'NOTE',val:v('e5'),kids:[]});
+      if(v('e5'))n.kids.push({tag:'NOTE',val:'Familia: '+v('e5'),kids:[]});
       S.tab='hist';await save();toast(S.demo?'Cambiado (solo en el ejemplo)':'Guardado');return render();
     }
     if(act==='add'){S.add=S.add===a.dataset.rel?null:a.dataset.rel;S.link=null;return renderPanel()}

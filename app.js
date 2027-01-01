@@ -1225,7 +1225,7 @@ async function renderPanel(){
     ps=par(id),sp=spouses(id),hj=children(id),hm=sibsAll(id);
   const info=`<table class="ib">${row('Nacimiento',fact('BIRT.DATE','BIRT.PLAC'))}${row('Defunción',fact('DEAT.DATE','DEAT.PLAC'))}${row('Estado',(nivel(id)===2?'● ':'○ ')+esc(NIVEL[nivel(id)]))}${row('Padres',ps.length?lk(ps):'')}${row('Pareja',sp.length?lk(sp):'')}${row('Hijos',hj.length?lk(hj):'')}${row('Hermanos',hm.length?lk(hm):'')}</table>`;
   const hist=histDe(id).map(h=>`<div class="ev"><div><small>${esc([h.fecha,h.lugar].filter(Boolean).join(' · '))}</small><h4>${esc(h.titulo)}</h4><p>${esc(h.texto||'')}</p>${(h.fuentes||[]).map(f=>`<span class="chip" data-act="vname" data-n="${esc(f)}">${ic('document-text-outline')} ${esc(f)}</span>`).join('')}</div></div>`).join('')+
-    kids(n,'NOTE').map(k=>`<div class="ev"><div><small>Nota</small><p>${esc(k.val).replace(/\n/g,'<br>')}</p></div></div>`).join('');
+    kids(n,'NOTE').map(k=>{const f=/^Familia: /.test(k.val);return `<div class="ev"><div><small>${f?'Lo que se cuenta en casa':'Nota'}</small><p>${esc(f?k.val.slice(9):k.val).replace(/\n/g,'<br>')}</p></div></div>`}).join('');
   const docsH=(docs.map(d=>`<div class="frow" data-act="vname" data-n="${esc(d.name)}"><div class="th" data-th="${esc(d.name)}" style="width:46px;height:58px;flex:none"></div><div><b style="font-weight:600">${esc(d.title||d.name)}</b><small class="sub" style="display:block">${pids(d).filter(x=>x!==id).length?'También: '+esc(pids(d).filter(x=>x!==id).map(short).join(', ')):esc(d.name)}</small></div></div>`).join('')||'<p class="sub">Todavía no hay documentos de esta persona.</p>')+
     `<div class="drop" data-drop="${id}">Arrastra documentos aquí o <label class="b" style="color:var(--ink-btn-text)">elegir archivos<input type="file" multiple hidden data-up="${id}"></label></div>`;
   const edit=`<h4>Añadir familiar</h4><p>${[['padre','Padre'],['madre','Madre'],['pareja','Pareja'],['hijo','Hijo/a'],['hermano','Hermano/a']].map(([k,t])=>`<button class="b ${S.add===k?'':'o'}" data-act="add" data-rel="${k}">+ ${t}</button>`).join('')}</p>
@@ -1243,7 +1243,7 @@ async function renderPanel(){
     <label>Lugar de nacimiento</label><input type="text" id="e2" value="${esc(g('BIRT.PLAC'))}">
     <label>Defunción</label><input type="text" id="e3" value="${esc(fromGed(g('DEAT.DATE')))}">
     <label>Lugar de defunción</label><input type="text" id="e4" value="${esc(g('DEAT.PLAC'))}">
-    <label>Añadir una nota</label><textarea id="e5" rows="3" style="width:100%;border:1px solid var(--line);border-radius:12px;padding:8px;font:inherit"></textarea>
+    <label>Lo que se cuenta en casa (una historia, una anécdota, un recuerdo)</label><textarea id="e5" rows="3" style="width:100%;border:1px solid var(--line);border-radius:12px;padding:8px;font:inherit"></textarea>
     <button class="b" data-act="guardar">Guardar</button>
     <p style="margin-top:22px"><button class="b o" data-act="borrar" style="color:var(--danger)">Borrar a ${esc(nm(id))}</button></p>`;
   const keep=el.dataset.id===id?el.scrollTop:0;el.dataset.id=id;
@@ -1417,7 +1417,7 @@ document.addEventListener('click',async e=>{
         if(f(v(k))!==get(n,p))set(n,p,f(v(k)));
       const nn=`${v('e6')} /${v('e7')}/`;if(nn!==get(n,'NAME').replace(/\s+/g,' ').trim())set(n,'NAME',nn);
       if(v('e8')!==get(n,'SEX'))v('e8')?set(n,'SEX',v('e8')):n.kids=n.kids.filter(k=>k.tag!=='SEX');
-      if(v('e5'))n.kids.push({tag:'NOTE',val:v('e5'),kids:[]});
+      if(v('e5'))n.kids.push({tag:'NOTE',val:'Familia: '+v('e5'),kids:[]});
       S.tab='hist';await save();toast(S.demo?'Cambiado (solo en el ejemplo)':'Guardado');return render();
     }
     if(act==='add'){S.add=S.add===a.dataset.rel?null:a.dataset.rel;S.link=null;return renderPanel()}
