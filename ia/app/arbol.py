@@ -220,37 +220,37 @@ def sub(script, d):
     f = Path(__file__).with_name(script)
     if f.exists(): subprocess.run([sys.executable, "-I", str(f)], cwd=d, env={**os.environ, "ARBOL_APP": str(APP)})
 
-SIN_PREGUNTAR = "Nadie te va a contestar durante el análisis: no pidas confirmación ni preguntes si continúas; ejecuta cada caso completo, con sus búsquedas en línea, y apunta cada búsqueda en busquedas.json."
+SIN_PREGUNTAR = "Nadie te va a contestar durante el análisis: no pidas confirmación ni preguntes si continúas; ejecuta cada tarea completa, con sus búsquedas en línea, y apunta cada búsqueda en busquedas.json."
 def lectura2(d):   # transcripciones que aún no tienen su segunda lectura ciega hecha
     return [NFC(n) for n in sorted(os.listdir(d / "Documentos")) if not n.endswith(".md") and not n.startswith(".") and md(d, NFC(n)) and not segunda_hecha(d, NFC(n))]
 def base_t(sal): return "Sigue al pie de la letra las instrucciones del fichero transcribir.md de esta carpeta. " + f"Las páginas ampliadas están en {sal} (INDICE.txt dice qué carpeta es la de cada documento). " + "Nadie te va a contestar: no preguntes nada. Termina con una frase de resumen. "
 def segunda(d, n, sal): r = llama(base_t(sal) + f"SEGUNDA LECTURA CIEGA del documento: {n}. Lee primero la imagen desde cero; el `.md` ya existe pero no lo abras hasta haber leído.", d, [sal]); marca_segunda(d, n); return r
-def releer(d, n):   # transcripciones ya procesadas que más tiempo llevan sin releerse (las nunca releídas, primero), para el caso O
+def releer(d, n):   # transcripciones ya procesadas que más tiempo llevan sin releerse (las nunca releídas, primero), para la tarea 15
     if n <= 0: return []
     hechas = lee(d / "releidos.json", {}); proc = lee(d / "procesados.json", [])
     cand = [NFC(x) for x in proc if isinstance(x, str) and (d / "Documentos" / x).is_file() and segunda_hecha(d, NFC(x))]
     return sorted(cand, key=lambda x: (hechas.get(x) or "", x))[:n]
-def de_la_familia(d):   # lo que la familia ha escrito y aún no se ha leído: la IA lo trataba como opcional al ir detrás del caso O, así que se le impone
+def de_la_familia(d):   # lo que la familia ha escrito y aún no se ha leído: la IA lo trataba como opcional al ir detrás de la tarea 15, así que se le impone
     L = []
     h = [x.get("id") for x in lee(d / "indicios.json", []) if isinstance(x, dict) and x.get("estado", "abierto") == "abierto" and any(isinstance(c, dict) and not c.get("revisado") for c in x.get("comentarios") or [])]
-    if h: L.append("caso H (comentarios de la familia sin revisar en los indicios " + ", ".join(h) + ")")
+    if h: L.append("tarea 5 (comentarios de la familia sin revisar en los indicios " + ", ".join(h) + ")")
     j = [x.get("id") for x in lee(d / "indicios.json", []) if isinstance(x, dict) and x.get("origen") == "familia" and not x.get("buscada")]
-    if j: L.append("caso J (pistas de la familia sin buscar: " + ", ".join(j) + ")")
+    if j: L.append("tarea 6 (pistas de la familia sin buscar: " + ", ".join(j) + ")")
     e = [x for x in lee(d / "rechazadas.json", []) if isinstance(x, dict) and x.get("explicacion") and not x.get("revisada")]
-    if e: L.append(f"caso E ({len(e)} rechazo(s) con explicación sin revisar)")
+    if e: L.append(f"tarea 8 ({len(e)} rechazo(s) con explicación sin revisar)")
     k = [x for x in (lee(d / "revisado.json", {}) or {}).get("notas", []) if isinstance(x, dict) and not x.get("revisada")]
-    if k: L.append(f"caso K ({len(k)} nota(s) sobre duplicados sin revisar)")
+    if k: L.append(f"tarea 7 ({len(k)} nota(s) sobre duplicados sin revisar)")
     i = [x for x in lee(d / "fuentes.json", []) if isinstance(x, dict) and x.get("estado") == "consultada" and isinstance(x.get("nota"), dict) and not x["nota"].get("revisada")]
-    if i: L.append(f"caso I ({len(i)} fuente(s) consultada(s) por la familia con nota sin revisar)")
+    if i: L.append(f"tarea 9 ({len(i)} fuente(s) consultada(s) por la familia con nota sin revisar)")
     dd, cv = lee(d / "docdatos.json", {}), lee(d / "contexto-visto.json", {})
     c = [n for n in lee(d / "procesados.json", []) if (lambda a, b: any(str(a.get(f) or "") != str(b.get(f) or "") for f in ("fecha", "lugar", "comentario")))(dd.get(n) or {}, cv.get(n) or {})]
-    if c: L.append(f"caso C (el contexto ha cambiado en {len(c)} documento(s))")
+    if c: L.append(f"tarea 4 (el contexto ha cambiado en {len(c)} documento(s))")
     ids = {m[1] for m in re.finditer(r"^0 @([^@]+)@ INDI\n((?:[1-9].*\n?)*)", (d / "arbol.ged").read_text(encoding="utf-8"), re.M) if "\n1 _SINCONF PERSONA" not in "\n" + m[2]} if (d / "arbol.ged").exists() else set()   # las sin confirmar no son del árbol todavía
     nuevas = ids - set(lee(d / "personas-vistas.json", []))
-    if nuevas: L.append(f"caso B ({len(nuevas)} persona(s) nueva(s) en el árbol sin cruzar con los documentos ya procesados)")
-    if (d / "arbol-visto.ged").exists() and (d / "arbol.ged").read_text(encoding="utf-8") != (d / "arbol-visto.ged").read_text(encoding="utf-8"): L.append("caso N (el árbol ha cambiado desde la pasada anterior)")
+    if nuevas: L.append(f"tarea 3 ({len(nuevas)} persona(s) nueva(s) en el árbol sin cruzar con los documentos ya procesados)")
+    if (d / "arbol-visto.ged").exists() and (d / "arbol.ged").read_text(encoding="utf-8") != (d / "arbol-visto.ged").read_text(encoding="utf-8"): L.append("tarea 13 (el árbol ha cambiado desde la pasada anterior)")
     f = [n for n in lee(d / "procesados.json", []) if n not in set(lee(d / "fechas-revisadas.json", []))]
-    if f: L.append(f"caso F ({len(f)} documento(s) procesado(s) sin repaso de fechas aproximadas)")
+    if f: L.append(f"tarea 12 ({len(f)} documento(s) procesado(s) sin repaso de fechas aproximadas)")
     return L
 def cmd_pasada():   # análisis: solo lee las transcripciones ya hechas y el árbol (transcribir es aparte: cmd_doc)
     d = carpeta(); cand = candado(d, f"{getpass.getuser()} en {platform.node()}", "análisis")
@@ -264,12 +264,12 @@ def cmd_pasada():   # análisis: solo lee las transcripciones ya hechas y el ár
         if l2: dime("Aviso:", len(l2), "transcripciones sin segunda lectura (no se analizan hasta completarla al transcribir):", "; ".join(l2[:5]))
         ana = lotes(d, int(os.environ.get("LOTE_MAX") or 8))[1]
         dime("Por analizar:", len(ana), "documentos transcritos")
-        extra = (f" LOTE de esta pasada para el caso A (máximo {len(ana)}): {'; '.join(ana)}. Los demás documentos transcritos quedan para otra pasada y NO los toques." if ana else " Caso A: esta pasada no hay documentos transcritos nuevos que analizar.")
+        extra = (f" LOTE de esta pasada para la tarea 2 (máximo {len(ana)}): {'; '.join(ana)}. Los demás documentos transcritos quedan para otra pasada y NO los toques." if ana else " Tarea 2: esta pasada no hay documentos transcritos nuevos que analizar.")
         mx = int(os.environ.get("LOTE_MAX") or 8); viejos = releer(d, mx - len(ana))
-        if viejos: extra += f" CASO O OBLIGATORIO en esta pasada (no es opcional ni se puede dar por no aplicable): relee estas {len(viejos)} transcripciones ya procesadas, que son las que más tiempo llevan sin releerse: {'; '.join(viejos)}. Aplica el caso O a cada una y apúntalas todas en `releidos.json` con la fecha de hoy, aunque no saques nada."
+        if viejos: extra += f" TAREA 15 OBLIGATORIA en esta pasada (no es opcional ni se puede dar por no aplicable): relee estas {len(viejos)} transcripciones ya procesadas, que son las que más tiempo llevan sin releerse: {'; '.join(viejos)}. Aplica la tarea 15 a cada una y apúntalas todas en `releidos.json` con la fecha de hoy, aunque no saques nada."
         fam = de_la_familia(d)
-        if fam: extra += " CASOS OBLIGATORIOS CON TRABAJO PENDIENTE (lo que la familia ha escrito y espera respuesta, y lo que ha cambiado en el árbol o en los documentos; atiéndelos ANTES que el caso O y no los des por no aplicables): " + "; ".join(fam) + "."
-        extra += " CASO M OBLIGATORIO en cada pasada (mantenimiento de indicios y fuentes: no es opcional ni se puede dar por no aplicable; si no hay nada que cambiar, dilo en el resumen). El caso O es ADEMÁS de los demás casos, no en su lugar: haz también todos los que apliquen (C, E, H, I, J, K, L, B, F, N…)."
+        if fam: extra += " TAREAS OBLIGATORIAS CON TRABAJO PENDIENTE (lo que la familia ha escrito y espera respuesta, y lo que ha cambiado en el árbol o en los documentos; atiéndelos ANTES que la tarea 15 y no los des por no aplicables): " + "; ".join(fam) + "."
+        extra += " TAREA 11 OBLIGATORIA en cada pasada (mantenimiento de indicios y fuentes: no es opcional ni se puede dar por no aplicable; si no hay nada que cambiar, dilo en el resumen). La tarea 15 es ADEMÁS de los demás casos, no en su lugar: haz también todos los que apliquen (C, E, H, I, J, K, L, B, F, N…)."
         extra += " " + os.environ.get("ARBOL_EXTRA", "")   # encargo puntual del administrador (solo si se lanza con esta variable)
         ok = llama(f"Sigue al pie de la letra las instrucciones del fichero procesar.md de esta carpeta.{extra} {SIN_PREGUNTAR} Las transcripciones ya están hechas: no abras imágenes ni PDF. Termina con una frase de resumen.", d) == 0
         if ok: shutil.copyfile(d / "arbol.ged", d / "arbol-visto.ged")
