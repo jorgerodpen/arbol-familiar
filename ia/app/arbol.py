@@ -71,8 +71,13 @@ def claude():
     for x in (Path.home() / ".local/bin/claude", Path.home() / ".claude/local/claude", Path(os.environ.get("APPDATA", "x")) / "npm/claude.cmd", Path("/opt/homebrew/bin/claude"), Path("/usr/local/bin/claude")):
         if not c and x.exists(): c = str(x)
     return c or sys.exit("No encuentro el comando «claude». Mira el paso 2 de la guía.")
+def limpio():   # sin la configuración personal de cada ordenador (plugins, hooks): la IA trabaja igual en todos
+    try:
+        ok = "--setting-sources" in subprocess.run([claude(), "--help"], capture_output=True, text=True, timeout=30).stdout
+    except Exception: ok = False
+    return ["--setting-sources", "project,local"] if ok else []
 def llama(prompt, d, extra_dirs=()):
-    cmd = [claude(), "-p", prompt, "--permission-mode", "acceptEdits", "--allowedTools", "Read", "Write", "Edit", "Glob", "Grep", "WebSearch", "WebFetch"]
+    cmd = [claude(), "-p", prompt, "--permission-mode", "acceptEdits", "--allowedTools", "Read", "Write", "Edit", "Glob", "Grep", "WebSearch", "WebFetch"] + limpio()
     m = os.environ.get("ARBOL_MODELO") or lee(APP / "config.json", {}).get("modelo")
     if m: cmd += ["--model", m]
     for e in extra_dirs: cmd += ["--add-dir", str(e)]
@@ -397,7 +402,7 @@ def recoge_descargas(d, antes, t0, p0="", obj=""):  # lo que la IA descargó con
         llama("Estos documentos de la carpeta Documentos/ los descargó otra sesión sin explicar qué son: " + "; ".join(sin) + ". Para cada uno abre SOLO sus primeras 3 páginas (con Read; si es PDF, pages \"1-3\") y, en propuestas.json, en la propuesta DOCUMENTO cuya `fuente` es ese archivo, cambia SOLO estos campos con Edit: `titulo` (qué es, de dónde y de qué año, por ejemplo «Padrón de habitantes de 1880, calle X»; nunca el nombre del archivo), `menciona` (los nombres de personas que se lean, tal como están escritos; vacío si ninguno) y `motivo` (una o dos frases sencillas: qué documento es y de qué trata; no lo compares con el árbol). Si no se lee, dilo en `motivo`. No cambies nada más ni otras propuestas. Nadie te va a contestar. Termina con una frase.", d)
 def CMD(o, k, n):   # orden que lanza la sesión de Claude con Chrome para un objetivo
     d = carpeta(); m = os.environ.get("ARBOL_MODELO") or lee(APP / "config.json", {}).get("modelo")
-    return [claude(), "Sigue al pie de la letra las instrucciones del fichero navegar.md de esta carpeta. Esta sesión es interactiva: el administrador está delante, pregúntale lo que haga falta decidir y espera su respuesta. Empieza diciéndole tu plan. Cuando termines, dile al administrador que, si está conforme, escriba /exit para cerrar la sesión (así se recogen las descargas). " + (foco_uno(o, k, n) if o else foco(d)), "--chrome", *(["--model", m] if m else []), "--permission-mode", "acceptEdits", "--allowedTools"] + "Read,Write,Edit,Glob,Grep,mcp__claude-in-chrome__tabs_context_mcp,mcp__claude-in-chrome__tabs_create_mcp,mcp__claude-in-chrome__tabs_close_mcp,mcp__claude-in-chrome__navigate,mcp__claude-in-chrome__get_page_text,mcp__claude-in-chrome__read_page,mcp__claude-in-chrome__find,mcp__claude-in-chrome__computer,mcp__claude-in-chrome__form_input".split(",")
+    return [claude(), "Sigue al pie de la letra las instrucciones del fichero navegar.md de esta carpeta. Esta sesión es interactiva: el administrador está delante, pregúntale lo que haga falta decidir y espera su respuesta. Empieza diciéndole tu plan. Cuando termines, dile al administrador que, si está conforme, escriba /exit para cerrar la sesión (así se recogen las descargas). " + (foco_uno(o, k, n) if o else foco(d)), "--chrome", *limpio(), *(["--model", m] if m else []), "--permission-mode", "acceptEdits", "--allowedTools"] + "Read,Write,Edit,Glob,Grep,mcp__claude-in-chrome__tabs_context_mcp,mcp__claude-in-chrome__tabs_create_mcp,mcp__claude-in-chrome__tabs_close_mcp,mcp__claude-in-chrome__navigate,mcp__claude-in-chrome__get_page_text,mcp__claude-in-chrome__read_page,mcp__claude-in-chrome__find,mcp__claude-in-chrome__computer,mcp__claude-in-chrome__form_input".split(",")
 def cmd_chrome():
     d = carpeta(); n = sum(1 for x in lee(d / "fuentes.json", []) if x.get("estado") != "consultada" and str(x.get("url", "")).startswith("http"))
     if not n and not objetivos(d): sys.exit("No hay nada que buscar con Chrome.")
