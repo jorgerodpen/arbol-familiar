@@ -89,7 +89,7 @@ def llama(prompt, d, extra_dirs=()):
         m = os.environ.get("ARBOL_MODELO_CODEX") or lee(APP / "config.json", {}).get("modelo_codex")
         if m: cmd += ["-m", m]
         for e in extra_dirs: cmd += ["--add-dir", str(e)]
-        return subprocess.run(cmd + [prompt]).returncode
+        return subprocess.run(cmd + ["-"], input=prompt, text=True, encoding="utf-8").returncode   # el texto va por la entrada estándar: en Windows evita los problemas de comillas y el límite de largo de la línea de órdenes
     cmd = [claude(), "-p", prompt, "--permission-mode", "acceptEdits", "--allowedTools", "Read", "Write", "Edit", "Glob", "Grep", "WebSearch", "WebFetch"] + limpio()
     m = os.environ.get("ARBOL_MODELO") or lee(APP / "config.json", {}).get("modelo")
     if m: cmd += ["--model", m]

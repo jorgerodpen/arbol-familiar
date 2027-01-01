@@ -14,6 +14,12 @@ En la web: **Más → Instalar la IA de análisis en mi ordenador**. Se descarga
 
 (Sin web: Mac `curl -fsSL https://raw.githubusercontent.com/jorgerodpen/arbol-familiar/main/ia/app/instalar.sh | bash`; Windows, en PowerShell: `irm https://raw.githubusercontent.com/jorgerodpen/arbol-familiar/main/ia/app/instalar.ps1 | iex`)
 
+## Con ChatGPT en vez de Claude (opcional, sin probar en Windows)
+Sirve para quien tenga ChatGPT (Plus o superior) y no Claude. Solo para el análisis y la transcripción: la búsqueda con Chrome sigue necesitando Claude.
+1. Instala **Node.js** (nodejs.org) y, en PowerShell, `npm i -g @openai/codex`. Escribe `codex`, inicia sesión con ChatGPT y cierra.
+2. En el paso 2, antes de lanzar el instalador de Windows, escribe en la misma ventana de PowerShell `$env:ARBOL_IA="codex"`. El instalador se salta Claude y deja Codex como IA de ese ordenador.
+3. Para volver a Claude: `[Environment]::SetEnvironmentVariable("ARBOL_IA", $null, "User")`.
+
 ## Usarla
 En la web: **Más → Lanzar la IA de análisis en este ordenador** (o, en un documento sin leer, **Transcribirlo ahora en este ordenador**). El navegador pregunta si abrir «Arbol familiar»: acepta. En Mac, la primera vez puede pedir permiso para controlar Terminal: acepta.
 - No cierres la ventana ni apagues el ordenador hasta que ponga «Análisis terminado».
