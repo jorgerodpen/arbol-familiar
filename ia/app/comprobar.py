@@ -6,7 +6,7 @@ def lee(f, d):
     try: return json.load(open(f, encoding="utf-8"))
     except Exception: return d
 av = []
-def A(t, m): av.append({"tipo": t, "msg": m})
+def A(t, m, k=None): av.append({"tipo": t, "msg": m, **({"k": k} if k else {})})   # k: clave estable para «Está bien así» (si el texto cambia, por ejemplo al cambiar el número de personas, el aviso revisado no vuelve)
 ged = open("arbol.ged", encoding="utf-8", errors="replace").read()
 ind, fam = {}, {}
 for m in re.finditer(r"^0 @([^@]+)@ (INDI|FAM)\n((?:[1-9].*\n?)*)", ged, re.M):
@@ -112,7 +112,7 @@ for i, b in ind.items():
 for k, v in _ap.items():
     if len(v) > 1:
         cuenta = "; ".join(f"«{w}»: {len(ids)} persona{'s' if len(ids) > 1 else ''} ({', '.join(nom(x) for x in ids[:3])}{'…' if len(ids) > 3 else ''})" for w, ids in sorted(v.items()))
-        A("apellidos", f"El apellido está escrito de dos formas en el árbol: {' / '.join(sorted(v))}. {cuenta}. Si una forma es errónea, corrígela en la ficha de esas personas (Editar ficha → nombre); si las dos son válidas, pulsa «Está bien así».")
+        A("apellidos", f"El apellido está escrito de dos formas en el árbol: {' / '.join(sorted(v))}. {cuenta}. Si una forma es errónea, corrígela en la ficha de esas personas (Editar ficha → nombre); si las dos son válidas, pulsa «Está bien así».", "apellidos|" + " / ".join(sorted(v)))
 # 7d. avisos ya revisados (avisos-ignorados.json): lista de textos sueltos (siempre ignorados) o de {"texto","desde":"AAAA-MM-DD","motivo"}.
 # Un aviso ignorado con fecha VUELVE A SALIR si, después de esa fecha, hay un documento nuevo o cambiado que mencione a alguna de las personas del aviso.
 import datetime as _dt

@@ -183,7 +183,8 @@ function estimar(id){
 /* avisos de coherencia: fechas que no pueden ser a la vez */
 /* documentos con el mismo contenido y distinto nombre (los detecta el lanzador con un hash) */
 /* lo que ha encontrado la comprobación automática tras la pasada de la IA (comprobacion.json) */
-function chkAvisos(){if(S.rama)return[];const ok=new Set(S.rv?.ok||[]);return(S.chk||[]).filter(a=>a.tipo!=='vínculos'&&!ok.has('chk|'+a.msg))}   // los vínculos que faltan los propone la IA en Revisar, no son un aviso para la familia
+const chkKey=a=>'chk|'+(a.k||a.msg);
+function chkAvisos(){if(S.rama)return[];const ok=new Set(S.rv?.ok||[]),old=[...ok].filter(o=>o.startsWith('chk|El apellido'));return(S.chk||[]).filter(a=>a.tipo!=='vínculos'&&!ok.has(chkKey(a))&&!ok.has('chk|'+a.msg)&&!(a.k&&old.some(o=>o.startsWith('chk|El apellido está escrito de dos formas en el árbol: '+a.k.slice(10)+'.'))))}   // los vínculos que faltan los propone la IA en Revisar, no son un aviso para la familia
 function dupDocs(){const ok=new Set(S.rv?.ok||[]);return(S.dupd||[]).filter(g=>enRama(g.flatMap(n=>{const d=S.D.find(x=>x.name===n);return d?pids(d):[]}))).filter(g=>g.filter(n=>S.D.some(d=>d.name===n)).length>1&&!ok.has('dupdoc|'+g.join('|')))}
 function avisos(){
   const out=[],ok=new Set(S.rv?.ok||[]),R=(id,t)=>yrange(get(S.indi[id],t)||'');
