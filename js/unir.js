@@ -223,7 +223,7 @@ function progreso(){
 /* ramas que no se conectan con la persona raíz */
 function loose(){
   const seen=new Set(),out=[];
-  const comp=s=>{const c=[],q=[s];seen.add(s);while(q.length){const x=q.pop();c.push(x);for(const y of[...par(x),...spouses(x),...children(x)])if(!seen.has(y)){seen.add(y);q.push(y)}}return c};
+  const comp=s=>{const c=[],q=[s];seen.add(s);while(q.length){const x=q.pop();c.push(x);for(const y of[...par(x),...spouses(x),...children(x),...(famc(x)?kids(famc(x),'CHIL').map(k=>ptr(k.val)):[]).filter(z=>S.indi[z])])if(!seen.has(y)){seen.add(y);q.push(y)}}return c};
   if(S.indi[S.root])comp(S.root);
   for(const id in S.indi)if(!seen.has(id)){const c=comp(id);c.sort((a,b)=>(yr(get(S.indi[a],'BIRT.DATE'))||9999)-(yr(get(S.indi[b],'BIRT.DATE'))||9999));out.push(c)}
   return out.filter(c=>enRama(c));
