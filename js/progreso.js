@@ -45,6 +45,14 @@ function regBusq(){
   const B=(S.busq||[]).filter(b=>b&&b.sitio),bl=b=>/^bloqueado/i.test(b.resultado||''),dd=b=>/^(imagen|índice|ficha)$/.test(b.nivel||'')?b.nivel+' · ':'';
   const lista=(t,L)=>L.length?`<details><summary>${t} (${L.length})</summary>${L.slice(-40).reverse().map(b=>`<div class="why"><b>${esc(b.sitio)}</b> · ${esc(b.termino||'')} <small class="sub">${esc(b.fecha||'')}</small><br>${esc(dd(b)+(b.detalle||b.resultado||''))}</div>`).join('')}</details>`:'';
   return B.length?`<h3>Registro de búsquedas de la IA</h3>${lista('Cerradas o bloqueadas: no se pudieron mirar',B.filter(bl))}${lista('Miradas y no encontradas',B.filter(b=>!bl(b)&&b.resultado==='nada'))}`:''}
+/* fichas de una búsqueda con Chrome: lo que hay que pedir o abrir, por orden, con el número de película y de imagen bien a la vista */
+function fichasHtml(L){
+  const A=(L||[]).map(f=>{const n=s=>(String(s||'').match(/\b\d{6,8}\b/g)||[]),im=[f.imagen,f.signatura,f.nota,f.titulo].map(s=>String(s||'').match(/imagen\s+(\d+)\s+de\s+(\d+)/i)).find(Boolean);
+    return{f,fl:[...new Set([...n(f.pelicula),...n(f.signatura)])],im:f.imagen||(im?`${im[1]} de ${im[2]}`:''),n:im?+im[1]:9e9,cat:/\/catalog\//.test(f.url||'')||(!im&&!f.imagen&&n(f.signatura).length>1)}}),
+    lk=f=>/^https?:\/\//.test(f.url||'')?` <a href="${esc(f.url)}" target="_blank" rel="noopener">Abrir ${ic('open-outline')}</a>`:'',
+    pg=A.filter(x=>!x.cat).sort((a,b)=>(a.f.orden??99)-(b.f.orden??99)||(b.fl.length>0)-(a.fl.length>0)||(a.fl[0]||'').localeCompare(b.fl[0]||'')||a.n-b.n),ct=A.filter(x=>x.cat);
+  return (pg.length?`<div class="why"><b>Qué mirar, por orden</b> (película e imagen son los números que se piden en el Centro):<ol style="margin:6px 0 0 18px;padding:0">${pg.map(x=>`<li style="margin-bottom:8px"><b>${x.fl.length?'Película '+x.fl.join(' / '):'Película: no consta'}${x.im?' · imagen '+esc(x.im):''}</b>${lk(x.f)}<br>${esc(x.f.titulo||'')}${x.f.buscar||x.f.nota?`<br><i>${esc(x.f.buscar||x.f.nota)}</i>`:''}</li>`).join('')}</ol></div>`:'')
+  +(ct.length?`<div class="why"><b>Películas de cada libro</b><ul style="margin:6px 0 0 18px;padding:0">${ct.map(x=>`<li><b>${esc(x.f.signatura||x.fl.join(', '))}</b> · ${esc(x.f.titulo||'')}${x.f.nota?`: ${esc(x.f.nota)}`:''}${lk(x.f)}</li>`).join('')}</ul></div>`:'')}
 function vHuecos(){
   const d=dupCandidates().slice(0,30),l=loose(),av=avisos();
   const ft=(S.fte||[]).map((x,i)=>[x,i]),ftp=ft.filter(([x])=>x.estado!=='consultada'&&enRama(x.personas)&&enBusq(x.personas)).sort((a,b)=>(a[0].prioridad||2)-(b[0].prioridad||2)),
@@ -54,7 +62,7 @@ function vHuecos(){
       ${nameChips(FL(x.documentos).map(f=>f.split('/').pop()),'Documentos en los que se basa')}
       ${x.buscar?`<div class="why"><b>Qué buscar:</b> ${esc(x.buscar)}</div>`:''}
       ${x.comentario?`<div class="why"><b>Comentario de la IA:</b> ${esc(x.comentario)}</div>`:''}
-      ${x.chrome?`<div class="why"><b>Búsqueda con Chrome (${esc(x.chrome.fecha||'')}):</b> ${esc(x.chrome.resultado||'')}${(x.chrome.fichas||[]).map(f=>`<br>· ${esc(f.titulo||'')}${f.signatura?' ('+esc(f.signatura)+')':''}${f.nota?': '+esc(f.nota):''}${/^https?:\/\//.test(f.url||'')?` <a href="${esc(f.url)}" target="_blank" rel="noopener">abrir ${ic('open-outline')}</a>`:''}`).join('')}</div>`:''}
+      ${x.chrome?`<div class="why"><b>Búsqueda con Chrome (${esc(x.chrome.fecha||'')}):</b> ${esc(x.chrome.resultado||'')}</div>${fichasHtml(x.chrome.fichas)}`:''}
       ${S.frj===i?`<label style="display:block;margin-top:10px;font-size:14px">¿Qué habéis encontrado? <span class="sub">(opcional; si había un documento, subidlo en Documentos)</span></label><textarea id="frj" rows="3" placeholder="Ej.: No hay nada de esos años / Hay un libro de 1850 a 1870, folio 45…"></textarea>
         <button class="b" data-act="fte2" data-i="${i}">Marcar como consultada</button><button class="b o" data-act="fcancela">Cancelar</button>`
       :`${/^https?:\/\//.test(x.url||'')?`<a class="b" href="${esc(x.url)}" target="_blank" rel="noopener" style="display:inline-block;text-decoration:none;color:var(--ink-btn-text)">Abrir ${ic('open-outline')}</a>`:''}${/^[^@\s]+@[^@\s]+$/.test(x.correo||'')?`<a class="b" href="mailto:${esc(x.correo)}?subject=${encodeURIComponent(x.asunto||'')}&body=${encodeURIComponent(x.cuerpo||'')}" style="display:inline-block;text-decoration:none;color:var(--ink-btn-text)">Escribir al archivo ${ic('mail-outline')}</a>`:''}<button class="b o" data-act="fte" data-i="${i}">Ya la he mirado</button>
