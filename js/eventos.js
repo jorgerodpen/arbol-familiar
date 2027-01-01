@@ -161,6 +161,7 @@ document.addEventListener('click',async e=>{
     if(act==='isrc'){const x=S.ind[i],j=+(a.dataset.j||0),k=S.D.findIndex(d=>d.name===(FL(x.fuente)[j]||'').split('/').pop());return k>=0?openDoc(k,j?{}:{cita:x.cita}):toast('No encuentro ese documento')}
     if(act==='icom'){S.irj=i;render();return setTimeout(()=>$('#irj')?.focus(),0)}
     if(act==='icancela'){S.irj=null;return render()}
+    if(act==='itipo'){S.itipo=a.dataset.t||'';return render()}
     if(act==='npista'){S.npista={};render();return setTimeout(()=>$('#np_t')?.focus(),0)}
     if(act==='ncancela'){S.npista=null;return render()}
     if(act==='fpista'){const x=S.fte[i];S.npista={url:/^https?:\/\//.test(x.url||'')?x.url:'',persona:(x.personas||[])[0]};S.view='ind';return render()}
