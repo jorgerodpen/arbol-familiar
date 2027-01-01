@@ -259,10 +259,8 @@ def cmd_pasada():   # análisis: solo lee las transcripciones ya hechas y el ár
         if not (d / "procesar.md").exists(): sys.exit("Falta procesar.md")
         sub("recortar.py", d)
         sub("comprobar.py", d)   # los avisos de ahora, para que la IA los vea al empezar (no los de la pasada anterior)
-        l2 = lectura2(d)[:2]   # las transcripciones antiguas sin segunda lectura se completan de dos en dos, cada vez que se lanza el análisis
-        if l2:
-            sal = ampliar(d, set(l2), set(l2), True)
-            for n in l2: dime("Segunda lectura pendiente:", n); segunda(d, n, sal)
+        l2 = lectura2(d)   # el análisis ya no hace segundas lecturas: se hacen al transcribir. Solo avisa de las que falten (esas no se analizan hasta tenerlas)
+        if l2: dime("Aviso:", len(l2), "transcripciones sin segunda lectura (no se analizan hasta completarla al transcribir):", "; ".join(l2[:5]))
         ana = lotes(d, int(os.environ.get("LOTE_MAX") or 8))[1]
         dime("Por analizar:", len(ana), "documentos transcritos")
         extra = (f" LOTE de esta pasada para el caso A (máximo {len(ana)}): {'; '.join(ana)}. Los demás documentos transcritos quedan para otra pasada y NO los toques." if ana else " Caso A: esta pasada no hay documentos transcritos nuevos que analizar.")
