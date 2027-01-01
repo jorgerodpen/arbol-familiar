@@ -324,7 +324,7 @@ def cmd_docs(arg):   # transcribe varios: «todos» los que no tienen transcripc
 
 def objetivos(d, n=2):
     """Elige solos los objetivos de la sesión: extremos de línea directa (antepasados sin padre o sin madre en el árbol).
-    Puntos: cercanía ×2 (generación más lejana del árbol menos la suya) + 1 si consta el lugar de nacimiento + 1 si consta el año + cada indicio abierto según su prioridad (1 vale 1 punto, 2 vale 0,6, 3 vale 0,3) - 0,5 × cada documento pendiente en fuentes.json que incluiría información suya, ponderado por su prioridad (1, 0,6, 0,3). La rotación evita repetir."""
+    Puntos: cercanía ×2 (generación más lejana del árbol menos la suya) + 1 si consta el lugar de nacimiento + 1 si consta el año + cada indicio abierto según su prioridad (1 vale 1 punto, 2 vale 0,6, 3 vale 0,3) - 0,2 × cada documento pendiente en fuentes.json que incluiría información suya, ponderado por su prioridad (1, 0,6, 0,3) - 0,05 por cada búsqueda ya hecha sin resultado que la nombra (tope 2). La rotación evita repetir."""
     try: g = (d / "arbol.ged").read_text(encoding="utf-8", errors="replace")
     except OSError: return ""
     I, F = {}, {}
@@ -349,6 +349,7 @@ def objetivos(d, n=2):
     fuen = [x for x in lee(d / "fuentes.json", []) if x.get("estado") != "consultada"]   # documentos que se podrían pedir y traerían datos suyos
     ind = [x for x in lee(d / "indicios.json", []) if x.get("estado", "abierto") == "abierto"]
     quitar = lambda t: "".join(c for c in unicodedata.normalize("NFD", t.lower()) if unicodedata.category(c) != "Mn")
+    nada = [_pl(f"{x.get('termino', '')} {x.get('detalle', '')}") for x in lee(d / "busquedas.json", []) if isinstance(x, dict) and x.get("resultado") == "nada"]
     pts = []
     for i, k in rama.items():
         p = padres(i)
@@ -359,7 +360,9 @@ def objetivos(d, n=2):
         sc += 1 if re.search(r"1 BIRT\n(?:2 .*\n)*?2 PLAC", I[i]) else 0           # consta el lugar de nacimiento
         sc += 1 if y else 0                                                          # consta al menos el año de nacimiento
         sc += sum({1: 1.0, 2: 0.6, 3: 0.3}.get(x.get("prioridad"), 0.5) for x in mi)
-        sc -= 0.5 * sum({1: 1.0, 2: 0.6, 3: 0.3}.get(x.get("prioridad"), 0.5) for x in fuen if i in (x.get("personas") or []))   # resta por cada documento pendiente en fuentes que incluiría información suya, ponderado por su prioridad         # cada indicio abierto por su prioridad (1 vale 1 punto, 2 vale 0,6, 3 vale 0,3)
+        sc -= 0.2 * sum({1: 1.0, 2: 0.6, 3: 0.3}.get(x.get("prioridad"), 0.5) for x in fuen if i in (x.get("personas") or []))   # resta poco por cada documento pendiente en fuentes que incluiría información suya (no impide buscar en otro sitio), ponderado por su prioridad
+        g_, _, ap_ = val(I[i], r"^1 NAME (.*)").partition("/"); cl_ = [w for w in _pl(ap_.split("/")[0]).split() if len(w) >= 4]; no_ = (_pl(g_).split() or [""])[0]
+        sc -= min(2.0, 0.05 * sum(1 for x in nada if cl_ and all(w in x for w in cl_) and no_ in x))   # resta 0,05 por cada búsqueda ya hecha SIN resultado que nombra a la persona (tope 2)
         pts.append((sc, k, i, y, [x.get("id") for x in mi], [j for j in (0, 1) if p[j] not in I]))
     # rotación: los que ya se han investigado en esta ronda no vuelven hasta que se hayan investigado todos los demás
     hechos = lee(d / "objetivos-hechos.json", {}).get("hechos", {})
