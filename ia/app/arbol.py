@@ -484,7 +484,13 @@ def cmd_chrome():
     if not conc and not n and not objetivos(d): sys.exit("No hay nada que buscar con Chrome.")
     lista = [] if conc else objetivos(d, 99); dime("Antepasados a los que les faltan los padres, por orden de prioridad (los ya investigados en esta ronda no salen):")
     for j, o in enumerate(lista, 1): dime(f"  {j}. {o}")
-    dime("Se hará una sesión interactiva por antepasado, en este orden. Al terminar cada una, escribe /exit. La IA te preguntará lo que necesite y NO inicia sesión por ti. Necesitas Chrome con la extensión de Claude, y estar delante.")
+    dime("Se hará una sesión interactiva por antepasado. Al terminar cada una, escribe /exit. La IA te preguntará lo que necesite y NO inicia sesión por ti. Necesitas Chrome con la extensión de Claude, y estar delante.")
+    elegidos = 0
+    if len(lista) > 1:
+        r = input("¿Con quién empiezas? Escribe el número (o varios, separados por comas, en el orden que quieras); Intro = seguir el orden de prioridad: ").strip()
+        ok = [int(x) - 1 for x in re.findall(r"\d+", r) if 0 < int(x) <= len(lista)]
+        ok = list(dict.fromkeys(ok))
+        if ok: lista = [lista[i] for i in ok] + [o for i, o in enumerate(lista) if i not in ok]; elegidos = len(ok)
     si = lambda t: input(t + " (s/n) ").strip().lower() in ("s", "si", "sí")
     if not lista and not si("¿Empezar?"): sys.exit("No se ha hecho nada.")
     cand = candado(d, f"{getpass.getuser()} en {platform.node()}", "sesión con Chrome"); listo = False
@@ -501,7 +507,7 @@ def cmd_chrome():
         k = 0
         while k < len(objs):
             o = objs[k]; k += 1
-            if o and not si(f"\nObjetivo {k} de {len(objs)}: {o}\n¿Quieres hacer a este antepasado?"):
+            if o and k > elegidos and not si(f"\nObjetivo {k} de {len(objs)}: {o}\n¿Quieres hacer a este antepasado?"):
                 if k < len(objs) and si("¿Pasar al siguiente de la lista?"): continue
                 break
             while True:
