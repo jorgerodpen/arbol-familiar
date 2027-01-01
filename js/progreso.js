@@ -11,13 +11,15 @@ function ramasProg(){
   if(!S.indi[S.root])return '';
   const [f,m]=parents(S.root);if(!f&&!m)return '';
   const doc=id=>S.D.some(d=>d.ids.includes(id));
+  /* año del propio documento: su fecha en la ficha del documento o, si no la tiene, la más antigua de las historias que lo citan (nunca la fecha en que se subió a Drive) */
+  const fdoc=d=>{const y=+yr((S.dd[d.name]||{}).fecha||'')||0;if(y)return y;let m=0;for(const k in S.hist)for(const h of S.hist[k])if((h.fuentes||[]).includes(d.name)){const v=+yr(h.fecha||'')||0;if(v&&(!m||v<m))m=v}return m};
   const lado=x=>{const gens=[];let cur=x&&!tentP(x)?[x]:[];const seen=new Set(cur);
     for(let g=1;g<=10&&cur.length;g++){gens.push(cur);const nx=[];for(const id of cur)for(const p of par(id))if(!seen.has(p)&&!tentP(p)){seen.add(p);nx.push(p)}cur=nx}
     return gens};
   const G=[lado(f),lado(m)],H=Math.max(3,...G.map(g=>g.length)),pos=2**H-1;
   const st=(gens,x)=>{const todos=gens.flat(),n=gens.slice(0,H).flat().length;let c=0;while(c<gens.length&&gens[c].length===2**c)c++;
     const ys=todos.map(i=>({i,y:+yr(get(S.indi[i],'BIRT.DATE'))||0})).filter(a=>a.y).sort((a,b)=>a.y-b.y)[0];
-    const dy=S.D.filter(d=>d.ids.some(i=>todos.includes(i))).map(d=>+yr(d.fecha||'')||0).filter(Boolean).sort((a,b)=>a-b)[0];
+    const dy=S.D.filter(d=>d.ids.some(i=>todos.includes(i))).map(fdoc).filter(Boolean).sort((a,b)=>a-b)[0];
     return{n,pct:Math.round(100*n/pos),c,g:gens.length,dy,ys,doc:todos.filter(doc).length,ndoc:todos.length,
       nl:todos.filter(i=>get(S.indi[i],'BIRT.DATE')&&get(S.indi[i],'BIRT.PLAC')).length,abiertas:todos.filter(i=>!parc(i).length).length}};
   const A=G.map(st),pc=(a,b)=>b?Math.round(100*a/b):0,NM=['','','hasta los abuelos','hasta los bisabuelos','hasta los tatarabuelos','hasta los trastatarabuelos'];
