@@ -324,7 +324,7 @@ def cmd_docs(arg):   # transcribe varios: «todos» los que no tienen transcripc
 
 def objetivos(d, n=2):
     """Elige solos los objetivos de la sesión: extremos de línea directa (antepasados sin padre o sin madre en el árbol).
-    Puntos: cercanía ×1,5 (generación más lejana del árbol menos la suya) + 1 si consta el lugar de nacimiento + 1 si consta el año + cada indicio abierto según su prioridad (1 vale 1 punto, 2 vale 0,6, 3 vale 0,3) - 0,5 × cada documento pendiente en fuentes.json que incluiría información suya, ponderado por su prioridad (1, 0,6, 0,3). La rotación evita repetir."""
+    Puntos: cercanía ×2 (generación más lejana del árbol menos la suya) + 1 si consta el lugar de nacimiento + 1 si consta el año + cada indicio abierto según su prioridad (1 vale 1 punto, 2 vale 0,6, 3 vale 0,3) - 0,5 × cada documento pendiente en fuentes.json que incluiría información suya, ponderado por su prioridad (1, 0,6, 0,3). La rotación evita repetir."""
     try: g = (d / "arbol.ged").read_text(encoding="utf-8", errors="replace")
     except OSError: return ""
     I, F = {}, {}
@@ -355,7 +355,7 @@ def objetivos(d, n=2):
         if all(p[j] in I for j in (0, 1)): continue
         mi = [x for x in ind if i in (x.get("personas") or [])]
         y = re.search(r"1 BIRT\n(?:2 .*\n)*?2 DATE .*?(\d{4})", I[i]); y = int(y[1]) if y else 0
-        sc = 1.5 * (maxgen - gen[i])                                                       # cercanía: generación más lejana del árbol menos la suya
+        sc = 2 * (maxgen - gen[i])                                                       # cercanía: generación más lejana del árbol menos la suya
         sc += 1 if re.search(r"1 BIRT\n(?:2 .*\n)*?2 PLAC", I[i]) else 0           # consta el lugar de nacimiento
         sc += 1 if y else 0                                                          # consta al menos el año de nacimiento
         sc += sum({1: 1.0, 2: 0.6, 3: 0.3}.get(x.get("prioridad"), 0.5) for x in mi)
