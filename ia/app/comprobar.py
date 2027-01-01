@@ -138,6 +138,8 @@ def _ignorado(a):
         return True
     return False
 av = [a for a in av if not _ignorado(a)]
+_ok = set((lee("revisado.json", {}) or {}).get("ok", []))   # «Está bien así» pulsado en la web
+av = [a for a in av if "chk|" + (a.get("k") or a["msg"]) not in _ok and "chk|" + a["msg"] not in _ok]
 # sin repetidos y a fichero
 vistos, out = set(), []
 for a in av:
