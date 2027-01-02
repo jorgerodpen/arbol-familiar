@@ -410,7 +410,12 @@ def texto_tema(d, txt):
     ws = [w for w in _pl(txt).split() if len(w) >= 4 and w not in parar]
     if not ws: return ""
     raiz = [w[:max(4, len(w) - 2)] for w in ws]; minimo = 1 if len(ws) <= 2 else 2
-    def pts(t): x = _pl(t).split(); return sum(1 for r in raiz if any(p.startswith(r) for p in x))
+    import difflib
+    def pts(t):   # cuántas palabras del tema salen en el texto: por el comienzo (plurales) o parecidas (mantilla ≈ matilla)
+        x = set(_pl(t).split()); n = 0
+        for w, r in zip(ws, raiz):
+            if any(p.startswith(r) for p in x) or any(abs(len(p) - len(w)) <= 2 and p[:1] == w[:1] and difflib.SequenceMatcher(None, w, p).ratio() >= 0.86 for p in x): n += 1
+        return n
     def top(L, f, k):
         p = [(pts(f(x)), j, x) for j, x in enumerate(L)]; return [x for s, _, x in sorted([z for z in p if z[0] >= minimo], key=lambda z: (-z[0], -z[1]))[:k]]
     def trozo(t, n=220):
@@ -422,7 +427,7 @@ def texto_tema(d, txt):
     R += [f"## Búsquedas ya hechas ({len(bus)})"] + [f"- {x.get('fecha','')} · {x.get('sitio','')} · «{x.get('termino','')}» · {x.get('resultado','')}" + (f" — {str(x.get('detalle',''))[:200]}" if x.get("detalle") else "") for x in bus] + [""]
     ind = top([x for x in lee(d / "indicios.json", []) if isinstance(x, dict)], lambda x: f"{x.get('titulo','')} {x.get('motivo','')} {x.get('falta','')}", 10)
     R += [f"## Indicios relacionados ({len(ind)})"] + [f"- {x.get('id')} [{x.get('estado','abierto')}] {x.get('titulo','')} — falta: {str(x.get('falta',''))[:200]}" for x in ind] + [""]
-    pis = (d / "Pistas.md").read_text(encoding="utf-8") if (d / "Pistas.md").exists() else ""
+    pis = "".join((d / f).read_text(encoding="utf-8") for f in ("Pistas.md", "Pistas-archivo.md") if (d / f).exists())
     sec = top(re.split(r"(?m)^(?=## )", pis)[1:], lambda x: x, 5)
     R += [f"## Secciones de Pistas.md que lo nombran ({len(sec)})"] + [s.strip()[:1200] + ("…" if len(s.strip()) > 1200 else "") + "\n" for s in sec]
     docs = []
