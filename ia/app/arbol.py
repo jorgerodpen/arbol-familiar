@@ -380,6 +380,20 @@ def objetivos(d, n=2):
     return out
 # ---------- contexto por objetivo y archivo de Pistas (para no leer megabytes en cada sesión) ----------
 def _pl(s): return re.sub(r"[^a-z0-9]+", " ", "".join(c for c in unicodedata.normalize("NFD", str(s).lower()) if unicodedata.category(c) != "Mn")).strip()
+def repo_de(s):   # nombre corto del repositorio de una búsqueda (para contar cuántas van a cada sitio)
+    s = str(s or "").lower().strip()
+    if "familysearch" in s or "family search" in s: return "FamilySearch"
+    if "web general" in s or s.startswith(("google", "búsqueda web")): return "búsqueda web general"
+    return re.split(r"\s*[(,]", s, 1)[0][:50] or "(sin sitio)"
+def reparto_repos(bus):
+    """Cuántas de estas búsquedas fueron a cada repositorio. FamilySearch es uno más: si ya lleva más de un tercio, hay que probar otros."""
+    c = {}
+    for x in bus: r = repo_de(x.get("sitio")); c[r] = c.get(r, 0) + 1
+    if not c: return "## Repositorios ya probados\n- (ninguno: empieza por los archivos del lugar, no solo por FamilySearch)"
+    n = sum(c.values()); fs = c.get("FamilySearch", 0)
+    L = ["## Repositorios ya probados (número de búsquedas)"] + [f"- {r}: {k}" for r, k in sorted(c.items(), key=lambda z: -z[1])]
+    if fs * 3 > n: L.append(f"- **FamilySearch lleva {fs} de {n} búsquedas: es un repositorio más, no el único. Antes de otra búsqueda ahí, prueba al menos uno que NO esté en esta lista** (archivo del lugar, diocesano, provincial, municipal, prensa, archivos de otro país).")
+    return "\n".join(L)
 def contexto(d, o):
     """Escribe contexto-sesion.md: lo que ya consta de este antepasado (búsquedas hechas, indicios abiertos, últimas pistas). La IA lo lee primero y busca en los ficheros grandes con Grep, sin leerlos enteros."""
     m = re.search(r"\((\S+?),", o or "")
@@ -400,6 +414,7 @@ def contexto(d, o):
     sec = re.split(r"(?m)^(?=## )", pis)[1:]; pi = mejores(sec, lambda x: x, 5)
     L = [f"# Lo que ya consta de este antepasado ({i})", "Lo genera el lanzador al empezar la sesión con lo que coincide en nombre o apellidos. **Léelo antes que nada.** No es todo: antes de cada búsqueda nueva, comprueba con Grep en `busquedas.json` el sitio y el término, y en `Pistas.md` el nombre. No leas esos ficheros enteros.", "", f"## Búsquedas ya hechas ({len(bus)})"]
     L += [f"- {x.get('fecha','')} · {x.get('sitio','')} · «{x.get('termino','')}» · {x.get('resultado','')}" + (f" — {str(x.get('detalle',''))[:200]}" if x.get("detalle") else "") for x in bus] or ["- (ninguna)"]
+    L += ["", reparto_repos(bus)]
     L += ["", f"## Indicios abiertos relacionados ({len(ind)})"]
     L += [f"- {x.get('id')} [{x.get('grado','')}] {x.get('titulo','')} — falta: {str(x.get('falta',''))[:200]}" + "".join(f"\n    · pendiente: {h.get('paso','')[:160]} — {str(h.get('nota',''))[:200]}" for h in (x.get("hoja") or []) if h.get("estado") == "pendiente") for x in ind] or ["- (ninguno)"]
     L += ["", f"## Últimas secciones de Pistas.md que lo nombran ({len(pi)})"] + [s.strip()[:1500] + ("…" if len(s.strip()) > 1500 else "") + "\n" for s in pi]
@@ -424,6 +439,7 @@ def texto_tema(d, txt):
         return ""
     R = [f"# Lo que ya consta en nuestros ficheros sobre el tema «{txt}»", "Lo genera el lanzador buscando las palabras del tema (" + ", ".join(ws) + ") en lo que ya tenemos. **Léelo antes de abrir nada en la web.** Si no sale nada, dilo al administrador y empieza desde cero. Antes de cada búsqueda nueva, comprueba con Grep en `busquedas.json` el sitio y el término.", ""]
     bus = top(lee(d / "busquedas.json", []), lambda x: f"{x.get('termino','')} {x.get('detalle','')}", 25)
+    R += [reparto_repos(bus), ""]
     R += [f"## Búsquedas ya hechas ({len(bus)})"] + [f"- {x.get('fecha','')} · {x.get('sitio','')} · «{x.get('termino','')}» · {x.get('resultado','')}" + (f" — {str(x.get('detalle',''))[:200]}" if x.get("detalle") else "") for x in bus] + [""]
     ind = top([x for x in lee(d / "indicios.json", []) if isinstance(x, dict)], lambda x: f"{x.get('titulo','')} {x.get('motivo','')} {x.get('falta','')}", 10)
     R += [f"## Indicios relacionados ({len(ind)})"] + [f"- {x.get('id')} [{x.get('estado','abierto')}] {x.get('titulo','')} — falta: {str(x.get('falta',''))[:200]}" for x in ind] + [""]
@@ -592,6 +608,7 @@ def cmd_chrome():
             nuevas = lee(d / "busquedas.json", [])[b0:]
             try: recoge_descargas(d, antes, t0, p0, o); sub("unir.py", d); sub("recortar.py", d)   # recortar: los PDF largos se quedan solo con las páginas marcadas, tras cada sesión
             except BaseException as e: dime("No pude recoger las descargas:", e)
+            if nuevas: dime("Reparto de las búsquedas de esta sesión:", "; ".join(f"{r} {k}" for r, k in sorted(((r, sum(1 for b in nuevas if repo_de(b.get("sitio")) == r)) for r in {repo_de(b.get("sitio")) for b in nuevas}), key=lambda z: -z[1])))
             if not o: return
             marca_hecho(d, o, len(nuevas), any(b.get("resultado") == "algo" for b in nuevas))
             dime(f"Objetivo {k} terminado: {len(nuevas)} búsquedas registradas" + (f", {sum(1 for b in nuevas if b.get('resultado') == 'algo')} con algo." if nuevas else "."))
