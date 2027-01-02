@@ -386,13 +386,13 @@ def repo_de(s):   # nombre corto del repositorio de una búsqueda (para contar c
     if "web general" in s or s.startswith(("google", "búsqueda web")): return "búsqueda web general"
     return re.split(r"\s*[(,]", s, 1)[0][:50] or "(sin sitio)"
 def reparto_repos(bus):
-    """Cuántas de estas búsquedas fueron a cada repositorio. FamilySearch es uno más: si ya lleva más de un tercio, hay que probar otros."""
+    """Cuántas de estas búsquedas fueron a cada repositorio. FamilySearch es uno más."""
     c = {}
     for x in bus: r = repo_de(x.get("sitio")); c[r] = c.get(r, 0) + 1
     if not c: return "## Repositorios ya probados\n- (ninguno: empieza por los archivos del lugar, no solo por FamilySearch)"
     n = sum(c.values()); fs = c.get("FamilySearch", 0)
     L = ["## Repositorios ya probados (número de búsquedas)"] + [f"- {r}: {k}" for r, k in sorted(c.items(), key=lambda z: -z[1])]
-    if fs * 3 > n: L.append(f"- **FamilySearch lleva {fs} de {n} búsquedas: es un repositorio más, no el único. Antes de otra búsqueda ahí, prueba al menos uno que NO esté en esta lista** (archivo del lugar, diocesano, provincial, municipal, prensa, archivos de otro país).")
+    L.append("- Procura incluir también repositorios que aún no salgan aquí (archivo del lugar, diocesano, provincial, municipal, prensa, archivos de otro país); FamilySearch es uno más.")
     return "\n".join(L)
 def contexto(d, o):
     """Escribe contexto-sesion.md: lo que ya consta de este antepasado (búsquedas hechas, indicios abiertos, últimas pistas). La IA lo lee primero y busca en los ficheros grandes con Grep, sin leerlos enteros."""
