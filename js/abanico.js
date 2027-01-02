@@ -34,7 +34,9 @@ function fanSvg(){
     const bas=ch&&ch[1]>=6.5?ch:null,det=fu&&fu[1]>=.9&&(dist||!bas)?fu:null;
     if(bas||det)txt+=`<g data-t="${id}">`+(bas?tx(bas[0],bas[1],'bas'):'<text class="bas" data-fs="0" style="display:none"></text>')+(det?tx(det[0],det[1],'det'):'')+'</g>';
     const nb=sibsAll(id).length,nbt=sibsAll(id).filter(tentP).length;
-    if(nb&&Math.max(aw,(r2-r1))>=18&&aw>=18){const[bx,by]=P(r2-1,am);bad+=`<g class="bad" data-act="sibs" data-id2="${id}"><title>${nb} hermano${nb>1?'s':''}${nbt?` (${nbt} sin confirmar *)`:''}: pulsa para verlos</title><circle cx="${bx}" cy="${by}" r="9"${nbt?' style="stroke:var(--warn);stroke-width:2.5"':''}/><text x="${bx}" y="${by}">+${nb}</text></g>`}
+    /* el círculo de hermanos va sobre la línea que separa a los dos padres (si se dibujan los dos); si no, en el centro del sector */
+    const[pf,pm]=g<N?parents(id):[],wpf=pf&&pm?Math.sqrt(peso(pf,g+1)):0,wpm=pf&&pm?Math.sqrt(peso(pm,g+1)):0,ab=wpf&&wpm?a1+(a2-a1)*wpf/(wpf+wpm):am;
+    if(nb&&Math.max(aw,(r2-r1))>=18&&aw>=18){const[bx,by]=P(r2-1,ab);bad+=`<g class="bad" data-act="sibs" data-id2="${id}"><title>${nb} hermano${nb>1?'s':''}${nbt?` (${nbt} sin confirmar *)`:''}: pulsa para verlos</title><circle cx="${bx}" cy="${by}" r="9"${nbt?' style="stroke:var(--warn);stroke-width:2.5"':''}/><text x="${bx}" y="${by}">+${nb}</text></g>`}
     const[f,m]=parents(id);if(g<N)reparte(f,m,g+1,a1,a2,0,qi);
   };
   /* reparte [a1,a2] entre padre y madre según su peso; en la raíz deja un hueco claro entre las dos ramas principales */
