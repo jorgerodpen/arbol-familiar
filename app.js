@@ -629,7 +629,7 @@ function fanSvg(){
   };
   /* reparte [a1,a2] entre padre y madre según su peso; en la raíz deja un hueco claro entre las dos ramas principales */
   const reparte=(f,m,g,a1,a2,hueco,qi)=>{const fq=g===2?0:g===3?qi*2:qi,mq=g===2?1:g===3?qi*2+1:qi;const wf=Math.sqrt(peso(f,g)),wm=Math.sqrt(peso(m,g));   /* raíz cuadrada: más familiares, más sitio, pero sin que una rama grande se coma el abanico */if(!wf||!wm)return void(wf?walk(f,g,a1,a2,fq):walk(m,g,a1,a2,mq));
-    const af=(a2-a1-hueco)*(g===2?.5:wf/(wf+wm));walk(f,g,a1,a1+af,fq)   /* en la raíz, mitad y mitad: el círculo central queda justo entre el padre y la madre; el reparto por peso solo actúa dentro de cada mitad */;walk(m,g,a1+af+hueco,a2,mq)};
+    const af=(a2-a1-hueco)*wf/(wf+wm);walk(f,g,a1,a1+af,fq);walk(m,g,a1+af+hueco,a2,mq)};
   {const[a,b]=parents(S.root);if(famc(S.root))reparte(a,b,2,-SPAN/2,SPAN/2,0)}
   const R=rA[N+1],c0=sibs(S.root),n0=c0.length,cols=n0>3?Math.ceil(n0/2):n0,rows=n0>3?2:1,rr=Math.min(28,(n0>3?46:R0-6)/cols);
   const centro=c0.map((id,i)=>{
