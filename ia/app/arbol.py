@@ -426,7 +426,7 @@ def texto_tema(d, txt):
     if not ws: return ""
     raiz = [w[:max(4, len(w) - 2)] for w in ws]; minimo = 1 if len(ws) <= 2 else 2
     import difflib
-    def pts(t):   # cuántas palabras del tema salen en el texto: por el comienzo (plurales) o parecidas (mantilla ≈ matilla)
+    def pts(t):   # cuántas palabras del tema salen en el texto: por el comienzo (plurales) o parecidas (molino ≈ molinos, pozo ≈ poso)
         x = set(_pl(t).split()); n = 0
         for w, r in zip(ws, raiz):
             if any(p.startswith(r) for p in x) or any(abs(len(p) - len(w)) <= 2 and p[:1] == w[:1] and difflib.SequenceMatcher(None, w, p).ratio() >= 0.86 for p in x): n += 1
@@ -620,7 +620,7 @@ def cmd_chrome():
                 lista = objetivos(d, 99)
                 dime("\nAntepasados a los que les faltan los padres, por orden de prioridad (los ya investigados en esta ronda no salen):" if lista else "\nNo quedan antepasados sin padres por investigar en esta ronda.")
                 for j, o in enumerate(lista, 1): dime(f"  {j}. {o}")
-                r = r0 if r0 else input("\n¿De quién quieres tratar? Escribe números de la lista (1,3), o un nombre completo o un ID, o un tema libre (la venta de la mantilla). Varios, separados por «;». Intro = el primero de la lista; «fin» = terminar: ").strip()
+                r = r0 if r0 else input("\n¿De quién quieres tratar? Escribe números de la lista (1,3), o un nombre completo o un ID, o un tema libre (el molino del camino viejo). Varios, separados por «;». Intro = el primero de la lista; «fin» = terminar: ").strip()
                 if r.lower() in ("fin", "salir", "no", "n"): break
                 r0 = ""
                 for tipo, x in tareas_chrome(r, lista):
