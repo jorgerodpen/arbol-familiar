@@ -481,8 +481,12 @@ def CMD(o, k, n):   # orden que lanza la sesión de Claude con Chrome para un ob
 def tareas_chrome(r, lista):
     """Lo que el administrador escribe en el menú de Chrome: vacío = el primero de la lista; solo números = esos de la lista; el resto (separado por «;») = nombres, IDs o temas libres."""
     if not r: return [("obj", lista[0])] if lista else [("plan", None)]
-    if re.fullmatch(r"[\d,\s]+", r): return [("obj", lista[i]) for i in dict.fromkeys(int(x) - 1 for x in re.findall(r"\d+", r) if 0 < int(x) <= len(lista))]
-    return [("txt", x) for x in re.split(r"\s*;\s*", r) if x]
+    out = []
+    for x in re.split(r"\s*;\s*", r):   # cada trozo, por separado: solo números = de la lista; lo demás = nombre, ID o tema libre
+        if not x: continue
+        if re.fullmatch(r"[\d,\s]+", x): out += [("obj", lista[i]) for i in dict.fromkeys(int(y) - 1 for y in re.findall(r"\d+", x) if 0 < int(y) <= len(lista))]
+        else: out.append(("txt", x))
+    return out
 def persona_elegida(d, x):
     """(ID, nombre, aviso): si el texto es el ID o el nombre completo de UNA persona del árbol fallecida → (ID, nombre, ""); si encaja con varias o es una viva → aviso; si no encaja con ninguna es un tema libre → ("", "", "")."""
     try: g = (d / "arbol.ged").read_text(encoding="utf-8", errors="replace")
