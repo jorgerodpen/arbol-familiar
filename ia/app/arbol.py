@@ -404,6 +404,51 @@ def contexto(d, o):
     L += [f"- {x.get('id')} [{x.get('grado','')}] {x.get('titulo','')} — falta: {str(x.get('falta',''))[:200]}" + "".join(f"\n    · pendiente: {h.get('paso','')[:160]} — {str(h.get('nota',''))[:200]}" for h in (x.get("hoja") or []) if h.get("estado") == "pendiente") for x in ind] or ["- (ninguno)"]
     L += ["", f"## Últimas secciones de Pistas.md que lo nombran ({len(pi)})"] + [s.strip()[:1500] + ("…" if len(s.strip()) > 1500 else "") + "\n" for s in pi]
     (d / "contexto-sesion.md").write_text("\n".join(L) + "\n", encoding="utf-8")
+def texto_tema(d, txt):
+    """Lo que YA consta en nuestros ficheros sobre un tema libre (búsquedas, indicios, Pistas, transcripciones, historias y notas del árbol): se busca por las palabras del tema, sin leer nada entero."""
+    parar = {"para", "como", "entre", "sobre", "desde", "hasta", "tiene", "cuando", "donde", "porque", "este", "esta", "esos", "esas", "del", "una", "unos", "unas", "tío", "tía"}
+    ws = [w for w in _pl(txt).split() if len(w) >= 4 and w not in parar]
+    if not ws: return ""
+    raiz = [w[:max(4, len(w) - 2)] for w in ws]; minimo = 1 if len(ws) <= 2 else 2
+    def pts(t): x = _pl(t).split(); return sum(1 for r in raiz if any(p.startswith(r) for p in x))
+    def top(L, f, k):
+        p = [(pts(f(x)), j, x) for j, x in enumerate(L)]; return [x for s, _, x in sorted([z for z in p if z[0] >= minimo], key=lambda z: (-z[0], -z[1]))[:k]]
+    def trozo(t, n=220):
+        for l in t.splitlines():
+            if pts(l) >= 1: return re.sub(r"\s+", " ", l).strip()[:n]
+        return ""
+    R = [f"# Lo que ya consta en nuestros ficheros sobre el tema «{txt}»", "Lo genera el lanzador buscando las palabras del tema (" + ", ".join(ws) + ") en lo que ya tenemos. **Léelo antes de abrir nada en la web.** Si no sale nada, dilo al administrador y empieza desde cero. Antes de cada búsqueda nueva, comprueba con Grep en `busquedas.json` el sitio y el término.", ""]
+    bus = top(lee(d / "busquedas.json", []), lambda x: f"{x.get('termino','')} {x.get('detalle','')}", 25)
+    R += [f"## Búsquedas ya hechas ({len(bus)})"] + [f"- {x.get('fecha','')} · {x.get('sitio','')} · «{x.get('termino','')}» · {x.get('resultado','')}" + (f" — {str(x.get('detalle',''))[:200]}" if x.get("detalle") else "") for x in bus] + [""]
+    ind = top([x for x in lee(d / "indicios.json", []) if isinstance(x, dict)], lambda x: f"{x.get('titulo','')} {x.get('motivo','')} {x.get('falta','')}", 10)
+    R += [f"## Indicios relacionados ({len(ind)})"] + [f"- {x.get('id')} [{x.get('estado','abierto')}] {x.get('titulo','')} — falta: {str(x.get('falta',''))[:200]}" for x in ind] + [""]
+    pis = (d / "Pistas.md").read_text(encoding="utf-8") if (d / "Pistas.md").exists() else ""
+    sec = top(re.split(r"(?m)^(?=## )", pis)[1:], lambda x: x, 5)
+    R += [f"## Secciones de Pistas.md que lo nombran ({len(sec)})"] + [s.strip()[:1200] + ("…" if len(s.strip()) > 1200 else "") + "\n" for s in sec]
+    docs = []
+    for f in sorted((d / "Documentos").glob("*.md")) if (d / "Documentos").is_dir() else []:
+        try: t = f.read_text(encoding="utf-8")
+        except OSError: continue
+        s = pts(t)
+        if s >= minimo: docs.append((s, f.name, trozo(t)))
+    docs = sorted(docs, key=lambda z: -z[0])[:8]
+    R += [f"## Transcripciones que lo mencionan ({len(docs)})"] + [f"- {n[:-3]} — «{tr}»" for _, n, tr in docs] + [""]
+    his = []
+    for f in sorted((d / "Historias").glob("*.json")) if (d / "Historias").is_dir() else []:
+        for h in lee(f, []):
+            if isinstance(h, dict) and pts(f"{h.get('titulo','')} {h.get('texto','')}") >= minimo: his.append((f.stem, h))
+    R += [f"## Historias que lo nombran ({len(his[:5])})"] + [f"- {i} · {h.get('fecha','')} · {h.get('titulo','')}: {str(h.get('texto',''))[:200]}" for i, h in his[:5]] + [""]
+    try: g = (d / "arbol.ged").read_text(encoding="utf-8", errors="replace")
+    except OSError: g = ""
+    nt = []
+    for m in re.finditer(r"^0 @([^@]+)@ INDI\n((?:[1-9].*\n?)*)", g, re.M):
+        for l in re.findall(r"^\d NOTE (.*)", m[2], re.M):
+            if pts(l) >= minimo: nt.append(f"- {m[1]} {re.sub(r'[/]', '', (re.search(r'^1 NAME (.*)', m[2], re.M) or [0, ''])[1])}: {l[:220]}")
+    R += [f"## Notas del árbol que lo nombran ({len(nt[:8])})"] + nt[:8]
+    return "\n".join(R) + "\n"
+def contexto_tema(d, txt):
+    try: (d / "contexto-sesion.md").write_text(texto_tema(d, txt), encoding="utf-8")
+    except Exception as e: dime("No pude preparar el contexto del tema:", e)
 def archiva_pistas(d, limite=150_000, conserva=12):
     """Pistas.md solo crece: pasa las secciones antiguas a Pistas-archivo.md (se siguen pudiendo buscar con Grep). Comprueba que nada se pierde antes de sustituir el fichero."""
     f = d / "Pistas.md"
@@ -429,7 +474,7 @@ def marca_hecho(d, o, busquedas=0, algo=False):
 def foco_uno(o, k, n):
     return f"FOCO DE ESTA SESIÓN (objetivo {k} de {n}): tu objetivo PRINCIPAL es encontrar los padres de este antepasado, que aún no los tiene en el árbol: {o}.{' Como el objetivo trae personas sin confirmar, tu objetivo es VINCULAR a esta persona confirmada con ellas: busca el documento que las una a ella (o que las desmienta).' if 'sin confirmar' in o else ''} Dedica la sesión a él y recorre la escalera de insistencia (3-ter) por tandas, con los puntos de control de 3-quater (al acabar cada peldaño o cada ~40 búsquedas pregunta «¿sigo o cierro?»); lo que no recorras déjalo anotado como pendiente para la siguiente sesión, sin darlo por hecho. Lo que encuentres por el camino sobre sus hermanos, hijos, cónyuges u otros parientes, con documento, también enriquece el árbol y es pista para llegar a los padres: descárgalo, proponlo o anótalo como indicio igual que lo demás, aunque no sean los padres. Antes de nada lee `contexto-sesion.md` (lo que ya consta de esta persona: búsquedas hechas, indicios, últimas pistas) y no leas enteros `Pistas.md` ni `busquedas.json`: usa Grep. Las reglas de siempre siguen en vigor (primero fallecidos; adultos vivos solo después y en documentos oficiales, nunca menores ni datos de contacto; los árboles de terceros solo como pista, nunca como prueba). Antes de cerrar: sitios.md y las comprobaciones 9-bis de navegar.md."
 def foco(d):
-    if os.environ.get("ARBOL_FOCO"): return "FOCO DE ESTA SESIÓN (pedido por la familia, no elijas otro objetivo): " + os.environ["ARBOL_FOCO"] + " Es una búsqueda de documentos históricos oficiales sobre lo que pide la familia, sea una persona, un lugar, una época, un hecho o un objeto; no es una gestión real con nadie. Aplica igualmente todas las reglas de navegar.md (solo fuentes oficiales, nada de personas vivas). Si te falta algo para empezar (quién, cuándo, dónde), pregunta al administrador qué sabe en lugar de descartar el foco. Lee `contexto-sesion.md` solo si existe; si no existe, sigue sin él. Cuando termines con esto, dile al administrador lo que hallaste y que escriba /exit. "
+    if os.environ.get("ARBOL_FOCO"): return "FOCO DE ESTA SESIÓN (pedido por la familia, no elijas otro objetivo): " + os.environ["ARBOL_FOCO"] + " Es una búsqueda de documentos históricos oficiales sobre lo que pide la familia, sea una persona, un lugar, una época, un hecho o un objeto; no es una gestión real con nadie. Aplica igualmente todas las reglas de navegar.md (solo fuentes oficiales, nada de personas vivas). Si te falta algo para empezar (quién, cuándo, dónde), pregunta al administrador qué sabe en lugar de descartar el foco. PRIMERO mira lo que ya consta: lee `contexto-sesion.md` (lo que ya tenemos sobre el tema) y, si no basta, busca con Grep las palabras clave del tema en `Documentos/*.md`, `Pistas.md`, `indicios.json` e `Historias/`; cuéntale al administrador lo que hay (o que no hay nada) ANTES de abrir nada en la web. Cuando termines con esto, dile al administrador lo que hallaste y que escriba /exit. "
     if os.environ.get("ARBOL_CONCRETAR"): return ("FOCO DE ESTA SESIÓN: SOLO concretar películas de FamilySearch. Busca en `fuentes.json` las entradas de `centro_pendiente` y las tarjetas con `estado` `por_concretar`. Para cada una, aplica el paso 2a-ter-bis de navegar.md: averigua el lugar, la ficha del Catálogo, la fila y la PELÍCULA concreta (y la imagen si el visor la da). Cuando la tengas, pasa la entrada a `centro` con todos sus campos (lugar, catalogo, fila, pelicula, microfilm, imagen, buscar, nota) y, si la tarjeta estaba `por_concretar`, ponla en `pendiente`. Si no puedes concretarla, déjala donde está con una frase de qué falta y NO la muestres. No busques otros antepasados ni otros documentos: cuando termines con todas, dile al administrador que escriba /exit. ")
     o = "; ".join(objetivos(d))
     return ("FOCO DE ESTA SESIÓN: tu objetivo es SIEMPRE ampliar generaciones: encontrar los padres de los antepasados que aún no los tienen. Estos son los objetivos que el lanzador ha elegido por prioridad y facilidad, en este orden: " + o + ". Dedica la sesión a ellos, uno tras otro, y no pases al siguiente hasta terminar una tanda de la escalera de insistencia (3-ter) con el actual y hacer el punto de control de 3-quater (lo que quede, anotado como pendiente); si terminas con ellos, elige tú el siguiente extremo de línea. " if o else "FOCO DE ESTA SESIÓN: tu objetivo es SIEMPRE ampliar generaciones: encontrar los padres de los antepasados que aún no los tienen. ") + "Las reglas de siempre siguen en vigor (primero fallecidos; adultos vivos solo después y en documentos oficiales, nunca menores ni datos de contacto; los árboles de terceros solo como pista, nunca como prueba). Antes de cerrar: sitios.md y las comprobaciones 9-bis de navegar.md."
@@ -545,7 +590,9 @@ def cmd_chrome():
             if not o: return
             marca_hecho(d, o, len(nuevas), any(b.get("resultado") == "algo" for b in nuevas))
             dime(f"Objetivo {k} terminado: {len(nuevas)} búsquedas registradas" + (f", {sum(1 for b in nuevas if b.get('resultado') == 'algo')} con algo." if nuevas else "."))
-        if conc: sesion(None, 1, 1)
+        if conc:
+            if os.environ.get("ARBOL_FOCO"): contexto_tema(d, os.environ["ARBOL_FOCO"])
+            sesion(None, 1, 1)
         else:
             while True:   # menú: se elige de quién tratar, se hace, y se vuelve a ofrecer la lista por si se cambia de foco
                 lista = objetivos(d, 99)
@@ -566,7 +613,7 @@ def cmd_chrome():
                         try: contexto(d, f"{nm} ({pid}, elegida por la familia)")
                         except Exception as e: dime("No pude preparar el contexto de la sesión:", e)
                         os.environ["ARBOL_FOCO"] = f"Reúne los documentos oficiales que haya sobre {nm} ({pid}): nacimiento o bautismo, matrimonio, hijos, defunción, testamento, padrones y cualquier documento que la nombre; y, si al hacerlo aparecen sus padres, también quiénes fueron."
-                    else: os.environ["ARBOL_FOCO"] = x
+                    else: contexto_tema(d, x); os.environ["ARBOL_FOCO"] = x
                     try: sesion(None, 1, 1)
                     finally: os.environ.pop("ARBOL_FOCO", None)
         dime("Sesión terminada.")
