@@ -505,7 +505,10 @@ def persona_elegida(d, x):
     return ids[0], nom(b), ""
 def cmd_chrome():
     if con_codex(): sys.exit("La sesión con Chrome solo funciona con Claude (usa la extensión Claude in Chrome). Quita ARBOL_IA=codex o «ia» de config.json.")
-    if len(sys.argv) > 3 and sys.argv[2] == "foco": os.environ["ARBOL_FOCO"] = " ".join(sys.argv[3:])
+    r0 = ""   # «chrome foco "9, 16, 5"»: si el foco son solo números, son los de la lista y se entra en el menú con ellos ya elegidos
+    if len(sys.argv) > 3 and sys.argv[2] == "foco":
+        if re.fullmatch(r"[\d,\s]+", " ".join(sys.argv[3:])): r0 = " ".join(sys.argv[3:]); sys.argv[2:] = []
+        else: os.environ["ARBOL_FOCO"] = " ".join(sys.argv[3:])
     conc = len(sys.argv) > 2 and sys.argv[2] in ("concretar", "foco")
     if conc and not os.environ.get("ARBOL_FOCO"): os.environ["ARBOL_CONCRETAR"] = "1"
     d = carpeta(); n = sum(1 for x in lee(d / "fuentes.json", []) if x.get("estado") != "consultada" and str(x.get("url", "")).startswith("http"))
@@ -544,8 +547,9 @@ def cmd_chrome():
                 lista = objetivos(d, 99)
                 dime("\nAntepasados a los que les faltan los padres, por orden de prioridad (los ya investigados en esta ronda no salen):" if lista else "\nNo quedan antepasados sin padres por investigar en esta ronda.")
                 for j, o in enumerate(lista, 1): dime(f"  {j}. {o}")
-                r = input("\n¿De quién quieres tratar? Escribe números de la lista (1,3), o un nombre completo o un ID, o un tema libre (la venta de la mantilla). Varios, separados por «;». Intro = el primero de la lista; «fin» = terminar: ").strip()
+                r = r0 if r0 else input("\n¿De quién quieres tratar? Escribe números de la lista (1,3), o un nombre completo o un ID, o un tema libre (la venta de la mantilla). Varios, separados por «;». Intro = el primero de la lista; «fin» = terminar: ").strip()
                 if r.lower() in ("fin", "salir", "no", "n"): break
+                r0 = ""
                 for tipo, x in tareas_chrome(r, lista):
                     if tipo == "obj": sesion(x, 1, 1); continue
                     if tipo == "plan": sesion(None, 1, 1); continue
