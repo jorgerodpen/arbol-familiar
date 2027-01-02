@@ -478,24 +478,41 @@ def recoge_descargas(d, antes, t0, p0="", obj=""):  # lo que la IA descargó con
 def CMD(o, k, n):   # orden que lanza la sesión de Claude con Chrome para un objetivo
     d = carpeta(); m = os.environ.get("ARBOL_MODELO") or lee(APP / "config.json", {}).get("modelo")
     return [claude(), "Sigue al pie de la letra las instrucciones del fichero navegar.md de esta carpeta. Esta sesión es interactiva: el administrador está delante, pregúntale lo que haga falta decidir y espera su respuesta. Empieza diciéndole tu plan. Cuando termines, dile al administrador que, si está conforme, escriba /exit para cerrar la sesión (así se recogen las descargas). " + (foco_uno(o, k, n) if o else foco(d)), "--chrome", *limpio(), *(["--model", m] if m else []), "--permission-mode", "acceptEdits", "--allowedTools"] + "Read,Write,Edit,Glob,Grep,mcp__claude-in-chrome__tabs_context_mcp,mcp__claude-in-chrome__tabs_create_mcp,mcp__claude-in-chrome__tabs_close_mcp,mcp__claude-in-chrome__navigate,mcp__claude-in-chrome__get_page_text,mcp__claude-in-chrome__read_page,mcp__claude-in-chrome__find,mcp__claude-in-chrome__computer,mcp__claude-in-chrome__form_input".split(",")
+def tareas_chrome(r, lista):
+    """Lo que el administrador escribe en el menú de Chrome: vacío = el primero de la lista; solo números = esos de la lista; el resto (separado por «;») = nombres, IDs o temas libres."""
+    if not r: return [("obj", lista[0])] if lista else [("plan", None)]
+    if re.fullmatch(r"[\d,\s]+", r): return [("obj", lista[i]) for i in dict.fromkeys(int(x) - 1 for x in re.findall(r"\d+", r) if 0 < int(x) <= len(lista))]
+    return [("txt", x) for x in re.split(r"\s*;\s*", r) if x]
+def persona_elegida(d, x):
+    """(ID, nombre, aviso): si el texto es el ID o el nombre completo de UNA persona del árbol fallecida → (ID, nombre, ""); si encaja con varias o es una viva → aviso; si no encaja con ninguna es un tema libre → ("", "", "")."""
+    try: g = (d / "arbol.ged").read_text(encoding="utf-8", errors="replace")
+    except OSError: return "", "", ""
+    I = {m[1]: m[2] for m in re.finditer(r"^0 @([^@]+)@ INDI\n((?:[1-9].*\n?)*)", g, re.M)}
+    nom = lambda b: re.sub(r"\s+", " ", (re.search(r"^1 NAME (.*)", b, re.M) or [0, ""])[1].replace("/", " ")).strip()
+    x = x.strip(); q = _pl(x).split()
+    ids = [x] if x in I else [i for i, b in I.items() if len(q) >= 2 and all(w in _pl(nom(b)).split() for w in q) and "_SINCONF PERSONA" not in b]
+    if not ids: return "", "", ""
+    if len(ids) > 1: return "", "", "Hay " + str(len(ids)) + " personas que encajan: " + "; ".join(f"{nom(I[i])} ({i})" for i in ids[:6]) + ". Escribe el ID o el nombre completo."
+    b = I[ids[0]]; y = re.search(r"1 BIRT\n(?:2 .*\n)*?2 DATE .*?(\d{4})", b)
+    F = {m[1]: m[2] for m in re.finditer(r"^0 @([^@]+)@ FAM\n((?:[1-9].*\n?)*)", g, re.M)}
+    def hijo_antiguo():   # un hijo o hija nacido antes de 1925: los padres están fallecidos aunque el árbol no tenga sus fechas
+        for f in re.findall(r"^1 FAMS @([^@]+)@", b, re.M):
+            for h in re.findall(r"^1 CHIL @([^@]+)@", F.get(f, ""), re.M):
+                yh = re.search(r"1 BIRT\n(?:2 .*\n)*?2 DATE .*?(\d{4})", I.get(h, ""))
+                if yh and int(yh[1]) < 1925: return True
+        return False
+    if "\n1 DEAT" not in "\n" + b and not (y and int(y[1]) < 1925) and not hijo_antiguo(): return "", "", f"{nom(b)} parece una persona viva o sin fechas: aquí no se busca a personas vivas. Si quieres otra cosa, escríbela como tema."
+    return ids[0], nom(b), ""
 def cmd_chrome():
     if con_codex(): sys.exit("La sesión con Chrome solo funciona con Claude (usa la extensión Claude in Chrome). Quita ARBOL_IA=codex o «ia» de config.json.")
     if len(sys.argv) > 3 and sys.argv[2] == "foco": os.environ["ARBOL_FOCO"] = " ".join(sys.argv[3:])
     conc = len(sys.argv) > 2 and sys.argv[2] in ("concretar", "foco")
     if conc and not os.environ.get("ARBOL_FOCO"): os.environ["ARBOL_CONCRETAR"] = "1"
     d = carpeta(); n = sum(1 for x in lee(d / "fuentes.json", []) if x.get("estado") != "consultada" and str(x.get("url", "")).startswith("http"))
-    if not conc and not n and not objetivos(d): sys.exit("No hay nada que buscar con Chrome.")
-    lista = [] if conc else objetivos(d, 99); dime("Antepasados a los que les faltan los padres, por orden de prioridad (los ya investigados en esta ronda no salen):")
-    for j, o in enumerate(lista, 1): dime(f"  {j}. {o}")
-    dime("Se hará una sesión interactiva por antepasado. Al terminar cada una, escribe /exit. La IA te preguntará lo que necesite y NO inicia sesión por ti. Necesitas Chrome con la extensión de Claude, y estar delante.")
-    elegidos = 0
-    if len(lista) > 1:
-        r = input("¿Con quién empiezas? Escribe el número (o varios, separados por comas, en el orden que quieras); Intro = seguir el orden de prioridad: ").strip()
-        ok = [int(x) - 1 for x in re.findall(r"\d+", r) if 0 < int(x) <= len(lista)]
-        ok = list(dict.fromkeys(ok))
-        if ok: lista = [lista[i] for i in ok] + [o for i, o in enumerate(lista) if i not in ok]; elegidos = len(ok)
+    lista = [] if conc else objetivos(d, 99)
+    dime("Se hará una sesión interactiva por cada elección. Al terminar cada una, escribe /exit. La IA te preguntará lo que necesite y NO inicia sesión por ti. Necesitas Chrome con la extensión de Claude, y estar delante.")
     si = lambda t: input(t + " (s/n) ").strip().lower() in ("s", "si", "sí")
-    if not lista and not si("¿Empezar?"): sys.exit("No se ha hecho nada.")
+    if conc and not si("¿Empezar?"): sys.exit("No se ha hecho nada.")
     cand = candado(d, f"{getpass.getuser()} en {platform.node()}", "sesión con Chrome"); listo = False
     try:
         fresca(d, "navegar.md")
@@ -506,29 +523,44 @@ def cmd_chrome():
             except OSError: pass
         p0 = (d / "Pistas.md").read_text(encoding="utf-8") if (d / "Pistas.md").exists() else ""; dl = Path.home() / "Downloads"; antes = {f.name for f in dl.iterdir()} if dl.is_dir() else set(); t0 = datetime.datetime.now().timestamp(); listo = True
         m = os.environ.get("ARBOL_MODELO") or lee(APP / "config.json", {}).get("modelo")
-        objs = lista or [None]
-        k = 0
-        while k < len(objs):
-            o = objs[k]; k += 1
-            if o and k > elegidos and not si(f"\nObjetivo {k} de {len(objs)}: {o}\n¿Quieres hacer a este antepasado?"):
-                if k < len(objs) and si("¿Pasar al siguiente de la lista?"): continue
-                break
-            while True:
-                p0 = (d / "Pistas.md").read_text(encoding="utf-8") if (d / "Pistas.md").exists() else ""; antes = {f.name for f in dl.iterdir()} if dl.is_dir() else set(); t0 = datetime.datetime.now().timestamp()
-                b0 = len(lee(d / "busquedas.json", []))
-                if o:
-                    try: contexto(d, o)
-                    except Exception as e: dime("No pude preparar el contexto de la sesión:", e)
-                dime(f"Objetivo {k} de {len(objs)}: {o}" if o else "Plan general")
-                subprocess.run(CMD(o, k, len(objs)), cwd=d)
-                nuevas = lee(d / "busquedas.json", [])[b0:]
-                try: recoge_descargas(d, antes, t0, p0, o); sub("unir.py", d); sub("recortar.py", d)   # recortar: los PDF largos se quedan solo con las páginas marcadas, tras cada objetivo
-                except BaseException as e: dime("No pude recoger las descargas:", e)
-                if not o: break
-                marca_hecho(d, o, len(nuevas), any(b.get("resultado") == "algo" for b in nuevas))
-                dime(f"Objetivo {k} terminado: {len(nuevas)} búsquedas registradas" + (f", {sum(1 for b in nuevas if b.get('resultado') == 'algo')} con algo." if nuevas else "."))
-                break
-            if k < len(objs) and not si("¿Continuar con más personas?"): break
+        def sesion(o, k, n):
+            nonlocal p0, antes, t0
+            p0 = (d / "Pistas.md").read_text(encoding="utf-8") if (d / "Pistas.md").exists() else ""; antes = {f.name for f in dl.iterdir()} if dl.is_dir() else set(); t0 = datetime.datetime.now().timestamp()
+            b0 = len(lee(d / "busquedas.json", []))
+            if o:
+                try: contexto(d, o)
+                except Exception as e: dime("No pude preparar el contexto de la sesión:", e)
+            dime(f"Objetivo {k} de {n}: {o}" if o else "Sesión con Chrome")
+            subprocess.run(CMD(o, k, n), cwd=d)
+            nuevas = lee(d / "busquedas.json", [])[b0:]
+            try: recoge_descargas(d, antes, t0, p0, o); sub("unir.py", d); sub("recortar.py", d)   # recortar: los PDF largos se quedan solo con las páginas marcadas, tras cada sesión
+            except BaseException as e: dime("No pude recoger las descargas:", e)
+            if not o: return
+            marca_hecho(d, o, len(nuevas), any(b.get("resultado") == "algo" for b in nuevas))
+            dime(f"Objetivo {k} terminado: {len(nuevas)} búsquedas registradas" + (f", {sum(1 for b in nuevas if b.get('resultado') == 'algo')} con algo." if nuevas else "."))
+        if conc: sesion(None, 1, 1)
+        else:
+            while True:   # menú: se elige de quién tratar, se hace, y se vuelve a ofrecer la lista por si se cambia de foco
+                lista = objetivos(d, 99)
+                dime("\nAntepasados a los que les faltan los padres, por orden de prioridad (los ya investigados en esta ronda no salen):" if lista else "\nNo quedan antepasados sin padres por investigar en esta ronda.")
+                for j, o in enumerate(lista, 1): dime(f"  {j}. {o}")
+                r = input("\n¿De quién quieres tratar? Escribe números de la lista (1,3), o un nombre completo o un ID, o un tema libre (la venta de la mantilla). Varios, separados por «;». Intro = el primero de la lista; «fin» = terminar: ").strip()
+                if r.lower() in ("fin", "salir", "no", "n"): break
+                for tipo, x in tareas_chrome(r, lista):
+                    if tipo == "obj": sesion(x, 1, 1); continue
+                    if tipo == "plan": sesion(None, 1, 1); continue
+                    pid, nm, msg = persona_elegida(d, x)
+                    if msg: dime(msg); continue
+                    for f in ("contexto-sesion.md",):
+                        try: (d / f).unlink()
+                        except OSError: pass
+                    if pid:
+                        try: contexto(d, f"{nm} ({pid}, elegida por la familia)")
+                        except Exception as e: dime("No pude preparar el contexto de la sesión:", e)
+                        os.environ["ARBOL_FOCO"] = f"Reúne los documentos oficiales que haya sobre {nm} ({pid}): nacimiento o bautismo, matrimonio, hijos, defunción, testamento, padrones y cualquier documento que la nombre; y, si al hacerlo aparecen sus padres, también quiénes fueron."
+                    else: os.environ["ARBOL_FOCO"] = x
+                    try: sesion(None, 1, 1)
+                    finally: os.environ.pop("ARBOL_FOCO", None)
         dime("Sesión terminada.")
     finally:   # también si se cierra la ventana
         if listo:
