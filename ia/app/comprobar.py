@@ -114,6 +114,22 @@ for k, v in _ap.items():
     if len(v) > 1:
         cuenta = "; ".join(f"«{w}»: {len(ids)} persona{'s' if len(ids) > 1 else ''} ({', '.join(nom(x) for x in ids[:3])}{'…' if len(ids) > 3 else ''})" for w, ids in sorted(v.items()))
         A("apellidos", f"El apellido está escrito de dos formas en el árbol: {' / '.join(sorted(v))}. {cuenta}. Si una forma es errónea, corrígela en la ficha de esas personas (Editar ficha → nombre); si las dos son válidas, pulsa «Está bien así».", "apellidos|" + " / ".join(sorted(v)))
+# 7c. la cita de una propuesta debe salir de la transcripción del documento que cita (si no, puede estar inventada o mal copiada)
+def _pal(s): return set(w for w in re.sub(r"[^a-z0-9]+", " ", "".join(c for c in unicodedata.normalize("NFD", str(s).lower()) if unicodedata.category(c) != "Mn")).split() if len(w) > 1)
+def _cita_ok(p):
+    cita, fs = str(p.get("cita", "")).strip(), arch(p.get("fuente"))
+    if len(cita) < 12 or not fs or p.get("campo") == "DOCUMENTO": return True
+    txt, hay = set(), False
+    for f in fs:
+        try: txt |= _pal(open(os.path.join("Documentos", f + ".md"), encoding="utf-8").read()); hay = True
+        except OSError: pass
+    c = _pal(cita)
+    return not hay or not c or len(c & txt) / len(c) >= 0.8
+for p in lee("propuestas.json", []):
+    if not _cita_ok(p): A("propuestas", f"La cita de la propuesta {p.get('campo')} {p.get('tipo', '')} de {nom(p.get('persona', ''))} no aparece en la transcripción del documento: «{str(p.get('cita'))[:70]}». Comprueba que es literal.", "cita|" + str(p.get("persona")) + "|" + str(p.get("tipo")) + "|" + str(p.get("fecha")) + "|" + str(p.get("fuente"))[:60])
+# 7c-bis. indicios abiertos que siguen sin hoja de ruta (la pasada debía crearla)
+_sh = [x.get("id") for x in lee("indicios.json", []) if x.get("estado", "abierto") == "abierto" and not x.get("hoja") and (x.get("falta") or x.get("motivo"))]
+if _sh: A("indicios", f"{len(_sh)} indicio(s) abierto(s) siguen sin hoja de ruta: {', '.join(_sh[:8])}{'…' if len(_sh) > 8 else ''}. La próxima pasada debería crearla.", "sinhoja|" + str(len(_sh)))
 # 7d. avisos ya revisados (avisos-ignorados.json): lista de textos sueltos (siempre ignorados) o de {"texto","desde":"AAAA-MM-DD","motivo"}.
 # Un aviso ignorado con fecha VUELVE A SALIR si, después de esa fecha, hay un documento nuevo o cambiado que mencione a alguna de las personas del aviso.
 import datetime as _dt
